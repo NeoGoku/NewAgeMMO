@@ -90,7 +90,7 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 | Ereignisleiste, Kampfskills nur im Kampf, Chat eingeklappt | ✔ |
 
 ## Kartenstyles (sechs eigenständige Designsysteme)
-- [implementiert] Underground, Metro Noir, West Coast, Frontier, Pixel Adventure, Neon District als eigene Layersätze mit gemeinsamem Layer-Vertrag (`apps/web/src/geo/styles/kit.ts`): eigene Straßenhierarchie, Gebäudedarstellung, Schienen, Grenzen, Muster/Texturen, Schriften, POI-Sprites, 3D-Gebäudematerialien und Satelliten-Overlay (nur Straßen/Grenzen/Labels über echten Bildern).
+- [implementiert] Underground, Metro Hell (ID metro-noir), West Coast, Frontier, Pixel Adventure, Neon District als eigene Layersätze mit gemeinsamem Layer-Vertrag (`apps/web/src/geo/styles/kit.ts`): eigene Straßenhierarchie, Gebäudedarstellung, Schienen, Grenzen, Muster/Texturen, Schriften, POI-Sprites, 3D-Gebäudematerialien und Satelliten-Overlay (nur Straßen/Grenzen/Labels über echten Bildern).
 - [implementiert] Alte Style-IDs werden migriert (urban→metro-noir, vintage→frontier, adventure→west-coast, cyber/night-city→neon-district, pixel→pixel-adventure). Gameplay-Layer bleiben beim Wechsel unverändert oben; Kamera/Zoom bleiben erhalten (Browser-Test mit echter Karte, Mobilviewport).
 - [bewusst nicht] Höhenlinien: OpenFreeMap liefert keine Höhendaten; Frontier zeigt keine erfundenen Konturen, nur Gipfelzeichen mit `ele` aus den Kacheln.
 - [offen] Globus-Projektion (MapLibre 4.x ohne Globe; stattdessen gestaltete Mercator-Weltübersicht), Test auf echtem iOS-Safari/Android-Gerät, Sprite-Politur.
@@ -108,3 +108,6 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 
 ## Erfolge, Titel, Bestiarium
 - Handler `achList`/`achClaim`/`achTitle`; Felder `achClaimed`/`title` optional im Charakter. Test `apps/server/tests/achievements.ts`.
+
+## Kartenstyles überarbeitet
+- West Coast: heller Stadtatlas (flache Farben, weiße Straßen, runde Marker); Metro (ID `metro-noir`, Label „Metro Hell“): helle Navigationskarte; Frontier: farbigeres Pergament; Neon District: Cyberpunk in Gelb/Cyan; Underground: aufgehellt. Dunkle Multiply-Ebene über der Karte entfernt. Vorschauen und Vergleichsbilder neu gerendert.
