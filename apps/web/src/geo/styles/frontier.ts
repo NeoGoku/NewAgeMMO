@@ -7,8 +7,8 @@ import { iconSprites, pattern, rng, strokeGlyph } from './sprites';
  * es gibt nur Gipfelzeichen mit gemessener Höhe (mountain_peak.ele), sofern im Tile vorhanden.
  */
 const P = {
-  bg: '#d8c496', residential: '#d3bc8c', commercial: '#cdb482', industrial: '#c9b08a', civic: '#d0b987', park: '#cfc08f', cemetery: '#c8b88a',
-  wood: '#c4b283', grass: '#d4c392', farmland: '#d9c690', sand: '#e2d1a2', rock: '#c2ae86', wetland: '#c9bc94', ice: '#e6dcc0'
+  bg: '#ead9ac', residential: '#e6d3a2', commercial: '#e0c997', industrial: '#dcc59c', civic: '#e3cf9d', park: '#c9cf94', cemetery: '#c6c999',
+  wood: '#a9bb7a', grass: '#c3cf93', farmland: '#e8d89c', sand: '#efdfb0', rock: '#d2bd94', wetland: '#b8c9a0', ice: '#f0e8d0'
 };
 const ink = '#4f3418';
 
@@ -43,19 +43,19 @@ export const frontier: StyleDef = {
     !ctx.overlay && [
       fill('theme-forest-pattern', 'landcover', 8, { 'fill-pattern': ctx.img('fr-forest'), 'fill-opacity': 0.9 }, classIn('wood')),
       fill('theme-park-pattern', 'landuse', 11, { 'fill-pattern': ctx.img('fr-stipple'), 'fill-opacity': 0.9 }, classIn('park', 'garden', 'cemetery', 'recreation_ground', 'pitch')),
-      fill('theme-water', 'water', 0, { 'fill-color': ctx.c('#a9b6a6') }),
+      fill('theme-water', 'water', 0, { 'fill-color': ctx.c('#9cc3c0') }),
       fill('theme-water-wave', 'water', 3, { 'fill-pattern': ctx.img('fr-wave'), 'fill-opacity': 0.9 }),
       line('theme-water-shore', 'water', 3, { 'line-color': ctx.c(ink), 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.7, 16, 2], 'line-opacity': 0.85 }),
       line('theme-waterway', 'waterway', 8, { 'line-color': ctx.c('#6c5a38'), 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.7, 18, 3.6] }),
       fill('theme-industrial-hatch', 'landuse', 12, { 'fill-pattern': ctx.img('fr-hatch'), 'fill-opacity': 0.8 }, classIn('industrial', 'railway', 'quarry')),
-      fill('theme-aeroway', 'aeroway', 10, { 'fill-color': ctx.c('#c9b48a') })
+      fill('theme-aeroway', 'aeroway', 10, { 'fill-color': ctx.c('#dcc9a0') })
     ],
     // Papierstruktur über Land und Wasser, unter Linien und Beschriftung
     !ctx.overlay && ({ id: 'theme-paper', type: 'background', paint: { 'background-pattern': ctx.img('fr-paper') } } as L),
     boundaries(ctx, { color: ink, w: 1.4, dash: [5, 2, 1, 2] }, { color: '#6b4a26', w: 0.9, dash: [3, 2], opacity: 0.8 }),
     // Gebäude: nur Umriss in Tinte, leichte Tönung
     !ctx.overlay && !ctx.extruded && [
-      fill('theme-building', 'building', 14, { 'fill-color': ctx.c('#b99d6e'), 'fill-outline-color': ctx.c(ink), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, 0.75] })
+      fill('theme-building', 'building', 14, { 'fill-color': ctx.c('#d3b887'), 'fill-outline-color': ctx.c(ink), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, 0.75] })
     ],
     !ctx.overlay && [
       line('theme-rail-bed', 'transportation', 10, { 'line-color': ctx.c(ink), 'line-width': 1.1 }, {}, classIn('rail', 'transit')),
@@ -73,7 +73,7 @@ export const frontier: StyleDef = {
         minor: { color: '#6b4a26', w: 0.32, z: 12.5, dash: [4, 1.5] },
         tertiary: { color: '#5d3e1e', w: 0.42, z: 11 },
         secondary: { color: '#563817', w: 0.58, z: 9 },
-        primary: { color: '#4a3014', w: 0.78, z: 6, casing: '#e3d2a6', cw: 0.5 },
+        primary: { color: '#4a3014', w: 0.78, z: 6, casing: '#f2e5bc', cw: 0.5 },
         trunk: { color: '#432a10', w: 0.95, z: 5, casing: '#e3d2a6', cw: 0.5 },
         motorway: { color: '#3b240c', w: 1.15, z: 4, casing: '#e3d2a6', cw: 0.5 }
       }

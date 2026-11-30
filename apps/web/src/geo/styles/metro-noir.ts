@@ -1,10 +1,10 @@
 import { boundaries, classIn, fill, flatten, land, line, places, poi, roads, type Ctx, type StyleDef } from './kit';
 import { iconSprites, strokeGlyph } from './sprites';
 
-/** Metro Noir – Schwarzweiß-Atlas: fast schwarz, breite helle Hauptstraßen, reduzierte Gebäude, monochrome Piktogramme. */
+/** Metro (ID metro-noir) – helle, klare Navigationskarte: weiße Straßen, sanfte Flächen, frisches Wasser, runde Piktogramme. */
 const P = {
-  bg: '#16171a', residential: '#1c1d21', commercial: '#202126', industrial: '#101114', civic: '#191a1e', park: '#14191a', cemetery: '#0f1210',
-  wood: '#101712', grass: '#121813', farmland: '#101213', sand: '#131312', rock: '#111213', wetland: '#0c1011', ice: '#1a1b1c'
+  bg: '#eceff3', residential: '#e6e9ee', commercial: '#dfe3e9', industrial: '#dcdfe4', civic: '#e4e8ed', park: '#cfe8c6', cemetery: '#c8e0c1',
+  wood: '#bcdcb3', grass: '#d4ecca', farmland: '#e9ecd6', sand: '#f1ebd0', rock: '#d9dadc', wetland: '#c6e0d5', ice: '#f4f8fb'
 };
 
 export const metroNoir: StyleDef = {
@@ -12,40 +12,42 @@ export const metroNoir: StyleDef = {
   background: P.bg,
   sprites: iconSprites({
     prefix: 'mn', size: 24, frame: (g, s, cat) => {
-      g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 1; g.beginPath(); g.arc(s / 2, s / 2, s / 2 - 1, 0, 7); g.stroke();
-      strokeGlyph(g, cat, s * 0.2, s * 0.2, s * 0.6, '#f2f2f2', 1.7);
+      g.fillStyle = 'rgba(30,40,60,0.22)'; g.beginPath(); g.arc(s / 2 + 0.5, s / 2 + 1.2, s / 2 - 2, 0, 7); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(s / 2, s / 2, s / 2 - 1.5, 0, 7); g.fill();
+      g.strokeStyle = '#b4bcc8'; g.lineWidth = 1; g.stroke();
+      strokeGlyph(g, cat, s * 0.24, s * 0.24, s * 0.52, '#3a4352', 1.7);
     }
   }),
   extrusion: ctx => ({
-    color: ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 8], 0, ctx.c('#1b1c1e'), 30, ctx.c('#3b3d41'), 80, ctx.c('#6c6f75'), 200, ctx.c('#c8cacf')], opacity: 0.94, vertical: true
+    color: ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 8], 0, ctx.c('#e2e6ec'), 30, ctx.c('#cfd5de'), 80, ctx.c('#b4bdca'), 200, ctx.c('#8c98aa')], opacity: 0.94, vertical: true
   }),
   layers: (ctx: Ctx) => flatten(
     !ctx.overlay && land(ctx, { ...P, base: P.bg }),
     !ctx.overlay && [
-      fill('theme-water', 'water', 0, { 'fill-color': ctx.c('#050b13') }),
-      line('theme-water-shore', 'water', 8, { 'line-color': ctx.c('#16212e'), 'line-width': 1 }),
-      line('theme-waterway', 'waterway', 10, { 'line-color': ctx.c('#101a26'), 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 18, 3] })
+      fill('theme-water', 'water', 0, { 'fill-color': ctx.c('#a9d2f0') }),
+      line('theme-water-shore', 'water', 8, { 'line-color': ctx.c('#86b8e0'), 'line-width': 1 }),
+      line('theme-waterway', 'waterway', 10, { 'line-color': ctx.c('#8cc0e8'), 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 18, 3] })
     ],
-    boundaries(ctx, { color: '#60646b', w: 0.8, dash: [6, 3] }),
+    boundaries(ctx, { color: '#8a93a2', w: 0.9, dash: [6, 3] }),
     // reduzierte Gebäude: nur Blockumriss, keine Füllung bis Straßenzoom
-    !ctx.overlay && !ctx.extruded && fill('theme-building', 'building', 14, { 'fill-color': ctx.c('#32333a'), 'fill-outline-color': ctx.c('#4a4c55'), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14.4, 0, 15.2, 1] }),
+    !ctx.overlay && !ctx.extruded && fill('theme-building', 'building', 14, { 'fill-color': ctx.c('#d5dae2'), 'fill-outline-color': ctx.c('#bcc4d0'), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14.4, 0, 15.2, 1] }),
     !ctx.overlay && [
-      line('theme-rail', 'transportation', 11, { 'line-color': ctx.c('#3a3c40'), 'line-width': 0.9, 'line-dasharray': [5, 3] }, {}, classIn('rail', 'transit')),
-      line('theme-path', 'transportation', 16, { 'line-color': ctx.c('#2b2c2f'), 'line-width': 0.8 }, {}, classIn('path'))
+      line('theme-rail', 'transportation', 11, { 'line-color': ctx.c('#8f98a6'), 'line-width': 0.9, 'line-dasharray': [5, 3] }, {}, classIn('rail', 'transit')),
+      line('theme-path', 'transportation', 16, { 'line-color': ctx.c('#b0b8c4'), 'line-width': 0.8 }, {}, classIn('path'))
     ],
     roads(ctx, {
       cap: 'butt', join: 'round', overlayOpacity: 0.8,
       tiers: {
-        service: { color: '#222326', w: 0.3, z: 15.5 },
-        minor: { color: '#3d3f46', w: 0.55, z: 13 },
-        tertiary: { color: '#5a5c64', w: 0.8, z: 11.5 },
-        secondary: { color: '#80838a', w: 1.15, z: 9, casing: '#050506', cw: 0.35 },
-        primary: { color: '#d3d5d9', w: 2.2, z: 6, casing: '#050506', cw: 0.5 },
-        trunk: { color: '#ececee', w: 2.7, z: 5, casing: '#050506', cw: 0.5 },
-        motorway: { color: '#ffffff', w: 3.2, z: 4, casing: '#050506', cw: 0.5 }
+        service: { color: '#ffffff', w: 0.3, z: 15.5, casing: '#d5dae2', cw: 0.4 },
+        minor: { color: '#ffffff', w: 0.55, z: 13, casing: '#ccd2dc', cw: 0.45 },
+        tertiary: { color: '#ffffff', w: 0.8, z: 11.5, casing: '#c3cad6', cw: 0.5 },
+        secondary: { color: '#fff0bf', w: 1.15, z: 9, casing: '#c8b98a', cw: 0.5 },
+        primary: { color: '#ffdd88', w: 1.9, z: 6, casing: '#c4a35c', cw: 0.55 },
+        trunk: { color: '#ffc65f', w: 2.3, z: 5, casing: '#bf8f3f', cw: 0.55 },
+        motorway: { color: '#ffa940', w: 2.7, z: 4, casing: '#b36f22', cw: 0.55 }
       }
     }),
-    places(ctx, { font: 'Noto Sans Regular', strong: 'Noto Sans Bold', color: '#d9dbe0', sub: '#7d8087', halo: '#050506', haloW: 1.3, upper: true, spacing: 0.22, k: 0.85 }),
-    poi(ctx, { prefix: 'mn', font: 'Noto Sans Regular', color: '#aeb1b8', halo: '#050506', haloW: 1.2, size: 0.9, textFrom: 17 })
+    places(ctx, { font: 'Noto Sans Regular', strong: 'Noto Sans Bold', color: '#2b3342', sub: '#6a7486', halo: '#ffffff', haloW: 1.6, upper: true, spacing: 0.18, k: 0.85 }),
+    poi(ctx, { prefix: 'mn', font: 'Noto Sans Regular', color: '#4a5466', halo: '#ffffff', haloW: 1.4, size: 0.9, textFrom: 17 })
   )
 };

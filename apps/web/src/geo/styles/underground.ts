@@ -1,11 +1,11 @@
 import { boundaries, classIn, fill, flatten, land, line, places, poi, roads, type Ctx, type StyleDef } from './kit';
 import { categoryColor, iconSprites, strokeGlyph } from './sprites';
 
-/** Underground – nächtliche Tuning-Stadtkarte: olivgraue Flächen, tiefes Blau, gestufte helle Straßen mit dunklen Konturen, bunte runde POIs. */
+/** Underground – Tuning-Stadtkarte (aufgehellt): olivgraue Flächen, tiefes Blau, gestufte helle Straßen mit dunklen Konturen, bunte runde POIs. */
 const P = {
-  bg: '#1f2119', residential: '#33362a', commercial: '#3c3e30', industrial: '#25261f', civic: '#2f3326', park: '#34482b', cemetery: '#283124',
-  wood: '#27381f', grass: '#2a3523', farmland: '#2e3123', sand: '#3a3829', rock: '#34352f', wetland: '#232f2c', ice: '#3b3f3c',
-  water: '#0b1a3f', shore: '#1d3c80', building: '#15160f', outline: '#5a5d46'
+  bg: '#404337', residential: '#5e6351', commercial: '#6c6f5a', industrial: '#494b40', civic: '#585e4b', park: '#607e52', cemetery: '#4e5b48',
+  wood: '#4c6640', grass: '#516146', farmland: '#575b46', sand: '#69664f', rock: '#606158', wetland: '#465854', ice: '#6a706c',
+  water: '#223970', shore: '#3d6cd2', building: '#313328', outline: '#999d7b'
 };
 
 export const underground: StyleDef = {

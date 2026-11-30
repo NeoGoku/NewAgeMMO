@@ -15,7 +15,7 @@ export const MAP_TYPES = [
 ] as const;
 export const MAP_STYLES = [
   { id: 'underground', label: 'Underground' },
-  { id: 'metro-noir', label: 'Metro Noir' },
+  { id: 'metro-noir', label: 'Metro Hell' },
   { id: 'west-coast', label: 'West Coast' },
   { id: 'frontier', label: 'Frontier' },
   { id: 'pixel-adventure', label: 'Pixel Adventure' },
