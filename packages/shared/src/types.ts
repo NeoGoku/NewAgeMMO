@@ -35,7 +35,7 @@ export interface Character {
   id: string; accountId: string; name: string; cls: ClassId; look: Look; level: number; exp: number; prestige: number; pexp: number;
   statPoints: number; attrs: Attrs; bonusPoints: number; trainExp: number; hp: number; res: number; gold: number; loc: string; x: number; y: number;
   inventory: ItemInst[]; stash: ItemInst[]; equipment: Partial<Record<Slot, ItemInst>>; hotbar: (string|null)[];
-  quests: Record<string, QuestState>; questsDone: string[]; dailyReset: number; loginStreak?: number; lastLoginDay?: number; rep: Record<string, number>; choices: Record<string, string>;
+  quests: Record<string, QuestState>; questsDone: string[]; dailyReset: number; loginStreak?: number; lastLoginDay?: number; achClaimed?: string[]; title?: string; rep: Record<string, number>; choices: Record<string, string>;
   prof: Record<string, { lvl: number; exp: number }>; pets: PetInst[]; activePet: string|null; summons: string[];
   craftJobs: CraftJob[]; mail: MailItem[]; friends: string[]; guildId: string|null; houseId: string|null; geoProperty?: GeoPropertyOwnership; geoLease?: GeoPropertyLease;
   kills: Record<string, number>; discovered: string[]; settings: { autoPotion: boolean; autoLoot: boolean; autoQuest: boolean }; arenaPts: number; honor: number;

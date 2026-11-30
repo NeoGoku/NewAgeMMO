@@ -6,7 +6,7 @@ import { Inventory, Character, MapPanel, QuestPanel } from './Panels1'; import {
 import { GeoScreen } from '../geo'; import { geoDo, geoBus } from '../geo/bus'; import { OptionsBody } from './Screens';
 import { isSoloServer, net } from '../net';
 import { GeoPropertyPanel } from './GeoPropertyPanel';
-import { AdminPanel } from './AdminPanel';
+import { AdminPanel } from './AdminPanel'; import { AchievementPanel } from './Achievements';
 
 const TUTORIAL = [
   ['Willkommen in Aurelia!', 'Die Weltkarte ist deine Hauptansicht. Tippe auf die Karte oder nutze den Joystick, um dich zu bewegen. Monster, NPCs und Orte erscheinen als Markierungen.'],
@@ -22,7 +22,7 @@ function Tutorial() {
 }
 /** Ereignisleiste: fünf Hauptbereiche. */
 const NAV: [string, string][] = [['map', 'Karte'], ['char', 'Helden'], ['inv', 'Inventar'], ['quest', 'Quests'], ['more', 'Mehr']];
-const MORE: [string, string][] = [['craft', 'Berufe'], ['pets', 'Pets'], ['geoProperty', 'Immobilien'], ['guild', 'Gilde'], ['social', 'Soziales'], ['market', 'Markt'], ['map2', 'Ortsliste'], ['opt', 'Einstellungen']];
+const MORE: [string, string][] = [['craft', 'Berufe'], ['pets', 'Pets'], ['geoProperty', 'Immobilien'], ['guild', 'Gilde'], ['social', 'Soziales'], ['market', 'Markt'], ['ach', 'Erfolge'], ['map2', 'Ortsliste'], ['opt', 'Einstellungen']];
 const ICON: Record<string, React.ReactNode> = {
   map: <svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></svg>,
   char: <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg>,
@@ -53,7 +53,7 @@ export function Game() {
     {!inScene && <Tutorial />}
     {/* Obere Leiste: Charakter kompakt */}
     {!inScene && <div className="hudc"><img src={portraitUrl(char.cls, char.look, eq, 64)} alt="" />
-      <div className="bars"><div className="nm"><span>{char.name}</span><span className="lvl">Lv {char.level}{char.prestige ? `★${char.prestige}` : ''}</span></div>
+      <div className="bars"><div className="nm"><span>{char.name}{char.title ? <small className="dim"> {char.title}</small> : null}</span><span className="lvl">Lv {char.level}{char.prestige ? `★${char.prestige}` : ''}</span></div>
         <div className="thin"><i style={{ width: `${Math.min(100, (me?.hp ?? char.hp) / (me?.maxHp ?? 100) * 100)}%`, background: '#ff4d6d' }} /></div>
         <div className="thin"><i style={{ width: `${Math.min(100, (me?.res ?? char.res) / (me?.maxRes ?? 100) * 100)}%`, background: '#4aa8ff' }} /></div>
         <div className="thin"><i style={{ width: `${Math.min(100, expv / need * 100)}%`, background: '#c46cff' }} /></div>
@@ -76,6 +76,7 @@ export function Game() {
     {panel === 'inv' && <Inventory />}{panel === 'char' && <Character />}{panel === 'map' && <MapPanel />}{panel === 'quest' && <QuestPanel />}{panel === 'craft' && <CraftPanel />}{panel === 'pets' && <PetsPanel />}{panel === 'houses' && <HousesList />}
     {panel === 'geoProperty' && !house && <GeoPropertyPanel id={selectedProperty} />}{(panel === 'house' || panel === 'houses') && !house && <HousesList />}{house && <HousePanel />}
     {panel === 'guild' && <GuildPanel />}{panel === 'social' && <SocialPanel />}{panel === 'market' && <MarketPanel />}{panel === 'trade' && <TradePanel />}{panel === 'profile' && <ProfilePanel />}{panel === 'arena' && <ArenaPanel />}
+    {panel === 'ach' && <AchievementPanel />}
     {panel === 'admin' && canAdmin && <AdminPanel />}
     {panel === 'opt' && <div className="win c1" style={{ maxHeight: '86vh' }}><header><span>⚙ Menü</span><button className="btn sm x" onClick={() => set({ panel: null })}>✕</button></header><div className="body"><button className="btn" disabled={inScene} onClick={() => { set({ panel: null }); geoDo('mapSettings'); }}>Kartenansicht</button><div className="hr" /><OptionsBody ingame /><div className="hr" /><div className="row wrap"><button className="btn" onClick={() => { geoDo('wipe'); }}>Meine Standortdaten löschen</button><button className="btn" onClick={async () => { set({ panel: null }); await logoutChar(); }}>Charakter wechseln</button><button className="btn" onClick={async () => { if (await logoutChar()) set({ screen: 'title' }); }}>Zum Titelbildschirm</button></div></div></div>}
     {dialog && <Dialog />}
