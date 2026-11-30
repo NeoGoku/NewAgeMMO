@@ -29,6 +29,8 @@
 - [implementiert] Charaktererstellung auf iPhone: ein durchgehender Scrollbereich statt drei verschachtelter Panels, feste Aktionsleiste (sticky), 16-px-Eingabefelder (kein Auto-Zoom), Titel/Anmeldung scrollbar bei kleiner Höhe/Tastatur, dynamische Höhe über `visualViewport` (`viewport.ts`), Fokus-Scroll, Gestenzoom gesperrt, Safe Areas, Touch-Ziele ≥ 44 px, Apple-Touch-Icon/Statusleiste. Geräteabnahme auf echtem iPhone steht aus.
 - [Hinweis] Aufgaben für ein „lokales LLM“ sind in Repository, Branches, Commits und Handoff-Dokumenten nicht auffindbar; es wurden keine Anforderungen erfunden. Offene Queue-Punkte wurden stattdessen weiterbearbeitet.
 
+- [implementiert] Erfolge und Titel (`packages/game-data/src/achievements.ts`, `apps/server/src/achievements.ts`, Panel `ui/Achievements.tsx`; Fortschritt aus Charakterzustand abgeleitet, Belohnung einmalig per `achClaim`) und Bestiarium (`ui/Bestiary.tsx`, aus `kills`). Beides unter „Mehr“.
+
 ## v2-Stand
 - [implementiert/geprüft] Geo-System (Server: Spawns, Anti-Cheat, Datenschutz; Client: MapLibre/OSM), PostGIS-Migration (gegen lokales PostgreSQL 16+PostGIS getestet), Solo-Modus im Browser, Pages- und Release-Workflows auf GitHub.
 - [offen] Öffentlicher Server (benötigt Render-/Neon-Zugang des Auftraggebers), Weitere Geo-Quests, Gilden-Territorien, weitere Grafikpolitur.
