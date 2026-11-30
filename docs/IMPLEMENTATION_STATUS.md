@@ -111,3 +111,8 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 
 ## Kartenstyles überarbeitet
 - West Coast: heller Stadtatlas (flache Farben, weiße Straßen, runde Marker); Metro (ID `metro-noir`, Label „Metro Hell“): helle Navigationskarte; Frontier: farbigeres Pergament; Neon District: Cyberpunk in Gelb/Cyan; Underground: aufgehellt. Dunkle Multiply-Ebene über der Karte entfernt. Vorschauen und Vergleichsbilder neu gerendert.
+
+## Streifende Monster, Fahrzeughändler, 3D-Fassaden
+- Monster: `roamPos`/`roamRadius` (shared), Anwendung in `geoObjects` (`apps/server/src/geo-world.ts`), Client-Tick in `GeoScreen.tsx`.
+- Fahrzeuge: Dienste `bikes|motos|cars|creatures|hover`, NPCs `radler`, `biker`, `autohaus`, `stallmeister`; Test `apps/server/tests/roaming-vehicles.ts`. Bestehende Reittiere bleiben erhalten; Händler für Reittiere sind jetzt `stallmeister` (Aurelia-Platz), Schwebebretter bei der Ingenieurin.
+- 3D-Fassaden: eigene prozedurale Texturen, keine externen Assets.

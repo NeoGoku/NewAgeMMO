@@ -27,13 +27,19 @@ export const GEO_TRAVEL_MODES = {
 export type GeoTravelMode = keyof typeof GEO_TRAVEL_MODES;
 export const GEO_STEER_MODES = ['walk', 'run', 'bike', 'mount'] as const;
 export type GeoSteerMode = typeof GEO_STEER_MODES[number];
-const mountedSpeeds = new Map([
-  ['mount_horse', 30 / 3.6],
-  ['mount_wolf', 35 / 3.6],
-  ['mount_drake', 40 / 3.6],
-]);
+/** Fahrzeug- und Reittiertabelle: Reisemodus und Geschwindigkeit (m/s) je Gegenstand. Gegenstände siehe game-data/items.ts. */
+const kmh = (v: number) => v / 3.6;
+export const VEHICLES: Record<string, { mode: Exclude<GeoTravelMode, 'walk' | 'run'>; mps: number }> = {
+  mount_board: { mode: 'bike', mps: kmh(24) },
+  veh_bike_city: { mode: 'bike', mps: kmh(22) }, veh_bike_mtb: { mode: 'bike', mps: kmh(26) }, veh_bike_ebike: { mode: 'bike', mps: kmh(32) },
+  veh_moto_street: { mode: 'motorbike', mps: kmh(105) }, veh_moto_tourer: { mode: 'motorbike', mps: kmh(125) }, veh_moto_racer: { mode: 'motorbike', mps: kmh(150) },
+  veh_car_compact: { mode: 'car', mps: kmh(135) }, veh_car_sport: { mode: 'car', mps: kmh(165) }, veh_car_hyper: { mode: 'car', mps: kmh(195) },
+  mount_pony: { mode: 'mount', mps: kmh(27) }, mount_horse: { mode: 'mount', mps: kmh(30) }, mount_elk: { mode: 'mount', mps: kmh(33) }, mount_wolf: { mode: 'mount', mps: kmh(35) },
+  mount_drake: { mode: 'fly', mps: kmh(40) },
+};
 export function geoTravelSpeed(mode: GeoTravelMode, mount?: string) {
-  if (mode === 'mount' && mount) return mountedSpeeds.get(mount) ?? GEO_TRAVEL_MODES.mount.speedMps;
+  const vehicle = mount ? VEHICLES[mount] : undefined;
+  if (vehicle && vehicle.mode === mode) return vehicle.mps;
   return GEO_TRAVEL_MODES[mode].speedMps;
 }
 export const expToNext = (lv: number) => Math.floor(BAL.expBase * Math.pow(lv, BAL.expExp));

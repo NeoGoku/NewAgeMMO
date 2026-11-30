@@ -9,6 +9,12 @@ export const MARKER_CATEGORIES = {
   questGiver: { label: 'Questgeber', color: '#ffda65', icon: 'm12 2 8 5v10l-8 5-8-5V7l8-5Zm0 5v6m0 3v1' },
   questObjective: { label: 'Questziele', color: '#80f6b2', icon: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-3-10v3m0 14v3M2 12h3m14 0h3' },
   questTurnIn: { label: 'Questabgaben', color: '#d7a6ff', icon: 'm12 2 8 5v10l-8 5-8-5V7l8-5Zm-4 10 3 3 5-6' },
+  dealerBike: { label: 'Fahrradhändler', color: '#7fd3ff', icon: 'M7 18a4 4 0 1 1 0-.01ZM18 18a4 4 0 1 1 0-.01ZM7 14l4-7h5l2 7M11 7 9 5H7m4 2 3 7' },
+  dealerMoto: { label: 'Motorradhändler', color: '#ff8a66', icon: 'M6 18a3.5 3.5 0 1 1 0-.01ZM19 18a3.5 3.5 0 1 1 0-.01ZM6 14.5l4-6h5l3 5.5m-8-5.5-1-2H8m7 2 2-3h2' },
+  dealerCar: { label: 'Autohändler', color: '#b8c8dc', icon: 'M3 15l2-6h14l2 6v4H3v-4Zm0 0h18M7 19v2m10-2v2M6.5 12h3m5 0h3' },
+  dealerMount: { label: 'Reittierhändler', color: '#d8b074', icon: 'M6 20c0-6 2-10 5-12l1-4 3 3 4 2-3 2v9m-6-1h6M16 8l-1-1' },
+  dealerHover: { label: 'Schwebebrett-Händler', color: '#60e4ff', icon: 'M3 14c5 3 13 3 18-1M4 17h16M8 11l2-3h4l2 3' },
+  dealerPet: { label: 'Tierhändler', color: '#ffb0d0', icon: 'M8 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm6-4a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm6 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM12 12c3 0 6 3 6 6 0 2-2 2-6 2s-6 0-6-2c0-3 3-6 6-6Z' },
   merchant: { label: 'Händler', color: '#ffd486', icon: 'M5 9h14l2 12H3L5 9Zm4 0V6a3 3 0 1 1 6 0v3m-6 6h6' },
   craft: { label: 'Handwerk', color: '#ffa268', icon: 'm5 4 6 1 3 3 2-2 4 4-4 4-3-3-7 9-3-3 9-7-4-4Z' },
   node: { label: 'Ressourcen', color: '#76dd8e', icon: 'm4 10 4-6h8l4 6-8 10-8-10Zm0 0h16M8 4l4 16 4-16' },
@@ -55,6 +61,8 @@ export function propertyMarkerType(building: unknown) {
   }
 }
 
+const DEALER_SERVICES: [string, MarkerCategory][] = [['bikes', 'dealerBike'], ['motos', 'dealerMoto'], ['cars', 'dealerCar'], ['creatures', 'dealerMount'], ['hover', 'dealerHover'], ['pets', 'dealerPet']];
+
 export function markerCategories(object: GeoObj): MarkerCategory[] {
   switch (object.k) {
     case 'mob':
@@ -64,6 +72,7 @@ export function markerCategories(object: GeoObj): MarkerCategory[] {
     case 'npc': {
       const npc = NPCS[object.def];
       const categories: MarkerCategory[] = [];
+      for (const [service, category] of DEALER_SERVICES) if (npc?.services.includes(service as never)) categories.push(category);
       if (npc?.prof) categories.push('craft');
       if (npc?.services.some(service => ['shop', 'auction', 'stall'].includes(service))) categories.push('merchant');
       if (questGivers.has(object.def)) categories.push('questGiver');

@@ -1,5 +1,5 @@
 import { territoryObjects } from './guild-territories';
-import { GEO, cellId, hash32, haversine, rad, rng, type GeoObj } from '@nam/shared';
+import { GEO, cellId, hash32, haversine, rad, rng, roamPos, roamRadius, type GeoObj } from '@nam/shared';
 import { GEO_ANCHORS, GEO_REGIONAL_NPCS, LOCS, MOBS, NODES, NPCS, placeNear, type MobDef } from '@nam/game-data';
 import { G, now } from './state';
 import { osmObjects } from './geo-osm';
@@ -115,7 +115,13 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
   const out: GeoObj[] = [];
   const normals: GeoObj[] = [];
   const keep = (object: GeoObj, distance = radius) => {
-    if ((G.geoTaken.get(object.id) || 0) > t || haversine(lat, lon, object.lat, object.lon) > distance) return;
+    if ((G.geoTaken.get(object.id) || 0) > t) return;
+    // Normale und Elite-Monster streifen deterministisch um ihren Heimatpunkt (Bosse und Ereignisgegner bleiben stehen).
+    if (object.k === 'mob' && object.role !== 'boss' && !object.extra?.regionalEvent && !object.extra?.roam) {
+      const r = roamRadius(object.id), at = roamPos(object.id, object.lat, object.lon, r, t);
+      object = { ...object, lat: at.lat, lon: at.lon, extra: { ...object.extra, roam: { lat: object.lat, lon: object.lon, r } } };
+    }
+    if (haversine(lat, lon, object.lat, object.lon) > distance) return;
     if (object.role === 'boss') object = { ...object, extra: { ...object.extra, endsAt: (Math.floor(t / 36e5) + 1) * 36e5 } };
     (object.role === 'normal' ? normals : out).push(object);
   };

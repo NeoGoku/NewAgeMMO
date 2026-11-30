@@ -1,4 +1,4 @@
-export type Svc = 'shop'|'repair'|'stash'|'teleport'|'auction'|'guild'|'housing'|'pets'|'arena'|'mailbox'|'heal'|'stall'|'orders'|'trainer'|'mounts'|'stats';
+export type Svc = 'shop'|'repair'|'stash'|'teleport'|'auction'|'guild'|'housing'|'pets'|'arena'|'mailbox'|'heal'|'stall'|'orders'|'trainer'|'bikes'|'motos'|'cars'|'creatures'|'hover'|'stats';
 export interface NpcDef { id: string; name: string; title: string; loc: string; color: string; kind: string; greeting: string; services: Svc[]; shop?: { types: string[]; tiers: number[] }; prof?: string }
 export interface Hotspot { id: string; kind: 'npc'|'station'|'houses'|'stalls'|'decor'; x: number; y: number; label: string; npc?: string; prof?: string; art: string; w?: number }
 export interface Link { to: string; x: number; y: number; sec: number; label: string }
@@ -13,7 +13,7 @@ N('mira','Mira Falkenhain','Aurelia-Begrüßerin','aurelia_plaza','human','#ffb0
 N('torben','Torben Eisenfaust','Ausrüster','aurelia_plaza','human','#c0a070','Frische Ausrüstung gefällig? Die beste Stahlware nördlich des Hafens.',['shop','repair'],{ shop: { types: ['weapon','armor','accessory'], tiers: [0,1,2] } });
 N('lena','Lena Quirl','Apothekerin','aurelia_plaza','human','#a0f0c0','Tränke, Elixiere, Rollen – alles, was das Leben rettet.',['shop'],{ shop: { types: ['consumable'], tiers: [0,1,2,3] } });
 N('orwin','Archivar Orwin','Questverwalter','aurelia_plaza','human','#c0c0ff','Das Schwarze Brett der Stadt. Aufträge, Kunde, Ruhm – such dir etwas aus.',['stats'],{});
-N('vex','Vex Transportal','Teleporter','aurelia_plaza','robot','#35e0ff','Teleportnetz online. Ziel wählen, bezahlen, verschwinden.',['teleport','mounts'],{});
+N('vex','Vex Transportal','Teleporter','aurelia_plaza','robot','#35e0ff','Teleportnetz online. Ziel wählen, bezahlen, verschwinden.',['teleport'],{});
 N('bankier','Bankier Hollis','Lagerhalter','aurelia_plaza','human','#e0d080','Dein persönliches Lager ist sicher bei mir.',['stash','mailbox'],{});
 N('gildmeister','Gildenmeisterin Sora','Gildenregister','aurelia_plaza','human','#ff9a5a','Gründe eine Gilde oder tritt einer bei – gemeinsam seid ihr stärker.',['guild'],{});
 N('arena_chef','Arenameister Brakk','Colosseum','arena','human','#ff6a6a','Im Colosseum zählt nur Können. Alle Kämpfer haben gleiche Werte!',['arena','heal'],{});
@@ -22,7 +22,11 @@ N('stallmeister','Stallmeisterin Joan','Marktaufsicht','aurelia_market','human',
 N('petra','Petra Zwirn','Tierzüchterin','aurelia_market','human','#ffa0d0','Pets sind die besten Freunde! Eier ausbrüten, trainieren, züchten.',['pets','shop'],{ shop: { types: ['egg'], tiers: [0] } });
 N('markt_koch','Koch Bruno','Gerichte','aurelia_market','human','#ffb060','Heiß und frisch!',['shop','heal'],{ shop: { types: ['consumable'], tiers: [0,1,2] } });
 N('schmied','Schmied Garrick','Meisterschmied','kessel','human','#ff8a3d','Hitze, Funken, Stahl! Ich lehre dir das Schmieden.',['trainer','repair','shop'],{ prof: 'smithing', shop: { types: ['tool'], tiers: [0,1,2,3,4] } });
-N('ingenieur','Ingenieurin Tesla Novak','Technikerin','kessel','robot','#35e0ff','Schrauben, Chips, Sprengstoff – mein Ding!',['trainer','mounts'],{ prof: 'engineering' });
+N('ingenieur','Ingenieurin Tesla Novak','Technikerin','kessel','robot','#35e0ff','Schrauben, Chips, Sprengstoff – mein Ding!',['trainer','hover'],{ prof: 'engineering' });
+N('radler','Pia Speiche','Fahrradhändlerin','aurelia_plaza','human','#7fd3ff','Zwei Räder, null Abgase. Probefahrt gefällig?',['bikes'],{});
+N('biker','Rocco Chrom','Motorradhändler','kessel','human','#ff7a59','Hier gibt es nur eines: Drehmoment.',['motos'],{});
+N('autohaus','Vera Kolben','Autohändlerin','kessel','human','#a0b4c8','Neuwagen direkt aus den Aurelia-Werken.',['cars'],{});
+N('stallmeister','Stallmeister Bruno','Reittierhändler','aurelia_plaza','human','#c8a46a','Gutes Blut, treue Augen. Such dir dein Reittier aus.',['creatures'],{});
 N('schneider','Schneiderin Isolde','Schneiderei','kessel','human','#c46cff','Stoffe und Leder sind meine Welt.',['trainer'],{ prof: 'tailoring' });
 N('alchemist','Alchemistin Verena','Alchemie','kessel','human','#4aa8ff','Es blubbert, es dampft – es wirkt!',['trainer'],{ prof: 'alchemy' });
 N('koch','Küchenmeister Hajo','Küche','aurelia_market','human','#ffb02e','Gutes Essen gibt Kraft!',['trainer'],{ prof: 'cooking' });

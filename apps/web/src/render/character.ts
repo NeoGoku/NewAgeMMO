@@ -133,7 +133,7 @@ function dualBlade(c: Ctx, wc: string) { poly(c, [-3, 0, 3, 0, 2, -34, 0, -40, -
 /* ---------- Reittiere ---------- */
 function mountDraw(c: Ctx, id: string, t: number, moving: boolean) {
   const d = ITEMS[id], col = d?.icon?.color || '#35e0ff', k = id.replace('mount_', '');
-  if (k === 'horse') {
+  if (k === 'horse' || k === 'pony' || k === 'elk') {
     const sw = moving ? sin(t / 90) * 7 : 0, br = sin(t / 500);
     c.strokeStyle = shade(col, -.3); c.lineWidth = 4; c.lineCap = 'round';
     for (const [x, ph] of [[-22, 0], [-14, 2.5], [14, 1.2], [22, 3.7]] as [number, number][]) { const s = moving ? sin(t / 90 + ph) * 7 : 0; c.strokeStyle = shade(col, ph > 2 ? -.4 : -.2); c.lineWidth = 6; c.beginPath(); c.moveTo(x, -26); c.lineTo(x + s * .6, -12); c.lineTo(x + s, -1); c.stroke(); }
