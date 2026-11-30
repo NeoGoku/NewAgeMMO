@@ -20,10 +20,14 @@
 3. [teilweise] Balance-Pass (Mob-Schaden/Elite/Boss, EXP-Kurve) per Simulation + Spieltest.
 4. [offen] Lasttest-Skript (50–100 Bot-Clients), Tickzeit messen.
 5. [offen] Weitere Integrationstests: Gilde, Handel-Abschluss, Haus-Möbel, Crafting, Pets, Quest-Abgabe.
-6. [offen] Tutorial/Onboarding-Hinweise, Questtexte vertiefen, mehr Dialoge.
+6. [teilweise] Tutorial (`Game.tsx`, einmalig, überspringbar) und tägliche Anmeldebelohnung mit Serie (`chars.ts: dailyLogin`) umgesetzt. Questtexte vertiefen und mehr Dialoge stehen aus.
 7. [teilweise] Online-Adminoberfläche mit Audit, Ankündigungen, Kick sowie dauerhaftem Mute/Ban und Aufhebung. Backup-Automation steht aus.
 8. [offen] Android-UX: Gesten, Akku-Modus, Landscape-Feintuning; Zielgerät testen.
 9. [offen] Handgemachte Endassets (siehe ASSET_LICENSES.md).
+
+## iOS-/Mobilpaket
+- [implementiert] Charaktererstellung auf iPhone: ein durchgehender Scrollbereich statt drei verschachtelter Panels, feste Aktionsleiste (sticky), 16-px-Eingabefelder (kein Auto-Zoom), Titel/Anmeldung scrollbar bei kleiner Höhe/Tastatur, dynamische Höhe über `visualViewport` (`viewport.ts`), Fokus-Scroll, Gestenzoom gesperrt, Safe Areas, Touch-Ziele ≥ 44 px, Apple-Touch-Icon/Statusleiste. Geräteabnahme auf echtem iPhone steht aus.
+- [Hinweis] Aufgaben für ein „lokales LLM“ sind in Repository, Branches, Commits und Handoff-Dokumenten nicht auffindbar; es wurden keine Anforderungen erfunden. Offene Queue-Punkte wurden stattdessen weiterbearbeitet.
 
 ## v2-Stand
 - [implementiert/geprüft] Geo-System (Server: Spawns, Anti-Cheat, Datenschutz; Client: MapLibre/OSM), PostGIS-Migration (gegen lokales PostgreSQL 16+PostGIS getestet), Solo-Modus im Browser, Pages- und Release-Workflows auf GitHub.
