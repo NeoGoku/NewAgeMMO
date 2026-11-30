@@ -62,3 +62,14 @@ export function eqView(c: Character) { const o: Record<string, string> = {}; for
 export function repairCost(c: Character): number { let t = 0; for (const it of Object.values(c.equipment)) if (it && it.dur !== undefined && it.dur < 100) t += Math.ceil((100 - it.dur) * (ITEMS[it.id].price * 0.01 * BAL.repairPerPoint + 1)); for (const it of c.inventory) if (it.dur !== undefined && it.dur < 100 && isEquip(it.id)) t += Math.ceil((100 - it.dur) * (ITEMS[it.id].price * 0.01 * BAL.repairPerPoint + 1)); return t; }
 export function repairAll(c: Character) { for (const it of Object.values(c.equipment)) if (it?.dur !== undefined) it.dur = 100; for (const it of c.inventory) if (it.dur !== undefined) it.dur = 100; }
 export function rollRarity(boost = 0): Rarity { const r = Math.random() * (1 + boost); return (r > .995 ? 4 : r > .975 ? 3 : r > .9 ? 2 : r > .7 ? 1 : 0) as Rarity; }
+
+/** Tägliche Anmeldebelohnung: Serie (max. 7 Tage), Zustellung per Post, serverseitig einmal pro UTC-Tag. */
+export function dailyLogin(p: Player): string | null {
+  const c = p.c; const today = Math.floor(Date.now() / 864e5); if (c.lastLoginDay === today) return null;
+  c.loginStreak = c.lastLoginDay === today - 1 ? Math.min(7, (c.loginStreak || 0) + 1) : 1; c.lastLoginDay = today;
+  const s = c.loginStreak, gold = Math.round((40 + 25 * s) * (1 + c.level / 10)); const items: ItemInst[] = [];
+  const tier = Math.min(Math.floor(c.level / 12), 8); const pot = ITEMS[`pot_hp_${tier}`] ? `pot_hp_${tier}` : 'pot_hp_0';
+  if (ITEMS[pot]) items.push(mkItem(pot, 2 + s));
+  c.mail.push({ id: uid('ml'), from: 'Aurelia-Dienst', subject: `Tagesbelohnung – Serie ${s}/7`, gold, items, t: now() });
+  p.dirty = true; return `Tagesbelohnung: Serie ${s}/7 – ${gold} Gold und Heiltränke liegen im Postfach.`;
+}

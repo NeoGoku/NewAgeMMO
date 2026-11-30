@@ -7,7 +7,7 @@ import { WriteOrder } from './write-order';
 import { NAME_RE, CLASS_IDS, BAL, GEO, derive, type Look, type ClassId } from '@nam/shared';
 import { validateData, LOCS, NPCS } from '@nam/game-data';
 import type { Store } from './store'; import { characterForClient, G, now, send, sys, toLoc, uid, type Player, type Account } from './state';
-import { initWorld, worldTick, worldEvent } from './game'; import { newChar, recalc, summary } from './chars';
+import { initWorld, worldTick, worldEvent } from './game'; import { newChar, recalc, summary, dailyLogin } from './chars';
 import { register, login, resume, resumeAccountKey } from './auth'; import { H, NO_CHAR, claimCrafts } from './handlers';
 import { joinLoc } from './world'; import { leaveParty, cancelTrade, guildWarCheck } from './social'; import { offlinePets } from './pethouse'; import { marketExpire } from './market';
 import { dailyReset } from './quests'; import { leaveHouseSilent } from './world';
@@ -128,9 +128,9 @@ export async function createCore(store: Store, opts: { backupEveryMs?: number; p
         if (old) await logout(old);
         if (stopping || ws.readyState !== 1) return;
         if (admin?.isBanned(conn.acc!)) return R('Account gesperrt');
-        const p = makePlayer(c, ws, conn.acc!); conn.p = p; G.players.set(p.id, p); G.byName.set(c.name.toLowerCase(), p); const away = Math.max(0, now() - c.lastSeen); dailyReset(p); offlinePets(p, away); recalc(p);
+        const p = makePlayer(c, ws, conn.acc!); conn.p = p; G.players.set(p.id, p); G.byName.set(c.name.toLowerCase(), p); const away = Math.max(0, now() - c.lastSeen); dailyReset(p); const loginMsg = dailyLogin(p); offlinePets(p, away); recalc(p);
         if (c.hp <= 1 && c.level >= 1 && c.hp < 1) c.hp = Math.ceil(p.st.maxHp * .5); if (LOCS[c.loc].kind === 'arena' || LOCS[c.loc].pvp) c.loc = c.choices.respawn || 'aurelia_plaza'; const loc = G.locs.get(c.loc) ? c.loc : 'aurelia_plaza'; p.loc = loc; G.locs.get(loc)!.players.add(p); p.x = p.dx = c.x || 50; p.y = p.dy = c.y || 78; c.hp = Math.min(Math.max(c.hp, 1), p.st.maxHp); if (!c.activePet && c.pets.length) { /* keins */ }
-        const done = claimCrafts(p); R({ char: characterForClient(c), loc, away, craftsDone: done }); send(p, { t: 'enter', loc, x: p.x, y: p.y }); send(p, { t: 'quests', q: c.quests, done: c.questsDone }); sys(p, `Willkommen zurück, ${c.name}!`); if (c.guildId) { const g = G.guilds.get(c.guildId); if (g) sys(p, `Gilde ${g.name}: ${g.motd}`, 'guild'); } if (c.mail.length) sys(p, `Du hast ${c.mail.length} Nachricht(en) im Postfach.`, 'loot'); return;
+        const done = claimCrafts(p); R({ char: characterForClient(c), loc, away, craftsDone: done }); send(p, { t: 'enter', loc, x: p.x, y: p.y }); send(p, { t: 'quests', q: c.quests, done: c.questsDone }); sys(p, `Willkommen zurück, ${c.name}!`); if (loginMsg) sys(p, loginMsg, 'loot'); if (c.guildId) { const g = G.guilds.get(c.guildId); if (g) sys(p, `Gilde ${g.name}: ${g.motd}`, 'guild'); } if (c.mail.length) sys(p, `Du hast ${c.mail.length} Nachricht(en) im Postfach.`, 'loot'); return;
       });
       case 'logout': {
         const p = conn.p;

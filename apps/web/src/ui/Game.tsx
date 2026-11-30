@@ -8,6 +8,18 @@ import { isSoloServer, net } from '../net';
 import { GeoPropertyPanel } from './GeoPropertyPanel';
 import { AdminPanel } from './AdminPanel';
 
+const TUTORIAL = [
+  ['Willkommen in Aurelia!', 'Die Weltkarte ist deine Hauptansicht. Tippe auf die Karte oder nutze den Joystick, um dich zu bewegen. Monster, NPCs und Orte erscheinen als Markierungen.'],
+  ['Kämpfen & Skills', 'Tippe auf ein Monster in der Nähe, um zu kämpfen. Skills legst du in der Leiste unten ab. Heiltränke findest du im Inventar.'],
+  ['Quests & NPCs', 'Sprich mit NPCs (Dialog-Symbol auf der Karte). Unter „Quests“ siehst du Aufgaben; täglich gibt es neue Gebiets- und Erkundungsaufträge.'],
+  ['Tagesbelohnung', 'Jeden Tag, den du dich anmeldest, wächst deine Serie (bis 7). Gold und Tränke findest du im Postfach unter „Mehr“.'],
+  ['Mehr entdecken', 'Unter „Mehr“ warten Handwerk, Haustiere, Immobilien, Gilde und Markt. Viel Spaß!'],
+];
+function Tutorial() {
+  const [i, setI] = useState(() => { try { return localStorage.getItem('nam.tutorial') === '1' ? -1 : 0; } catch { return -1; } });
+  if (i < 0) return null; const [h, b] = TUTORIAL[i]; const done = () => { try { localStorage.setItem('nam.tutorial', '1'); } catch { /* ignorieren */ } setI(-1); };
+  return <div className="tutorial" role="dialog" aria-label="Einführung"><div className="b">{h}</div><div className="sm">{b}</div><div className="row"><span className="dim xs grow">{i + 1}/{TUTORIAL.length}</span><button className="btn sm" onClick={done}>Überspringen</button><button className="btn sm pri" onClick={() => i + 1 >= TUTORIAL.length ? done() : setI(i + 1)}>{i + 1 >= TUTORIAL.length ? 'Los geht’s' : 'Weiter'}</button></div></div>;
+}
 /** Ereignisleiste: fünf Hauptbereiche. */
 const NAV: [string, string][] = [['map', 'Karte'], ['char', 'Helden'], ['inv', 'Inventar'], ['quest', 'Quests'], ['more', 'Mehr']];
 const MORE: [string, string][] = [['craft', 'Berufe'], ['pets', 'Pets'], ['geoProperty', 'Immobilien'], ['guild', 'Gilde'], ['social', 'Soziales'], ['market', 'Markt'], ['map2', 'Ortsliste'], ['opt', 'Einstellungen']];
@@ -38,6 +50,7 @@ export function Game() {
   return <div className="app" style={{ zoom: scale }} onPointerDown={() => audio.unlock()}>
     {inScene ? <GameCanvas /> : null}
     <GeoScreen hidden={inScene} controlsBlocked={!!(panel || dialog || chatOpen || travel || died || more || house)} />
+    {!inScene && <Tutorial />}
     {/* Obere Leiste: Charakter kompakt */}
     {!inScene && <div className="hudc"><img src={portraitUrl(char.cls, char.look, eq, 64)} alt="" />
       <div className="bars"><div className="nm"><span>{char.name}</span><span className="lvl">Lv {char.level}{char.prestige ? `★${char.prestige}` : ''}</span></div>

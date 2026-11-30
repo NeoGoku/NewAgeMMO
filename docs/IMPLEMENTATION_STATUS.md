@@ -100,3 +100,8 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 - [implementiert/geprüft] Gespeicherte Wege: Geschwindigkeit wird beim Laden aus dem Fortbewegungsprofil abgeleitet (Gehen 5 km/h); Servertest.
 - [implementiert/geprüft] Satellit: LGLN DOP20 (20 cm) in Niedersachsen; Test Braunschweig-Weststadt z18 (40 Detailkacheln HTTP 200). Außerhalb: Straßenkarte mit Hinweis.
 - [implementiert/geprüft] Vermietung: Wochenmiete (5 % des Kaufpreises, min. 100 Gold), Verlängerung bis 4 Wochen, Beenden ohne Erstattung, Ablauf nur bei leerer Immobilie; Solo und Online über denselben Servercode; Servertest.
+
+## iOS-Härtung und Tagesbelohnung
+- Mobile Layout: `apps/web/src/styles.css` (Abschnitt „iOS/Mobil-Härtung“), `apps/web/src/viewport.ts`, Charaktererstellung in `ui/Screens.tsx`.
+- Server: `dailyLogin` in `apps/server/src/chars.ts` (Felder `loginStreak`/`lastLoginDay` optional, bestehende Spielstände bleiben gültig), Test `apps/server/tests/daily-login.ts`.
+- Client: Einführungs-Tutorial in `ui/Game.tsx` (localStorage `nam.tutorial`).

@@ -189,7 +189,7 @@ try {
   store.failNextFlush = true;
   assert.equal((await a.socket.req('geoPropertyRent', { id })).t, 'err');
   assert.equal(a.active.c.gold, tenantGold, 'a failed payment leaves both characters unchanged');
-  assert.equal((await store.get('chars', b.active.id)).mail.length, 0);
+  assert.equal((await store.get('chars', b.active.id)).mail.filter((m: any) => m.from !== 'Aurelia-Dienst').length, 0);
   const [firstTenant, secondTenant] = await Promise.all([
     a.socket.req('geoPropertyRent', { id, rentGold: 1 }),
     contender.socket.req('geoPropertyRent', { id, rentGold: 1 }),
@@ -199,7 +199,7 @@ try {
   const previousGold = renting === a ? tenantGold : 10000;
   assert.equal(renting.active.c.gold, previousGold - rental.rentGold);
   assert.equal((await store.get('chars', renting.active.id)).geoLease.ownerId, b.active.id);
-  assert.equal((await store.get('chars', b.active.id)).mail[0].gold, rental.rentGold);
+  assert.equal((await store.get('chars', b.active.id)).mail.filter((m: any) => m.from !== 'Aurelia-Dienst')[0].gold, rental.rentGold);
   assert.equal((await b.socket.req('houseEnter', { id: b.active.c.houseId })).t, 'err', 'landlord access is suspended during the lease');
   assert.equal((await renting.socket.req('houseEnter', { id: renting.active.c.houseId })).t, 'ok');
   const leaseHouse = G.houses.get(renting.active.c.houseId!)!;
@@ -209,7 +209,7 @@ try {
   assert.equal((await renting.socket.req('geoPropertyEndLease', { id })).t, 'err', 'tenant items or garden cannot be lost at lease end');
   assert.equal((await b.socket.req('geoPropertyLeaseOffer', { id, on: false })).t, 'ok', 'owner can withdraw without evicting the tenant');
   assert.equal((await renting.socket.req('geoPropertyRenew', { id })).t, 'ok', 'current lease retains its agreed renewal terms');
-  assert.equal((await store.get('chars', b.active.id)).mail.length, 2);
+  assert.equal((await store.get('chars', b.active.id)).mail.filter((m: any) => m.from !== 'Aurelia-Dienst').length, 2);
   leaseHouse.garden = null;
   assert.equal((await renting.socket.req('geoPropertyEndLease', { id })).t, 'ok');
   assert.equal(renting.active.c.geoLease, undefined);

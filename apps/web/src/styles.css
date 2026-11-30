@@ -87,3 +87,33 @@ input[type=range]{width:100%;accent-color:var(--cy)}
 .property-filter-fields label{display:grid;gap:3px;min-width:0;font-size:12px}
 .property-filter-fields input,.property-filter-fields select{width:100%;min-width:0;min-height:34px;padding:4px 6px}
 .property-filter-actions{display:flex;flex-wrap:wrap;gap:6px}
+/* ---- iOS/Mobil-Härtung: dynamische Viewport-Höhe, Tastatur, Safe Areas ---- */
+:root{--app-h:100dvh}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body,#root{height:var(--app-h);overscroll-behavior:none}
+.app{height:var(--app-h)}
+@supports not (height:100dvh){:root{--app-h:100vh}}
+/* 16px verhindert das automatische Hineinzoomen von iOS Safari beim Fokussieren */
+input,select,textarea{font-size:16px;-webkit-appearance:none;appearance:none;touch-action:manipulation}
+input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto}
+select{background-image:none;padding-right:11px}
+button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
+.btn{min-height:44px}.btn.sm{min-height:40px;padding:6px 11px}
+.swatch{width:36px;height:36px;flex:none}
+/* Titel/Anmeldung: scrollbar statt abgeschnitten (kleine Höhe, Tastatur, Querformat) */
+.title{justify-content:flex-start;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(20px + var(--sat)) calc(20px + var(--sar)) calc(20px + var(--sab)) calc(20px + var(--sal))}
+.title>:first-child{margin-top:auto}.title>:last-child{margin-bottom:auto}
+.title>.dim.xs[style*="absolute"]{position:static!important;margin-top:8px}
+/* Charaktererstellung: ein durchgehender Scrollbereich, Bestätigen-Leiste immer erreichbar */
+.hud.ccscroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.cc .ccact{position:sticky;bottom:calc(-6px - var(--sab));z-index:3;background:linear-gradient(transparent,var(--bg) 22%);padding:14px 0 calc(6px + var(--sab));margin-top:4px}
+@media (max-width:820px){
+  .cc{display:flex;flex-direction:column;height:auto!important;min-height:0!important}
+  .cc>.col{overflow:visible!important;flex:none}
+  .cc>.col.scroll{overflow:visible!important}
+  .cc canvas.full{position:absolute}
+  .cc .ccprev{min-height:0!important;height:min(38vh,300px);flex:none!important}
+}
+@media (max-width:820px) and (orientation:landscape){.cc .ccprev{height:min(60vh,240px)}}
+.tutorial{position:absolute;z-index:60;left:50%;transform:translateX(-50%);top:calc(84px + var(--sat));width:min(360px,calc(100% - 16px - var(--sal) - var(--sar)));display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--panel);border:1px solid var(--cy);border-radius:14px;box-shadow:0 8px 30px #000a;pointer-events:auto}
+@media (max-height:480px){.tutorial{top:calc(8px + var(--sat));left:auto;right:calc(8px + var(--sar));transform:none;width:min(320px,50%)}}
