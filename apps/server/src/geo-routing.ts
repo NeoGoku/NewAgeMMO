@@ -1,4 +1,4 @@
-import { GEO, GEO_TRAVEL_MODES, geoTravelSpeed, haversine, moveToward, type Character, type GeoCoord, type GeoTravelMode, type SavedGeoTrip } from '@nam/shared';
+import { GEO, GEO_TRAVEL_MODES, VEHICLES, geoTravelSpeed, haversine, moveToward, type Character, type GeoCoord, type GeoTravelMode, type SavedGeoTrip } from '@nam/shared';
 
 import { coversWalkingNetwork, WalkingNetwork } from './walking-network';
 
@@ -58,9 +58,8 @@ export function configureRouting(base?: string, walkingNetwork?: () => Promise<W
 export function travelModes(c: Character): GeoTravelMode[] {
   const mount = c.equipment.mount?.id;
   return (Object.keys(GEO_TRAVEL_MODES) as GeoTravelMode[]).filter(mode => {
-    if (mode === 'fly') return mount === 'mount_drake';
-    if (mode === 'bike') return mount === 'mount_board';
-    if (mode === 'mount') return !!mount && mount !== 'mount_board';
+    const vehicleMode = mount ? VEHICLES[mount]?.mode : undefined;
+    if (mode === 'fly' || mode === 'bike' || mode === 'mount') return vehicleMode === mode;
     return c.level >= GEO_TRAVEL_MODES[mode].level;
   });
 }

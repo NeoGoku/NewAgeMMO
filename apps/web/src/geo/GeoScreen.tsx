@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { GEO, haversine, type GeoObj, type GeoPlayer, type GeoTravelMode, type GeoTravelView } from '@nam/shared';
+import { GEO, haversine, roamPos, type GeoObj, type GeoPlayer, type GeoTravelMode, type GeoTravelView } from '@nam/shared';
 import { set, useS } from '../store';
 import { MOBS, QUESTS } from '@nam/game-data';
 import { mobIconUrl, portraitUrl } from '../render';
@@ -142,6 +142,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
   const meRef = useRef<Me | null>(null);
   const gpsPos = useRef<{ lat: number; lon: number; acc: number } | null>(null);
   const objsRef = useRef<GeoObj[]>([]);
+  const serverClockOffset = useRef(0);
   const playersRef = useRef<GeoPlayer[]>([]);
   const mkObj = useRef(new Map<string, { m: maplibregl.Marker; el: HTMLButtonElement; sig: string; onClick: () => void }>());
   const redrawMarkers = useRef<() => void>(() => {});
@@ -390,7 +391,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
       const distance = me ? haversine(me.lat, me.lon, object.lat, object.lon) : undefined;
       const category = activeMarkerCategory(object, distance);
       if (!category) continue;
-      const radius = category === 'boss' ? 29 : category === 'elite' ? 24 : category === 'mob' ? 19 : category === 'city' ? 17 : 15;
+      const radius = category === 'boss' ? 36 : category === 'elite' ? 30 : category === 'mob' ? 24 : category === 'city' ? 20 : 18;
       const near = distance !== undefined && distance <= GEO.interactM + (object.r || 0);
       points.push({ object, category, radius, near, id: object.id, lat: object.lat, lon: object.lon });
     }
@@ -601,6 +602,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
         centered.current = false;
       } else if (me && typeof me.lat === 'number') meRef.current = me;
       objsRef.current = (m.objs as GeoObj[]) || [];
+      if (typeof m.rev === 'number') serverClockOffset.current = m.rev - Date.now();
       if (Array.isArray(m.zones)) setZones(previous => JSON.stringify(previous.map(z => z.id)) === JSON.stringify((m.zones as GeoZone[]).map(z => z.id)) ? previous : m.zones as GeoZone[]);
       playersRef.current = (m.players as GeoPlayer[]) || [];
       targetRef.current = me?.dest ?? null;
@@ -647,6 +649,21 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 16000 });
     return () => { active = false; navigator.geolocation.clearWatch(watch); };
   }, [mode, conn, gpsRetry]);
+
+  // Streifende Monster: Position aus Heimatpunkt, Laufradius und Serverzeit (identisch zur Serverformel) laufend nachführen.
+  useEffect(() => {
+    if (hidden) return;
+    const timer = setInterval(() => {
+      const t = Date.now() + serverClockOffset.current; let moved = false;
+      for (const o of objsRef.current) {
+        const roam = o.extra?.roam as { lat: number; lon: number; r: number } | undefined;
+        if (!roam) continue;
+        const at = roamPos(o.id, roam.lat, roam.lon, roam.r, t); o.lat = at.lat; o.lon = at.lon; moved = true;
+      }
+      if (moved) redrawMarkers.current();
+    }, 700);
+    return () => clearInterval(timer);
+  }, [hidden]);
 
   useEffect(() => { redraw.current(); }, [follow, mode, questTrack, questStates, markerFilters, propertyFilters, pins.map(p => p.lat + ':' + p.lon).join('|')]);
 

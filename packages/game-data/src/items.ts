@@ -49,10 +49,21 @@ add({ id: 'q_package', name: 'Versiegeltes Paket', type: 'misc', stack: 1, price
 add({ id: 'q_crystal', name: 'Void-Kristall', type: 'misc', stack: 99, price: 0, tradable: false, desc: 'Questgegenstand.', icon: { shape: 'gem', color: '#b05cff' } });
 add({ id: 'q_badge', name: 'Syndikat-Abzeichen', type: 'misc', stack: 99, price: 0, tradable: false, desc: 'Questgegenstand.', icon: { shape: 'ring', color: '#e05050' } });
 export const MOUNTS: ItemDef[] = [
-  add({ id: 'mount_board', name: 'Schwebebrett', type: 'mount', slot: 'mount', lvl: 5, price: 3000, use: { speed: .25 }, desc: 'Reisezeit −25 %.', icon: { shape: 'mount', color: '#35e0ff' } }),
-  add({ id: 'mount_horse', name: 'Arkanes Ross', type: 'mount', slot: 'mount', lvl: 15, price: 12000, use: { speed: .4 }, desc: 'Reisezeit −40 %.', icon: { shape: 'mount', color: '#c8a46a' } }),
-  add({ id: 'mount_wolf', name: 'Schattenwolf', type: 'mount', slot: 'mount', lvl: 35, price: 40000, use: { speed: .5 }, desc: 'Reisezeit −50 %.', icon: { shape: 'mount', color: '#7a5cff' } }),
-  add({ id: 'mount_drake', name: 'Windwyvern', type: 'mount', slot: 'mount', lvl: 60, price: 150000, use: { speed: .65 }, desc: 'Reisezeit −65 %.', icon: { shape: 'mount', color: '#ffb02e' } }),
+  add({ id: 'mount_board', name: 'Schwebebrett', type: 'mount', slot: 'mount', lvl: 5, price: 3000, use: { speed: .25, vehicle: 'hover' }, desc: 'Reisezeit −25 %. Reisemodus Fahrrad mit 24 km/h.', icon: { shape: 'mount', color: '#35e0ff' } }),
+  add({ id: 'mount_pony', name: 'Waldpony', type: 'mount', slot: 'mount', lvl: 8, price: 4500, use: { speed: .3, vehicle: 'creature' }, desc: 'Reisezeit −30 %. Reisemodus Reittier mit 27 km/h.', icon: { shape: 'mount', color: '#b88a5a' } }),
+  add({ id: 'mount_horse', name: 'Arkanes Ross', type: 'mount', slot: 'mount', lvl: 15, price: 12000, use: { speed: .4, vehicle: 'creature' }, desc: 'Reisezeit −40 %.', icon: { shape: 'mount', color: '#c8a46a' } }),
+  add({ id: 'mount_elk', name: 'Arkanhirsch', type: 'mount', slot: 'mount', lvl: 25, price: 24000, use: { speed: .45, vehicle: 'creature' }, desc: 'Reisezeit −45 %. Reisemodus Reittier mit 33 km/h.', icon: { shape: 'mount', color: '#9bd36a' } }),
+  add({ id: 'mount_wolf', name: 'Schattenwolf', type: 'mount', slot: 'mount', lvl: 35, price: 40000, use: { speed: .5, vehicle: 'creature' }, desc: 'Reisezeit −50 %.', icon: { shape: 'mount', color: '#7a5cff' } }),
+  add({ id: 'mount_drake', name: 'Windwyvern', type: 'mount', slot: 'mount', lvl: 60, price: 150000, use: { speed: .65, vehicle: 'creature' }, desc: 'Reisezeit −65 %. Erlaubt den Reisemodus Fliegen.', icon: { shape: 'mount', color: '#ffb02e' } }),
+  add({ id: 'veh_bike_city', name: 'Stadtrad', type: 'mount', slot: 'mount', lvl: 5, price: 1500, use: { speed: 0.2, vehicle: 'bike' }, desc: 'Zuverlässiges Fahrrad. Reisemodus Fahrrad mit 22 km/h.', icon: { shape: 'mount', color: '#7fd3ff' } }),
+  add({ id: 'veh_bike_mtb', name: 'Mountainbike', type: 'mount', slot: 'mount', lvl: 12, price: 6000, use: { speed: 0.3, vehicle: 'bike' }, desc: 'Robustes Gelände-Fahrrad. Reisemodus Fahrrad mit 26 km/h.', icon: { shape: 'mount', color: '#5ee06a' } }),
+  add({ id: 'veh_bike_ebike', name: 'E-Bike', type: 'mount', slot: 'mount', lvl: 20, price: 18000, use: { speed: 0.4, vehicle: 'bike' }, desc: 'Elektrisch unterstütztes Fahrrad. Reisemodus Fahrrad mit 32 km/h.', icon: { shape: 'mount', color: '#35e0ff' } }),
+  add({ id: 'veh_moto_street', name: 'Straßenmaschine', type: 'mount', slot: 'mount', lvl: 25, price: 30000, use: { speed: 0.5, vehicle: 'moto' }, desc: 'Solides Motorrad. Reisemodus Motorrad mit 105 km/h.', icon: { shape: 'mount', color: '#ff7a59' } }),
+  add({ id: 'veh_moto_tourer', name: 'Sporttourer', type: 'mount', slot: 'mount', lvl: 35, price: 70000, use: { speed: 0.55, vehicle: 'moto' }, desc: 'Schnelles Reisemotorrad. 125 km/h.', icon: { shape: 'mount', color: '#ffb02e' } }),
+  add({ id: 'veh_moto_racer', name: 'Rennmaschine', type: 'mount', slot: 'mount', lvl: 50, price: 160000, use: { speed: 0.6, vehicle: 'moto' }, desc: 'Hochleistungsmotorrad. 150 km/h.', icon: { shape: 'mount', color: '#ff4d5e' } }),
+  add({ id: 'veh_car_compact', name: 'Kompaktwagen', type: 'mount', slot: 'mount', lvl: 40, price: 90000, use: { speed: 0.6, vehicle: 'car' }, desc: 'Praktisches Auto. Reisemodus Auto mit 135 km/h.', icon: { shape: 'mount', color: '#a0b4c8' } }),
+  add({ id: 'veh_car_sport', name: 'Sportwagen', type: 'mount', slot: 'mount', lvl: 55, price: 250000, use: { speed: 0.65, vehicle: 'car' }, desc: 'Schnelles Coupé. 165 km/h.', icon: { shape: 'mount', color: '#ff4d5e' } }),
+  add({ id: 'veh_car_hyper', name: 'Hyperwagen', type: 'mount', slot: 'mount', lvl: 70, price: 600000, use: { speed: 0.7, vehicle: 'car' }, desc: 'Prototyp der Aurelia-Werke. 195 km/h.', icon: { shape: 'mount', color: '#c46cff' } }),
 ];
 export const SPECIES_IDS = ['rat','fox','owl','cat','wolfpup','boarlet','sprite','golemling','drakelet','phoenixling','slime','botling'];
 export const rarName = (r: number) => ['Normal','Ungewöhnlich','Selten','Episch','Legendär'][r];

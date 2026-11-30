@@ -13,6 +13,7 @@ export const GEO = {
   directTravelMaxM: 25_000,
   steerTickMs: 100,
   steerTimeoutMs: 500,
+  roamMinM: 30, roamMaxM: 80, // Laufradius normaler Monster um ihren Heimatpunkt
 };
 export type GeoKind = 'mob' | 'node' | 'dungeon' | 'city' | 'house' | 'npc' | 'station' | 'poi' | 'teleporter' | 'territory';
 export interface GeoObj { id: string; k: GeoKind; def: string; lat: number; lon: number; name: string; lvl?: number; fam?: string; role?: string; r?: number; extra?: any }
@@ -49,3 +50,17 @@ export function moveToward(lat: number, lon: number, tLat: number, tLon: number,
 export const quant = (v: number, q: number) => Math.round(v / q) * q;
 export function hash32(s: string) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
 export function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/** Laufradius eines Monsters (30–80 m), stabil pro Objekt-ID. */
+export const roamRadius = (id: string) => GEO.roamMinM + hash32('roam:' + id) % (GEO.roamMaxM - GEO.roamMinM + 1);
+/**
+ * Deterministische Streifbewegung um den Heimatpunkt: zwei überlagerte Sinusbahnen (Perioden 2–4 Minuten, ≈ 1–3 m/s).
+ * Server (Interaktion/Sichtfilter) und Client (Animation) berechnen dieselbe Position aus der Serverzeit.
+ */
+export function roamPos(id: string, homeLat: number, homeLon: number, radius: number, t: number): { lat: number; lon: number } {
+  const h = hash32('roamp:' + id);
+  const p1 = 120_000 + (h % 60_000), p2 = 140_000 + ((h >>> 8) % 100_000), a = ((h >>> 3) % 628) / 100, b = ((h >>> 13) % 628) / 100;
+  const k = radius * 0.7;
+  const east = k * Math.sin((2 * Math.PI * t) / p1 + a), north = k * Math.sin((2 * Math.PI * t) / p2 + b);
+  return { lat: homeLat + north / 111320, lon: homeLon + east / (111320 * Math.cos((homeLat * Math.PI) / 180)) };
+}

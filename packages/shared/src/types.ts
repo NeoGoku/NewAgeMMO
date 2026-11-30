@@ -20,7 +20,7 @@ export interface ItemDef {
   id: string; name: string; type: ItemType; slot?: Slot; cls?: ClassId; style?: 'plate'|'cloth'; tier: number; lvl: number;
   atk?: number; def?: number; mdef?: number; hp?: number; res?: number; attrs?: Partial<Attrs>;
   price: number; stack: number; desc: string; icon: Icon; tradable: boolean;
-  use?: { hp?: number; res?: number; buff?: { stat: string; val: number; dur: number }; exp?: number; resetAttrs?: boolean; petFood?: number; hatch?: string; repair?: number; dmg?: number; teleport?: string; trainExp?: number; speed?: number };
+  use?: { hp?: number; res?: number; buff?: { stat: string; val: number; dur: number }; exp?: number; resetAttrs?: boolean; petFood?: number; hatch?: string; repair?: number; dmg?: number; teleport?: string; trainExp?: number; speed?: number; vehicle?: 'bike' | 'moto' | 'car' | 'creature' | 'hover' };
   tool?: 'pickaxe'|'sickle'|'axe'; furn?: { w: number; h: number; kind?: string };
 }
 export interface ItemInst { uid: string; id: string; rar: Rarity; qty: number; dur?: number }
