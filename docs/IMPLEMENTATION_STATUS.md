@@ -105,3 +105,6 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 - Mobile Layout: `apps/web/src/styles.css` (Abschnitt „iOS/Mobil-Härtung“), `apps/web/src/viewport.ts`, Charaktererstellung in `ui/Screens.tsx`.
 - Server: `dailyLogin` in `apps/server/src/chars.ts` (Felder `loginStreak`/`lastLoginDay` optional, bestehende Spielstände bleiben gültig), Test `apps/server/tests/daily-login.ts`.
 - Client: Einführungs-Tutorial in `ui/Game.tsx` (localStorage `nam.tutorial`).
+
+## Erfolge, Titel, Bestiarium
+- Handler `achList`/`achClaim`/`achTitle`; Felder `achClaimed`/`title` optional im Charakter. Test `apps/server/tests/achievements.ts`.
