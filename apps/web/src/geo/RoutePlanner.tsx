@@ -35,6 +35,7 @@ export function RoutePlanner({ target, start, available, onGeometry, onStarted, 
   const [starting, setStarting] = useState(false);
   const [direct, setDirect] = useState(false);
   const [attempt, retry] = useState(0);
+  const [note, setNote] = useState('');
   const airDistance = haversine(start.lat, start.lon, target.lat, target.lon);
   const supportsDirect = mode === 'walk' || mode === 'run';
   const canUseDirect = supportsDirect && airDistance >= 1 && airDistance <= GEO.directTravelMaxM;
@@ -50,7 +51,11 @@ export function RoutePlanner({ target, start, available, onGeometry, onStarted, 
     }).then(reply => {
       if (!current) return;
       setLoading(false);
-      if (reply.t === 'err') { setError(reply.err); return; }
+      if (reply.t === 'err') {
+        // Keine Straßenroute (z. B. kein Wegenetz): automatisch auf die virtuelle Luftlinie wechseln, falls möglich.
+        if (!useDirect && canUseDirect) { setNote(`${reply.err.replace(/\.?$/, '.')} Virtuelle Luftlinie gewählt.`); setDirect(true); return; }
+        setError(canUseDirect || supportsDirect === false ? reply.err.replace(/\.?$/, '.') : `${reply.err.replace(/\.?$/, '.')} Für Ziele bis ${GEO.directTravelMaxM / 1000} km gibt es eine virtuelle Luftlinie.`); return;
+      }
       const next = reply.preview as GeoRoutePreview | undefined;
       if (!next || next.points?.length < 2) { setError('Für dieses Ziel ist keine Route verfügbar.'); return; }
       setPreview(next);
@@ -74,19 +79,20 @@ export function RoutePlanner({ target, start, available, onGeometry, onStarted, 
   return <section className="route-panel" aria-label="Reise planen">
     <div className="row"><strong className="grow">{target.name ?? preview?.label ?? 'Ziel auf der Karte'}</strong><button type="button" aria-label="Reiseplanung schließen" onClick={onClose}>×</button></div>
     <div className="dim">{target.address || `${target.lat.toFixed(5)}, ${target.lon.toFixed(5)}`}</div>
-    <label>Fortbewegung <select value={mode} onChange={e => { setDirect(false); setMode(e.target.value as GeoTravelMode); }} disabled={starting}>
+    <label>Fortbewegung <select value={mode} onChange={e => { setDirect(false); setNote(''); setMode(e.target.value as GeoTravelMode); }} disabled={starting}>
       {modes.map(id => <option key={id} value={id} disabled={!available.includes(id)}>{transport[id]}{available.includes(id) ? '' : ' · gesperrt'}</option>)}
     </select></label>
     {preview
       ? <div>{preview.direct ? 'Direkte virtuelle Bewegung · Luftlinie' : mode === 'fly' ? 'Flugstrecke' : 'Straßen- und Wegenetz'} {distanceLabel(preview.totalM)} · {duration(preview.etaSeconds)}</div>
       : <div>Luftlinie {distanceLabel(airDistance)}</div>}
+    {note && useDirect && <div className="dim" role="note">{note}</div>}
     {(loading || starting || error) && <div role="status">{loading ? 'Route wird berechnet …' : starting ? 'Reise wird gestartet …' : error}</div>}
     <div className="row wrap">
       <button type="button" className="on" disabled={!preview || loading || starting} onClick={() => void startTravel()}>Reise starten</button>
       <button type="button" disabled={starting || loading} onClick={() => retry(n => n + 1)}>Neu berechnen</button>
-      {useDirect && <button type="button" disabled={starting} onClick={() => setDirect(false)}>Straßenroute versuchen</button>}
+      {useDirect && <button type="button" disabled={starting} onClick={() => { setNote(''); setDirect(false); }}>Straßenroute versuchen</button>}
       {!useDirect && canUseDirect &&
-        <button type="button" disabled={starting} onClick={() => setDirect(true)}>Virtuelle Luftlinie</button>}
+        <button type="button" disabled={starting} onClick={() => { setNote(''); setDirect(true); }}>Virtuelle Luftlinie</button>}
     </div>
   </section>;
 }
