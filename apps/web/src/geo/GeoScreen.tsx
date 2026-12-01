@@ -69,7 +69,7 @@ const CSS = `
 .geo .settings details label{margin-top:8px}
 .geo .route-panel{position:absolute;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(var(--navh) + 55px + var(--sab));width:min(358px,calc(100% - 20px));max-height:48%;overflow:auto;display:grid;gap:7px;padding:10px 12px;border:1px solid #52d2e6;border-radius:12px;background:#061824f7;box-shadow:0 8px 32px #0009}
 .geo .route-panel button{min-height:40px;min-width:0}
-.geo .route-panel label{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.geo .route-panel label{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.geo .route-panel select{flex:1 1 160px;min-width:0;max-width:100%;width:auto}@media (max-width:700px){.geo .route-panel{left:calc(8px + var(--sal));right:calc(60px + var(--sar));width:auto;transform:none}}
 .geo .route-pin{width:19px;height:19px;border-radius:50% 50% 50% 0;border:2px solid #fbfbdb;background:#ffac4e;box-shadow:0 0 10px #ffac4e;pointer-events:none}
 .geo .map .maplibregl-marker{position:absolute}
 .geo .mk{border-radius:50%;border:2px solid var(--marker-color,#83d7ef);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--marker-color,#c7f2ff);font-size:12px;background:#0a1927;box-shadow:0 2px 8px #030d18b3;cursor:pointer}
@@ -795,7 +795,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
       {!hidden && !controlsBlocked && !mapSettings && !markerLegend && !routeTarget && (!travel || travel.status === 'arrived') && mode === 'virtual' && info.hasMe &&
         <Joystick available={me?.travelModes ?? ['walk', 'run']} bearing={() => mapRef.current?.getBearing() ?? 0} onStart={() => { setRouteTarget(null); setPickTarget(false); setSel(null); setSelPlayer(null); setClusterSelection([]); setFollow(true); followRef.current = true; }} />}
       {!hidden && !controlsBlocked && !mapSettings && mode === 'virtual' && me && routeTarget &&
-        <RoutePlanner target={routeTarget} start={me} available={me.travelModes ?? ['walk', 'run']}
+        <RoutePlanner key={`${routeTarget.lat},${routeTarget.lon}`} target={routeTarget} start={me} available={me.travelModes ?? ['walk', 'run']}
           onGeometry={setPreviewLine} onClose={() => setRouteTarget(null)} onStarted={() => setRouteTarget(null)} />}
       {!hidden && !controlsBlocked && !mapSettings && mode === 'virtual' && !routeTarget && travel && !pickTarget &&
         <TravelStatus travel={travel} onReroute={() => setPickTarget(true)} />}

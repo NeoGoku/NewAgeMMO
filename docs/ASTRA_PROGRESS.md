@@ -62,3 +62,10 @@ Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch T
 - Balance 1–100: zentrale Gegnerkurve (`mobHpAt`, `mobAtkAt` in `packages/shared/src/balance.ts`), Leitplanken-Test `tests/balance.ts` (Kampfdauer 0,3–14 s, Überleben 10–200 s, 8–60 Kills je Stufe, alle 8 Klassen, Standardausrüstung, eine Fertigkeit). Gegner sind auf hohen Stufen kürzer, aber gefährlicher.
 - Gilden: Gebietsbonus +3 % EXP je gehaltenem Gebiet (max. +15 %) für alle Mitglieder, sichtbar im Gildenfenster.
 - Weiterhin offen: Geräteabnahme iOS/Android, echtes GPS, Gebäudezugang, Mehrspieler-Hosting (zurückgestellt). Balance beruht auf Modellrechnung, nicht auf Spielerdaten.
+
+## Sitzung 5 (Virtuelle Routen)
+- Ursache: Die Standardroute „Zu Fuß“ fragt ein Straßennetz an. Ohne Routendienst oder Gehwegnetz (außerhalb Braunschweigs, also z. B. Aurelia) lieferte der Server nur einen Fehler, und „Reise starten“ blieb ohne Alternative deaktiviert. Die Luftlinie war nur über einen zweiten Knopf erreichbar.
+- Behoben (`apps/web/src/geo/RoutePlanner.tsx`): Scheitert die Straßenroute und ist eine Luftlinie bis 25 km möglich, wechselt der Planer automatisch auf die virtuelle Luftlinie und zeigt den Grund. Fehlt beides, erklärt die Meldung, dass eine Luftlinie bis 25 km möglich ist. Jedes Ziel baut den Planer neu auf, damit kein Zustand aus einer früheren Route übrig bleibt.
+- Layout: Das Routenpanel überdeckt auf dem Handy nicht mehr die Kartenbedienelemente (Schließen-Knopf, Auswahl Fortbewegung).
+- Geprüft im Chromium (390 px): Vorschau, Neu berechnen, Start, Pause, Fortsetzen, Abbrechen, Stopp; Restdistanz und Ankunftszeit (1,5 km in 19 Min. = Gehtempo 5 km/h).
+- Offen: Straßenrouting außerhalb des Braunschweiger Gehwegnetzes setzt einen konfigurierten Routendienst (`VALHALLA_URL`) voraus. GPS-Modus und Geräteabnahme nicht betroffen bzw. nicht geprüft.
