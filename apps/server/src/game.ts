@@ -1,3 +1,4 @@
+import { guildQuestAdd } from './guild-quest';
 import { initRun, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { finishTravel, leaveDungeon } from './world';
 import { publishProgress } from './character-save';
@@ -143,7 +144,7 @@ function killMob(l: LocState, m: Mob) {
         if (m.def.role === 'normal' && isPrimaryEncounter(m) && m.mapEncounter && m.mapEncounter === p.mapEncounter) {
           recordRegionalHunt(p, m.mapEncounter.mobPosition);
         }
-        const gd = p.c.guildId && G.guilds.get(p.c.guildId); if (gd) { gd.exp += Math.ceil(m.def.exp * .02); const gm = gd.members[p.id]; if (gm) gm.contrib += 1; guildLevel(gd); if (gd.quest.id === 'kills' && countsForQuest) gd.quest.prog++; }
+        const gd = p.c.guildId && G.guilds.get(p.c.guildId); if (gd) { gd.exp += Math.ceil(m.def.exp * .02); const gm = gd.members[p.id]; if (gm) gm.contrib += 1; guildLevel(gd); } if (countsForQuest) { guildQuestAdd(p, 'kills'); if (m.def.role === 'boss') guildQuestAdd(p, 'boss'); }
       }, () => {
         ev(l, { k: 'loot', x: m.x, y: m.y - 10, v: `+${gold}g`, id: p.id });
         if (challenge && p.dungeon?.dungeon === l) {
@@ -395,7 +396,7 @@ const PROF_LABEL: Record<string, string> = Object.fromEntries(PROFS.map(x => [x.
 function finishGather(p: Player, l: LocState) {
   const g = p.gather!; p.gather = null; const n = l.nodes.find(x => x.uid === g.uid); if (!n || !n.ready || dist(p, n) > 16) return; const nd = NODES[n.def]; n.ready = false; n.respawnAt = now() + 60000;
   const pr = p.c.prof[nd.prof] ||= { lvl: 1, exp: 0 }; let qty = rint(1, 2) + (pr.lvl >= 50 && Math.random() < .3 ? 1 : 0) + (pr.lvl >= 100 ? 1 : 0); const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (pet && SPECIES[pet.species].role === 'finder' && Math.random() < .3 + pet.level * .01) qty++;
-  invAdd(p.c, nd.yield, qty); const bonus = Math.random() < .06 + pr.lvl * .001 ? (invAdd(p.c, `m_gem_${nd.tier}`, 1), true) : false;
+  invAdd(p.c, nd.yield, qty); guildQuestAdd(p, 'gather', qty); const bonus = Math.random() < .06 + pr.lvl * .001 ? (invAdd(p.c, `m_gem_${nd.tier}`, 1), true) : false;
   profGain(p, nd.prof, Math.round((8 + nd.tier * 12) * 1.0)); questEvent(p, 'gather', nd.yield, qty); sys(p, `Gesammelt: ${ITEMS[nd.yield].name} x${qty}${bonus ? ' + Edelstein!' : ''}`, 'loot'); ev(l, { k: 'loot', x: n.x, y: n.y - 10, v: `+${qty} ${ITEMS[nd.yield].name}` }); send(p, { t: 'char', c: p.c }); p.dirty = true;
 }
 // ---------- Auto-Farm ----------

@@ -7,6 +7,7 @@ import { invAdd, invRemove, invCount, takeUid, giveInst, recalc, isEquip, mkItem
 import { useSkill, usePotion, profGain, startGather, heal, locOf, addFx, ev, canEngageMob } from './game';
 import { startTravel, teleportTo, joinLoc } from './world';
 import { acceptQuest, turnIn, availableAt, readyAt, questEvent, dailyReset } from './quests';
+import { guildQuestAdd } from './guild-quest';
 import { regionalNpcNearby } from './geo-world';
 type HandlerResult = string | null | void | Record<string, any>;
 export type Handler = (p: Player, m: any, receivedAt?: number) => HandlerResult | Promise<HandlerResult>;
@@ -97,7 +98,7 @@ H.craft = (p, m) => {
 };
 export function claimCrafts(p: Player) {
   const t = now(); const done = p.c.craftJobs.filter(j => j.end <= t); if (!done.length) return 0;
-  for (const j of done) { const r = RECIPES[j.recipe]; if (!r) continue; const pr = p.c.prof[r.prof] ||= { lvl: 1, exp: 0 }; let outs = r.out.n * j.qty;
+  for (const j of done) { const r = RECIPES[j.recipe]; if (!r) continue; const pr = p.c.prof[r.prof] ||= { lvl: 1, exp: 0 }; let outs = r.out.n * j.qty; guildQuestAdd(p, 'craft', j.qty);
     if (isEquip(r.out.id)) { for (let i = 0; i < j.qty; i++) { const it = mkItem(r.out.id, 1, rollRarity(pr.lvl / 25 + (pr.lvl >= 50 ? .5 : 0) + (pr.lvl >= 100 ? 1 : 0)) as Rarity); if (!giveInst(p.c, it)) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: ITEMS[r.out.id].name, gold: 0, items: [it], t }); } }
     else { if (pr.lvl >= 50 && Math.random() < .2) outs += r.out.n; const left = invAdd(p.c, r.out.id, outs); if (left) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: ITEMS[r.out.id].name, gold: 0, items: [mkItem(r.out.id, left)], t }); }
     profGain(p, r.prof, r.exp * j.qty); questEvent(p, 'craft', r.out.id, outs); questEvent(p, 'item', r.out.id, outs); }

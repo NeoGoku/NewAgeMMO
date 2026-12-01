@@ -10,7 +10,7 @@ import type { Store } from './store'; import { characterForClient, G, now, send,
 import { initWorld, worldTick, worldEvent } from './game'; import { newChar, recalc, summary, dailyLogin } from './chars';
 import { register, login, resume, resumeAccountKey } from './auth'; import { H, NO_CHAR, claimCrafts } from './handlers';
 import { joinLoc } from './world'; import { leaveParty, cancelTrade, guildWarCheck } from './social'; import { offlinePets } from './pethouse'; import { marketExpire } from './market';
-import { dailyReset } from './quests'; import { leaveHouseSilent } from './world';
+import { dailyReset } from './quests'; import { guildEconomyTick } from './guild-quest'; import { leaveHouseSilent } from './world';
 import { geoTick } from './geo'; import type { WalkingNetwork } from './walking-network';
 import { configureRouting } from './geo-routing'; import './social'; import './dungeons'; import './crafting'; import './market'; import './pethouse'; import './achievements';
 export interface SockLike { readyState: number; send(d: string): void; close(): void; on(ev: 'message' | 'close', fn: (d?: any) => void): void }
@@ -194,7 +194,7 @@ export async function createCore(store: Store, opts: { backupEveryMs?: number; p
       }
       for (const [id, party] of G.parties) if (party.members.length < 2) G.parties.delete(id);
     }, 15000),
-    setInterval(() => { marketExpire(); guildWarCheck(); tickPropertyRentals(); }, 30000),
+    setInterval(() => { marketExpire(); guildWarCheck(); guildEconomyTick(); tickPropertyRentals(); }, 30000),
     setInterval(() => { try { worldEvent(); } catch { /* */ } }, 25 * 60e3),
     setInterval(() => { void G.store.flush().catch(e => log('flush_error', { msg: String(e) })); }, 5000),
     setInterval(() => { void G.store.backup().then(d => log('backup', { d }), e => log('backup_error', { msg: String(e) })); }, 6 * 3600e3)

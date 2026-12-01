@@ -23,6 +23,7 @@ export async function restoreTerritories() {
   }
 }
 
+export const territoriesHeldBy = (guildId: string) => [...claims.values()].filter(c => c.guildId === guildId).length;
 export const saveTerritoryChanges = () => writes.drain();
 
 function ownerAt(id: GeoTerritoryId) {

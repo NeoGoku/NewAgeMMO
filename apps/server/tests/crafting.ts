@@ -59,3 +59,11 @@ console.log(`Handwerk OK (${ok})`);
   assert.equal(H.houseRest(p, {}), undefined); assert.ok(p.fx.some(f => f.k === 'b_atk'), 'Komfortbonus'); pass('Wohnkomfort-Buff beim Ausruhen');
   console.log('Wohnen OK');
 }
+{ // Gilde: täglicher Auftrag und Hauptquartier
+  const { guildQuestAdd, rollGuildQuest, upgradeHq, guildEconomyTick } = await import('../src/guild-quest'); const { guildQuestTarget } = await import('@nam/game-data');
+  const g: any = { id: 'g1', name: 'T', tag: 'TT', leader: p.id, created: 0, level: 6, exp: 0, gold: 100000, members: { [p.id]: { name: 'P', rank: 3, joined: 0, contrib: 0 } }, bank: [], skills: {}, war: null, houseId: null, motd: '', quest: { id: 'kills', prog: 0, day: 0 } };
+  G.guilds.set(g.id, g); c.guildId = g.id; rollGuildQuest(g); const id = g.quest.id; const target = guildQuestTarget(id, 1); const gold = g.gold;
+  guildQuestAdd(p, id, target - 1); assert.equal(g.quest.done, false); guildQuestAdd(p, id, 1); assert.equal(g.quest.done, true); assert.ok(g.gold > gold); pass('Gildenauftrag erfüllt und belohnt');
+  assert.equal(typeof upgradeHq(p), 'object'); assert.equal(g.hq, 1); g.incomeAt = Date.now() - 3 * 36e5; const g2 = g.gold; guildEconomyTick(); assert.ok(g.gold > g2); pass('Hauptquartier-Ausbau und Stundeneinkommen');
+  console.log('Gilden OK');
+}
