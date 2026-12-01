@@ -1,6 +1,6 @@
 import { propertyMarket } from './geo-property';
 import { publishProgress } from './character-save';
-import { GEO, GEO_STEER_MODES, geoTravelSpeed, R_EARTH, haversine, quant, rad, wrapLon, type GeoCoord, type GeoPosition, type GeoRoutePreview, type GeoSteerMode, type GeoTravelView } from '@nam/shared';
+import { GEO, hash32, scaledMobLevel, scaleMobStats, type GeoObj, GEO_STEER_MODES, geoTravelSpeed, R_EARTH, haversine, quant, rad, wrapLon, type GeoCoord, type GeoPosition, type GeoRoutePreview, type GeoSteerMode, type GeoTravelView } from '@nam/shared';
 import { GEO_ANCHORS, GEO_START, LOCS, MOBS, NODES, ITEMS } from '@nam/game-data';
 import { clamp, deferMessages, G, now, send, sys, uid, type GeoState, type House, type Player } from './state';
 import { H, NO_CHAR } from './handlers';
@@ -11,7 +11,6 @@ import { invAdd, addTrainExp } from './chars';
 import { anchorList, geoObjects } from './geo-world';
 import { loadOsmPoints } from './geo-osm';
 import { ensureTerrain } from './geo-terrain';
-import { zonesNear } from './geo-spawn';
 import { geoDistance, isTravelMode, normalizeTripSpeed, planRoute, routeLength, travelModes, tripDistance, tripPosition, validCoord, validTrip } from './geo-routing';
 
 const S = (v: unknown) => typeof v === 'string' ? v.slice(0, 80) : '';
@@ -484,9 +483,21 @@ export function pushGeo(p: Player) {
     .map(house => [house.propertyId, house]));
   const objs = geoObjects(g.lat, g.lon);
   for (const item of objs) {
+    if (item.k === 'mob' && item.role !== 'boss' && !item.extra?.regionalEvent) item.lvl = scaledLevelFor(p, item);
     if (item.def === 'property') Object.assign(item.extra, propertyMarket(p.c, item.id, item.extra, claims.get(item.id)));
   }
-  send(p, { t: 'geo', me: position, objs, players, rev: t, zones: zonesNear(g.lat, g.lon, GEO.viewM + 600) });
+  send(p, { t: 'geo', me: position, objs, players, rev: t });
+}
+
+/** Gegnerstufe je Charakter: stabil pro Objekt (kein Neuwürfeln), Art/Fertigkeiten/Region bleiben erhalten. */
+const scaledLevelFor = (p: Player, o: GeoObj) => scaledMobLevel(p.c.level, o.role ?? 'normal', (hash32('mt:' + o.id) % 1000) / 1000, (hash32('ml:' + o.id) % 1000) / 1000);
+function scaledDefFor(p: Player, o: GeoObj) {
+  const base = MOBS[o.def]; const lvl = scaledLevelFor(p, o); const d = scaleMobStats(base, lvl);
+  if (d === base) return { ...base };
+  const ot = Math.min(9, Math.floor(base.lvl / 10)), nt = Math.min(9, Math.floor(lvl / 10));
+  const drops = ot === nt ? d.drops : d.drops.map(x => x.id.startsWith('@gear:') ? { ...x, id: x.id.replace(/:\d+$/, ':' + nt) }
+    : ITEMS[x.id.replace(new RegExp('_' + ot + '$'), '_' + nt)] && x.id.endsWith('_' + ot) ? { ...x, id: x.id.replace(new RegExp('_' + ot + '$'), '_' + nt) } : x);
+  return { ...d, drops };
 }
 
 H.geoQuestSurvey = (p, m) => {
@@ -531,7 +542,6 @@ H.geoInteract = (p, m) => {
       const mobDef = MOBS[o.def];
       const origin = p.loc;
       const scene = findLocWith(o.def);
-      if (p.c.level + 15 < mobDef.lvl && mobDef.role !== 'normal') return 'Dieser Gegner ist weit über deiner Stufe';
       if (o.role === 'boss' || o.extra?.regionalEvent) {
         const error = enterGeoChallenge(p, o, scene);
         if (error) return error;
@@ -544,7 +554,9 @@ H.geoInteract = (p, m) => {
       pauseTrip(p, g);
       enterScene(p, scene);
       const mob = spawnMob(locOf(p), o.def, true, { x: 70, y: 70 });
-      mob.maxHp = mob.hp = mobDef.hp;
+      if (o.role !== 'boss') mob.def = scaledDefFor(p, o);
+      mob.lvl = mob.def.lvl;
+      mob.maxHp = mob.hp = mob.def.hp;
       mob.skills = mobDef.skills;
       p.mapEncounter = mob.mapEncounter = { target: mob.uid, origin, mobPosition: { lat: o.lat, lon: o.lon }, finish: () => {
         exitScene(p);
@@ -554,7 +566,7 @@ H.geoInteract = (p, m) => {
       mob.threat[p.id] = 1;
       p.target = mob.uid;
       p.auto = true;
-      sys(p, `Begegnung: ${mobDef.name} (Lv ${mobDef.lvl})`, 'warn');
+      sys(p, `Begegnung: ${mobDef.name} (Lv ${mob.lvl})`, 'warn');
       return { scene };
     }
     case 'node': {
@@ -575,7 +587,6 @@ H.geoInteract = (p, m) => {
     }
     case 'dungeon': {
       const l = LOCS[o.def];
-      if (p.c.level < l.lvl[0] - 5) return `Empfohlen ab Level ${l.lvl[0]}`;
       if (m.group === true) {
         const error = enterPartyDungeon(p, o.def, o.id);
         if (error) return error;

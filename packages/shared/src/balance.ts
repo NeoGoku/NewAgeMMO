@@ -92,3 +92,23 @@ export function pvpAttrs(cls: ClassId): Attrs {
 }
 export const pvpGear = (): GearSum => ({ atk: 4 + BAL.pvpNormLevel * 1.9, def: 3 + BAL.pvpNormLevel * 1.5, mdef: 3 + BAL.pvpNormLevel * 1.5, hp: 400, res: 0, attrs: {} });
 export function mitig(def: number, attackerLevel: number) { return def / (def + BAL.mitigK + BAL.mitigLv * attackerLevel); }
+
+/** Dynamische Gegnerstufe: Abweichung zur Charakterstufe je Rang. `roll` ∈ [0,1) stammt aus der Objekt-ID (stabil, nicht neu würfelbar). */
+export const MOB_TIERS = { weak: [-3, -1], normal: [-2, 2], strong: [3, 5], elite: [5, 10] } as const;
+export type MobTier = keyof typeof MOB_TIERS;
+export function mobTierFor(role: string, roll: number): MobTier {
+  if (role !== 'normal') return 'elite';
+  return roll < .2 ? 'weak' : roll < .75 ? 'normal' : 'strong';
+}
+export function scaledMobLevel(playerLevel: number, role: string, roll: number, roll2: number): number {
+  const [a, b] = MOB_TIERS[mobTierFor(role, roll)];
+  return Math.max(1, Math.min(100, playerLevel + a + Math.floor(roll2 * (b - a + 1))));
+}
+/** Werte (HP, Angriff, Verteidigung, EXP, Gold) folgen derselben Formel wie die Basisdaten, bezogen auf die neue Stufe. */
+export function scaleMobStats<T extends { lvl: number; hp: number; atk: number; def: number; exp: number; gold: [number, number] }>(d: T, lvl: number): T {
+  if (lvl === d.lvl) return d;
+  const r = lvl / d.lvl;
+  return { ...d, lvl, hp: Math.round((d.hp - 20) * Math.pow(r, 1.3) + 20), atk: Math.round(d.atk * (8 + lvl * 1.9) / (8 + d.lvl * 1.9)),
+    def: Math.round(d.def * r), exp: Math.max(3, Math.round(d.exp * expToNext(lvl) / expToNext(d.lvl))),
+    gold: [Math.round(d.gold[0] * (2 + lvl * 1.4) / (2 + d.lvl * 1.4)), Math.round(d.gold[1] * (5 + lvl * 2.4) / (5 + d.lvl * 2.4))] };
+}

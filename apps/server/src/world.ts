@@ -21,7 +21,7 @@ export function joinLoc(p: Player, to: string, x?: number, y?: number, from?: st
 export function startTravel(p: Player, to: string): string | null {
   if (p.mapEncounter || p.dungeon) return 'Verlasse zuerst die Kampfansicht';
   const l = LOCS[p.loc]; const link = l.links.find(k => k.to === to); if (!link) return 'Kein direkter Weg'; if (p.travel) return 'Du reist bereits'; if (p.dead) return 'Du bist tot';
-  if (p.combatUntil > now()) return 'Im Kampf kannst du nicht reisen'; if (p.duel) return 'Im Duell nicht möglich'; if (p.c.level < Math.max(1, LOCS[to].lvl[0] - 12) && false) return 'Zu gefährlich';
+  if (p.combatUntil > now()) return 'Im Kampf kannst du nicht reisen'; if (p.duel) return 'Im Duell nicht möglich';
   const mount = p.c.equipment.mount; const sp = mount ? (ITEMS[mount.id]?.use?.speed ?? 0) : 0;
   const ms = Math.round(link.sec * 1000 * (1 - sp)); p.travel = { to, until: now() + ms, from: p.loc }; G.locs.get(p.loc)!.players.delete(p); p.target = null; p.auto = false; p.autoFarm = null; p.gather = null;
   send(p, { t: 'travel', to, ms, from: p.loc }); return null;
