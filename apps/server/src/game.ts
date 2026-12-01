@@ -6,7 +6,7 @@ import { publishProgress } from './character-save';
 import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
 import { DUNGEON_LAYOUT, dungeonRoomAt, dungeonX, RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, PET_TRAITS, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
-import { invAdd, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
+import { invAdd, mailOverflow, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
 import { questEvent, recordRegionalEvent, recordRegionalHunt } from './quests';
 const Y0 = 52, Y1 = 94;
 export function initWorld() {
@@ -66,7 +66,7 @@ export function playerHit(p: Player, target: Mob | Player, pow: number, el: stri
   const l = locOf(p); const pvp = inPvp(p); const st = curSt(p, pvp); const isMob = 'def' in target;
   let a = (magic ? st.matk : st.atk) * pow * rnd(.9, 1.1) * (1 + fxSum(p.fx, 'b_atk')) * (1 - fxSum(p.fx, 'weak')) * weatherMult(l, el) * (1 + (opts.bonus || 0));
   let crit = false; if (!opts.noCrit && Math.random() * 100 < st.crit + fxSum(p.fx, 'b_crit')) { a *= st.critDmg; crit = true; }
-  if (isMob) { const m = target as Mob; const mit = mitig(m.def.def * (magic ? .75 : 1), p.c.level); a *= (1 - mit) * (1 + fxSum(m.fx, 'vuln')) * (1 - (m.def.res[el] || 0)); a = Math.max(1, Math.round(a)); damageMob(p, m, a, crit, el); if (p.mods?.lifesteal && !pvp) heal(p, Math.max(1, Math.round(a * p.mods.lifesteal))); return a; }
+  if (isMob) { const m = target as Mob; const mit = mitig(m.def.def * (magic ? .75 : 1) * (1 - Math.min(.6, pvp ? 0 : p.mods?.pen || 0)), p.c.level); a *= (1 - mit) * (1 + fxSum(m.fx, 'vuln')) * (1 - (m.def.res[el] || 0)); a = Math.max(1, Math.round(a)); damageMob(p, m, a, crit, el); if (p.mods?.lifesteal && !pvp) heal(p, Math.max(1, Math.round(a * p.mods.lifesteal))); return a; }
   const t = target as Player; const ts = curSt(t, pvp); if (Math.random() * 100 < ts.dodge + fxSum(t.fx, 'b_dodge') + (WEATHER[l.weather]?.dodge || 0)) { ev(l, { k: 'miss', x: t.x, y: t.y - 8 }); return 0; }
   a *= (1 - mitig((magic ? ts.mdef : ts.def) * (1 + fxSum(t.fx, 'b_def')), pvp ? 60 : p.c.level)) * (1 + fxSum(t.fx, 'vuln')); a = Math.max(1, Math.round(a));
   if (ts.block && Math.random() * 100 < ts.block) { a = Math.round(a * .5); ev(l, { k: 'block', x: t.x, y: t.y - 8 }); }
@@ -85,7 +85,7 @@ function phaseCheck(l: LocState, m: Mob) {
 export function damagePlayer(t: Player, a: number, crit: boolean, src: Player | Mob | null, el = 'phys') {
   if (t.dead || !t.online || src && ('c' in src ? locOf(src) !== locOf(t) || src.mapEncounter !== t.mapEncounter : !canEngageMob(t, src))) return; const l = locOf(t);
   if (t.shield > 0) { const ab = Math.min(t.shield, a); t.shield -= ab; a -= ab; }
-  const red = fxSum(t.fx, 'tankred'); a = Math.round(a * (1 - red)); t.c.hp -= a; t.combatUntil = now() + 6000; ev(l, { k: crit ? 'crit' : 'dmg', x: t.x, y: t.y - 16, v: a, el, c: 'p', id: t.id }); t.hits++;
+  const red = fxSum(t.fx, 'tankred'); const eres = Math.min(.75, t.mods?.['res_' + el] || 0); a = Math.round(a * (1 - red) * (1 - eres)); t.c.hp -= a; t.combatUntil = now() + 6000; ev(l, { k: crit ? 'crit' : 'dmg', x: t.x, y: t.y - 16, v: a, el, c: 'p', id: t.id }); t.hits++;
   if (src && 'def' in src && !src.dead && t.mods?.thorns) damageMob(t, src, Math.max(1, Math.round(a * t.mods.thorns)), false, 'phys');
   if (t.hits % 6 === 0) for (const it of Object.values(t.c.equipment)) if (it?.dur !== undefined && it.dur > 0) it.dur = Math.max(0, it.dur - 1);
   if (CLASS_BASE[t.c.cls].resRegen === 0) t.c.res = Math.min(t.st.maxRes, t.c.res + 3);
@@ -181,8 +181,10 @@ function lootFor(p: Player, m: Mob, mult: number) {
   for (const d of m.def.drops) {
     if (Math.random() > d.p * mult * (1 + petLoot(p) + (c.settings ? 0 : 0))) continue; let id = d.id; let rar: Rarity = (d.rar || 0) as Rarity;
     if (id.startsWith('@gear:')) { const [, slot, t] = id.split(':'); id = pickGear(slot, +t, c.cls); if (!id) continue; rar = rollRarity(m.def.role === 'boss' ? 2.5 : m.def.role === 'elite' ? 1 : 0) as Rarity; if ((d.rar || 0) > rar) rar = d.rar as Rarity; }
+    else if (id === '@legw') id = 'lw_' + c.cls;
+    else if (id === '@gem') { const kinds = ['ruby', 'sapphire', 'topaz', 'emerald', 'amethyst', 'diamond']; const gr = Math.max(1, Math.min(5, 1 + Math.floor(m.lvl / 22) - (Math.random() < .5 ? 1 : 0) + (m.def.role === 'boss' ? 1 : 0))); id = `gem_${kinds[rint(0, 5)]}_${gr}`; }
     else if (id === '@egg') { const sp = (EGG_SPECIES_BY_FAMILY[m.def.role === 'normal' ? m.def.fam : m.def.role] || ['rat']); id = 'egg_' + sp[rint(0, sp.length - 1)]; }
-    const qty = d.min ? rint(d.min, d.max || d.min) : 1; const left = invAdd(c, id, qty, ITEMS[id] && isEquip(id) ? rar : 0); if (left < qty) { gotIt.push(ITEMS[id].name + (qty > 1 ? ` x${qty - left}` : '')); questEvent(p, 'item', id, qty - left); }
+    const qty = d.min ? rint(d.min, d.max || d.min) : 1; const left = invAdd(c, id, qty, ITEMS[id] && isEquip(id) ? rar : 0); if (left > 0 && ITEMS[id] && (isEquip(id) || ITEMS[id].price >= 40 || id.startsWith('gem_'))) { mailOverflow(c, id, left, ITEMS[id] && isEquip(id) ? rar : 0); sys(p, `Inventar voll – ${ITEMS[id].name} wurde per Post zugestellt.`, 'loot'); gotIt.push(ITEMS[id].name + ' (Post)'); questEvent(p, 'item', id, qty - left); } else if (left < qty) { gotIt.push(ITEMS[id].name + (qty > 1 ? ` x${qty - left}` : '')); questEvent(p, 'item', id, qty - left); }
   }
   if (gotIt.length) { sys(p, `Beute: ${gotIt.join(', ')}`, 'loot'); send(p, { t: 'loot', items: gotIt }); }
 }
@@ -407,15 +409,18 @@ function startWindup(m: Mob, s: Mob['skills'][0], tgt: Player, l: LocState, t: n
   ev(l, { k: 'fx', x: m.x, y: m.y, id: 'mobaoe', el: 'fire' });
 }
 function mobSkill(m: Mob, s: Mob['skills'][0], tgt: Player, l: LocState, t: number) {
-  const base = m.def.atk * (1 + m.enrage); const hit = (q: Player, mul: number) => { if (!canEngageMob(q, m)) return; const st = curSt(q, inPvp(q)); const a = base * mul * rnd(.9, 1.1) * (1 - mitig(st.def * (1 + fxSum(q.fx, 'b_def')), m.lvl)); damagePlayer(q, Math.max(1, Math.round(a)), true, m, 'arcane'); };
-  ev(l, { k: 'text', x: m.x, y: m.y - 30, v: ({ heavy: 'Wuchtschlag!', aoe: 'Flächenangriff!', heal: 'Heilt sich!', summon: 'Ruft Verstärkung!', enrage: 'Wutanfall!', stun: 'Betäubung!', poison: 'Gift!' })[s.k], c: 'warn' });
+  const base = m.def.atk * (1 + m.enrage); const hit = (q: Player, mul: number, el = 'arcane') => { if (!canEngageMob(q, m)) return; const st = curSt(q, inPvp(q)); const a = base * mul * rnd(.9, 1.1) * (1 - mitig(st.def * (1 + fxSum(q.fx, 'b_def')), m.lvl)); damagePlayer(q, Math.max(1, Math.round(a)), true, m, el); };
+  ev(l, { k: 'text', x: m.x, y: m.y - 30, v: ({ heavy: 'Wuchtschlag!', aoe: 'Flächenangriff!', heal: 'Heilt sich!', summon: 'Ruft Verstärkung!', enrage: 'Wutanfall!', stun: 'Betäubung!', poison: 'Gift!', burn: 'Verbrennung!', chill: 'Eisfessel!', drain: 'Lebensentzug!' })[s.k], c: 'warn' });
   switch (s.k) {
     case 'heavy': hit(tgt, s.pow); break; case 'aoe': ev(l, { k: 'fx', x: m.x, y: m.y, id: 'mobaoe', el: 'fire' }); for (const q of l.players) if (!q.dead && q.online && dist(q, m) < 50) hit(q, s.pow); break;
     case 'heal': m.hp = Math.min(m.maxHp, m.hp + m.maxHp * s.pow); ev(l, { k: 'heal', x: m.x, y: m.y - 14, v: Math.round(m.maxHp * s.pow) }); break;
     case 'summon': if (l.mobs.filter(x => x.add && !x.dead && x.mapEncounter === m.mapEncounter).length < 4) for (let i = 0; i < 2; i++) { const a = spawnMob(l, m.def.id === 'voidheart' ? 'void_spawn' : m.def.id === 'alpha_rat' ? 'rat' : 'imp', true, { x: clamp(m.x + rnd(-10, 10), dungeonX(dungeonRoomAt(m.hx), 5), dungeonX(dungeonRoomAt(m.hx), 95)), y: clamp(m.y + rnd(-6, 6), Y0, Y1) }); a.def = scaledMobDef(a.def, m.lvl); a.lvl = m.lvl; a.maxHp = a.hp = Math.round(a.def.hp * .15); a.mapEncounter = m.mapEncounter; a.threat[tgt.id] = 1; } break;
     case 'enrage': m.enrage = Math.min(1.2, m.enrage + s.pow); break;
     case 'stun': hit(tgt, .5); addFx(tgt.fx, 'stun', 1.5, 1); tgt.stunnedUntil = t + 1500; break;
-    case 'poison': hit(tgt, .4); addFx(tgt.fx, 'dot', 6, Math.round(base * .15), 'm' + m.uid); break;
+    case 'poison': hit(tgt, .4, 'nature'); addFx(tgt.fx, 'dot', 6, Math.round(base * .15), 'm' + m.uid); break;
+    case 'burn': hit(tgt, .5, 'fire'); addFx(tgt.fx, 'dot', 5, Math.round(base * .22), 'b' + m.uid); break;
+    case 'chill': hit(tgt, .6, 'ice'); addFx(tgt.fx, 'slow', 5, .35, 'c' + m.uid); break;
+    case 'drain': { hit(tgt, s.pow * .8, 'shadow'); const got = Math.max(0, Math.round(m.maxHp * .04)); m.hp = Math.min(m.maxHp, m.hp + got); ev(l, { k: 'heal', x: m.x, y: m.y - 14, v: got }); break; }
   }
 }
 // ---------- Sammeln ----------

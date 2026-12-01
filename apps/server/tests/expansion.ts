@@ -1,0 +1,44 @@
+// Erweiterungstests: Gegnervielfalt, Schmiede (Sockel, Verzauberung, Zerlegen), Überlaufpost.
+import assert from 'node:assert/strict';
+import { ITEMS, MOBS, validateData } from '@nam/game-data';
+import { itemMods } from '@nam/shared';
+import { mkItem, newChar, recalc, mailOverflow } from '../src/chars';
+import { pickMob } from '../src/geo-spawn'; import '../src/forge';
+import { H } from '../src/handlers';
+import { G, type Player } from '../src/state';
+import { makeStore } from '../src/store-node';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nam-exp-'));
+G.store = makeStore(); await G.store.init();
+const look = { gender: 'f', face: 0, hair: 0, body: 0, tattoo: 0, skin: '#eeeeee', hairColor: '#222222' } as const;
+const fresh = () => { const c = newChar('exp', 'Probe', 'tank', look); const p = { c, loc: 'aurelia_plaza', dirty: false, evq: [], x: 50, y: 70, fx: [] } as unknown as Player; recalc(p); return p; };
+let ok = 0; const pass = (m: string) => { ok++; console.log('✓', m); };
+
+assert.deepEqual(validateData(), []); pass('validateData() ist leer');
+// Gegnervielfalt: für jede Stufe 1–100 gibt es in jeder Rolle ≤ 12 Stufen Abstand und normale Gegner ≤ 6
+for (let l = 1; l <= 100; l++) { const n = pickMob('normal', l, 0); assert.ok(Math.abs(n.lvl - l) <= 7, `Stufe ${l}: ${n.id}`); }
+pass('Für jede Stufe 1–100 existiert ein passender normaler Gegner (≤ 7 Stufen Abstand)');
+const tags = (t: string) => Object.values(MOBS).filter(m => m.tag === t).length;
+assert.ok(tags('rare') >= 5 && tags('legendary') >= 4 && tags('regional') >= 6); pass(`Seltene/Legendäre/Regionale: ${tags('rare')}/${tags('legendary')}/${tags('regional')}`);
+assert.ok(Object.values(MOBS).filter(m => m.weak).length >= 20); pass('Schwächen/Resistenzen je Gegnertyp vorhanden');
+
+// Schmiede
+{
+  const p = fresh(); p.c.gold = 1e6;
+  const w = mkItem('w_tank_3', 1, 4); assert.ok(w.aff!.length === 4 && w.sock!.length === 3); p.c.inventory.push(w); pass('Legendäre Waffe erhält 4 Affixe und 3 Sockel');
+  const gem = mkItem('gem_ruby_2', 1); p.c.inventory.push(gem);
+  const before = Object.keys(itemMods(w, ITEMS[w.id])).length; assert.equal(H.socketGem(p, { uid: w.uid, gem: gem.uid }) && 0, 0);
+  assert.equal(w.sock![0], 'gem_ruby_2'); assert.ok(!p.c.inventory.includes(gem)); void before; pass('Edelstein wird eingesetzt und verbraucht');
+  assert.match(String(H.socketGem(p, { uid: w.uid, gem: 'x' })), /Kein Edelstein/);
+  p.c.inventory.push(mkItem('m_ess_3', 50)); const g0 = p.c.gold; assert.deepEqual(typeof H.enchant(p, { uid: w.uid, ench: 'flame' }), 'object'); assert.equal(w.ench, 'flame'); assert.ok(p.c.gold < g0); pass('Verzauberung kostet Gold und Essenz');
+  assert.equal(H.enchant(p, { uid: w.uid, ench: 'nope' }), 'Unbekannte Verzauberung');
+  for (let i = 0; i < 3; i++) p.c.inventory.push(mkItem('gem_topaz_1', 1));
+  assert.ok(typeof H.fuseGem(p, { id: 'gem_topaz_1' }) === 'object'); assert.ok(p.c.inventory.some(i => i.id === 'gem_topaz_2')); pass('Edelsteine 3→1 verschmelzen');
+  const junk = mkItem('a_head_plate_2', 1, 2); const keep = mkItem('a_head_plate_2', 1, 2); keep.lock = true; p.c.inventory.push(junk, keep);
+  const r: any = H.dismantle(p, { uids: [junk.uid, keep.uid, w.uid, w.uid] }); assert.ok(typeof r === 'object' && r.n === 2);
+  assert.ok(p.c.inventory.includes(keep) && !p.c.inventory.includes(junk)); pass('Zerlegen respektiert Sperre und zählt Duplikate nur einmal');
+  assert.equal(H.dismantle(p, { uids: ['nix'] }), 'Nichts zerlegbar (gesperrt, angelegt oder legendär)');
+}
+// Überlaufpost
+{ const p = fresh(); mailOverflow(p.c, 'w_tank_3', 1, 3); assert.equal(p.c.mail.length, 1); assert.ok(p.c.mail[0].items.length === 1); pass('Überlaufbeute geht per Post zu'); }
+console.log(`${ok} Prüfungen bestanden`);

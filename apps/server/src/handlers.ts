@@ -112,7 +112,7 @@ H.equip = (p, m) => {
   if (p.combatUntil > now() && d.slot === 'weapon') return 'Im Kampf nicht möglich'; const old = p.c.equipment[d.slot]; p.c.inventory.splice(p.c.inventory.indexOf(it), 1); p.c.equipment[d.slot] = it; if (old) p.c.inventory.push(old); recalc(p); p.dirty = true;
 };
 H.unequip = (p, m) => { const s = S(m.slot, 8) as Slot; const it = p.c.equipment[s]; if (!it) return; if (p.c.inventory.length >= BAL.invSize) return 'Inventar voll'; delete p.c.equipment[s]; p.c.inventory.push(it); recalc(p); p.dirty = true; };
-H.destroy = (p, m) => { const it = takeUid(p.c.inventory, S(m.uid), N(m.qty, 1, 9999, 1)); if (!it) return 'Fehlt'; p.dirty = true; };
+H.destroy = (p, m) => { if (p.c.inventory.find(i => i.uid === S(m.uid))?.lock) return 'Gegenstand ist gesperrt'; const it = takeUid(p.c.inventory, S(m.uid), N(m.qty, 1, 9999, 1)); if (!it) return 'Fehlt'; p.dirty = true; };
 H.sortInv = (p) => { p.c.inventory.sort((a, b) => ITEMS[a.id].type.localeCompare(ITEMS[b.id].type) || ITEMS[b.id].tier - ITEMS[a.id].tier || b.rar - a.rar || ITEMS[a.id].name.localeCompare(ITEMS[b.id].name)); p.dirty = true; };
 H.stashPut = (p, m) => { const it = takeUid(p.c.inventory, S(m.uid), N(m.qty, 1, 9999, 1)); if (!it) return 'Fehlt'; if (!giveInst(p.c, it, p.c.stash, BAL.stashSize)) { giveInst(p.c, it); return 'Lager voll'; } p.dirty = true; };
 H.stashTake = (p, m) => { const it = takeUid(p.c.stash, S(m.uid), N(m.qty, 1, 9999, 1)); if (!it) return 'Fehlt'; if (!giveInst(p.c, it)) { giveInst(p.c, it, p.c.stash, 999); return 'Inventar voll'; } p.dirty = true; };

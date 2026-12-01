@@ -69,3 +69,13 @@ Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch T
 - Layout: Das Routenpanel überdeckt auf dem Handy nicht mehr die Kartenbedienelemente (Schließen-Knopf, Auswahl Fortbewegung).
 - Geprüft im Chromium (390 px): Vorschau, Neu berechnen, Start, Pause, Fortsetzen, Abbrechen, Stopp; Restdistanz und Ankunftszeit (1,5 km in 19 Min. = Gehtempo 5 km/h).
 - Offen: Straßenrouting außerhalb des Braunschweiger Gehwegnetzes setzt einen konfigurierten Routendienst (`VALHALLA_URL`) voraus. GPS-Modus und Geräteabnahme nicht betroffen bzw. nicht geprüft.
+
+## Sitzung 6 (Großer Ausbau, Pakete nacheinander)
+
+### Paket 1 + 3 (Monster, Beute, Ausrüstung) – umgesetzt
+- Gegner: +26 normale Gegner (Lücken Stufe 5–98) mit Resistenzen und Schwächen (`MobDef.weak`, `res` negativ = Schwäche, wirkt bereits im Schadensmodell), 7 benannte seltene Gegner, 4 legendäre (streifen kachelweise über die Karte, einzigartige Beute), 8 regionale Gegner (nur im passenden Gelände: Moor, Fels, Wald, Industrie). Neue Gegnerfertigkeiten: Verbrennung (Feuer-DoT), Eisfessel (Verlangsamung), Lebensentzug.
+- Spawns: `geo-spawn.ts` (`pickRare`, `pickRegional`, `pickLegendary`); Wasser/Gelände-Prüfung und Stufenausgleich (jede Stufe 1–100 hat einen normalen Gegner ≤ 7 Stufen Abstand, getestet) bleiben unverändert.
+- Ausrüstung: zufällige Affixe (15 Arten, 1–4 je Seltenheit), Sockel (Selten 1, Episch 2, Legendär 3, zusätzlich bohrbar bis 3), 30 Edelsteine (6 Arten × 5 Güten, 3→1 verschmelzen), 6 Verzauberungen, Affixe neu würfeln, Sperren, Zerlegen (Essenzen, Barren, Edelsteine zurück), 4 legendäre Schmuckstücke und 8 legendäre Klassenwaffen mit Unikat-Effekten. Neue Werte: Durchdringung, Elementarresistenzen (wirken im Kampf).
+- Beute geht bei vollem Inventar per Post zu (Ausrüstung, Edelsteine, Wertgegenstände).
+- UI: Inventar mit Suche, Filter (Selten+, Edelsteine), Sammel-Zerlegen, Vergleich mit getragenem Teil, Schmiede-Bereich am Gegenstand.
+- Server: `apps/server/src/forge.ts`, Test `tests/expansion.ts`. Alte Spielstände bleiben gültig (neue `ItemInst`-Felder sind optional).

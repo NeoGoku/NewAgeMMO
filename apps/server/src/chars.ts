@@ -1,5 +1,5 @@
 import { territoryExpBonus } from '@nam/game-data'; import { territoriesHeldBy } from './guild-territories';
-import { BAL, setBonusOf, CLASS_BASE, derive, expToNext, gearOf, pvpAttrs, pvpGear, bonusPointCost, RARITY_MULT, type Character, type ClassId, type ItemInst, type Look, type Rarity, type Slot, type Attrs, type Derived } from '@nam/shared';
+import { AFFIXES, AFFIX_MAX, SOCKET_MAX, socketsForRarity, affixValue, BAL, setBonusOf, CLASS_BASE, derive, expToNext, gearOf, pvpAttrs, pvpGear, bonusPointCost, RARITY_MULT, type Character, type ClassId, type ItemInst, type Look, type Rarity, type Slot, type Attrs, type Derived } from '@nam/shared';
 import { ITEMS, CLASSES, defaultHotbar, SPECIES } from '@nam/game-data';
 import { START_LOC } from '@nam/game-data';
 import { G, uid, now, send, sys, type Player } from './state';
@@ -15,7 +15,20 @@ export function newChar(accountId: string, name: string, cls: ClassId, look: Loo
   const d = derive(cls, 1, c.attrs, gearOf(c.equipment, itemDef)); c.hp = d.maxHp; c.res = cls === 'tank' ? 0 : d.maxRes; return c;
 }
 export const isEquip = (id: string) => ['weapon', 'armor', 'accessory', 'mount'].includes(ITEMS[id]?.type);
-export function mkItem(id: string, qty = 1, rar: Rarity = 0): ItemInst { const d = ITEMS[id]; return { uid: uid('i'), id, rar, qty, ...(isEquip(id) && d.type !== 'mount' ? { dur: 100 } : {}) }; }
+export function mkItem(id: string, qty = 1, rar: Rarity = 0): ItemInst { const d = ITEMS[id]; const it: ItemInst = { uid: uid('i'), id, rar, qty, ...(isEquip(id) && d.type !== 'mount' ? { dur: 100 } : {}) }; if (isEquip(id) && d.type !== 'mount') decorate(it); return it; }
+/** Zufällige Affixe (je Seltenheit 0–4) und Sockel für neue Ausrüstung. */
+export function decorate(it: ItemInst) {
+  const d = ITEMS[it.id]; if (!d || it.rar < 1 || it.aff) return;
+  const n = Math.min(AFFIX_MAX, it.rar), pool = [...AFFIXES]; it.aff = [];
+  for (let i = 0; i < n && pool.length; i++) { const a = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; it.aff.push([a.k, affixValue(a.k, d.lvl, Math.random())]); }
+  const sk = Math.max(d.sockets ?? 0, socketsForRarity(it.rar)); if (sk) it.sock = Array(Math.min(SOCKET_MAX, sk)).fill(null);
+}
+/** Beute, die nicht ins Inventar passt, geht per Post an die Figur und kann nicht verloren gehen. */
+export function mailOverflow(c: Character, id: string, qty: number, rar: Rarity = 0) {
+  const d = ITEMS[id]; if (!d || qty <= 0) return; const items: ItemInst[] = [];
+  while (qty > 0) { const a = Math.min(qty, d.stack); items.push(mkItem(id, a, rar)); qty -= a; }
+  c.mail.push({ id: uid('ml'), from: 'Aurelia-Dienst', subject: 'Überlauf: ' + d.name, gold: 0, items, t: now() });
+}
 export const invFree = (c: Character) => BAL.invSize - c.inventory.length;
 /** Fügt Gegenstände hinzu (stapelt). Gibt nicht untergebrachte Menge zurück. */
 export function invAdd(c: Character, id: string, qty: number, rar: Rarity = 0, list: ItemInst[] = c.inventory, cap = BAL.invSize): number {
@@ -43,8 +56,9 @@ export function recalc(p: Player) {
   const sb = setBonusOf(c.equipment, itemDef); for (const k in sb.mods) mods[k] += (sb.mods as any)[k];
   const gd = c.guildId && G.guilds.get(c.guildId); if (gd) { mods.atkPct += (gd.skills.dmg || 0) * .02; mods.hpPct += (gd.skills.hp || 0) * .02; }
   const pet = c.pets.find(x => x.uid === c.activePet); if (pet && pet.energy > 0 && SPECIES[pet.species].role === 'buff') mods.atkPct += .03 + pet.level * .002 * RARITY_MULT[pet.rar];
-  p.mods = mods; p.st = derive(c.cls, c.level, c.attrs, gearOf(c.equipment, itemDef), c.prestige, mods);
-  p.pvpSt = derive(c.cls, BAL.pvpNormLevel, pvpAttrs(c.cls), pvpGear(), 0, mods);
+  const gear = gearOf(c.equipment, itemDef); const pvpMods = { ...mods }; for (const k in gear.mods) mods[k] = (mods[k] || 0) + (gear.mods as any)[k];
+  p.mods = mods; p.st = derive(c.cls, c.level, c.attrs, gear, c.prestige, mods);
+  p.pvpSt = derive(c.cls, BAL.pvpNormLevel, pvpAttrs(c.cls), pvpGear(), 0, pvpMods);
   p.st.maxHp = Math.max(1, p.st.maxHp); c.hp = Math.min(c.hp, p.st.maxHp);
 }
 export const curSt = (p: Player, pvp: boolean): Derived => (pvp && p.pvpSt ? p.pvpSt : p.st);

@@ -1,5 +1,6 @@
 import type { Attr, Attrs, ClassId, ItemInst } from './types';
 import { RARITY_MULT } from './types';
+import { addMods, itemMods, type Mods } from './itemfx';
 /** Zentrale, konfigurierbare Balancewerte. Alle Formeln sind vorläufig und per Messung anzupassen. */
 export const BAL = {
   maxLevel: 100, expBase: 80, expExp: 2.05, deathExpLoss: 0.05, bonusBase: 400, bonusGrowth: 1.12,
@@ -58,17 +59,18 @@ export const CLASS_BASE: Record<ClassId, ClassBase> = {
   tank:         { attrs: a({ sta: 11, vit: 10, str: 7 }), atkAttr: ['str'], res: 'Wut', resMax: 100, resRegen: 0, melee: true, blockBase: 18, hpMult: 1.4 },
 };
 export interface Derived { maxHp: number; maxRes: number; atk: number; matk: number; def: number; mdef: number; crit: number; critDmg: number; dodge: number; block: number; atkMs: number; healPow: number; speed: number; resRegen: number }
-export interface GearSum { atk: number; def: number; mdef: number; hp: number; res: number; attrs: Partial<Attrs> }
+export interface GearSum { atk: number; def: number; mdef: number; hp: number; res: number; attrs: Partial<Attrs>; mods?: Mods }
 /** Verbesserung +0..+10: je Stufe +7 % auf Angriff, Rüstung, Magieabwehr und Leben. */
 export const ENH_MAX = 10;
 export const enhMult = (plus = 0) => 1 + Math.min(ENH_MAX, Math.max(0, plus)) * .07;
 export function gearOf(eq: Partial<Record<string, ItemInst>>, defs: (id: string) => any): GearSum {
-  const g: GearSum = { atk: 0, def: 0, mdef: 0, hp: 0, res: 0, attrs: {} };
+  const g: GearSum = { atk: 0, def: 0, mdef: 0, hp: 0, res: 0, attrs: {}, mods: {} };
   for (const it of Object.values(eq)) {
     if (!it) continue; const d = defs(it.id); if (!d) continue; const m = RARITY_MULT[it.rar];
     const wear = it.dur !== undefined && it.dur <= 0 ? 0.3 : 1;
     const e = enhMult(it.plus); g.atk += (d.atk || 0) * m * wear * e; g.def += (d.def || 0) * m * wear * e; g.mdef += (d.mdef || 0) * m * wear * e; g.hp += (d.hp || 0) * m * e; g.res += (d.res || 0) * m;
     if (d.attrs) for (const k in d.attrs) g.attrs[k as Attr] = (g.attrs[k as Attr] || 0) + Math.round(d.attrs[k] * m);
+    if (it.aff || it.sock || it.ench || d.fx) addMods(g.mods!, itemMods(it, d));
   }
   return g;
 }

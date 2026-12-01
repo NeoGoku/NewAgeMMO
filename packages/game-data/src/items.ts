@@ -1,5 +1,5 @@
 import type { ItemDef, ClassId, Slot, Attr } from '@nam/shared';
-import { CLASS_IDS } from '@nam/shared';
+import { CLASS_IDS, GEM_KINDS, GEM_GRADES, gemMod, fmtMod, type ModKey } from '@nam/shared';
 export const TIERS = ['Alltags','Eisen','Stahl','Runen','Silber','Mondstahl','Neon','Äther','Drachen','Ur'];
 export const TIER_COLORS = ['#9aa3ad','#b0b7c0','#7fa6d8','#6fd0b0','#d8dde6','#8f8cff','#35e0ff','#c06bff','#ff6b3d','#ffd34d'];
 export const tierLvl = (t: number) => (t === 0 ? 1 : t * 10);
@@ -48,6 +48,18 @@ add({ id: 'tp_scroll', name: 'Rückkehrrolle', type: 'consumable', stack: 20, pr
 add({ id: 'q_package', name: 'Versiegeltes Paket', type: 'misc', stack: 1, price: 0, tradable: false, desc: 'Questgegenstand.', icon: { shape: 'box', color: '#c8a46a' } });
 add({ id: 'q_crystal', name: 'Void-Kristall', type: 'misc', stack: 99, price: 0, tradable: false, desc: 'Questgegenstand.', icon: { shape: 'gem', color: '#b05cff' } });
 add({ id: 'q_badge', name: 'Syndikat-Abzeichen', type: 'misc', stack: 99, price: 0, tradable: false, desc: 'Questgegenstand.', icon: { shape: 'ring', color: '#e05050' } });
+
+/* ---------- Edelsteine (Sockel), legendäre Gegenstände ---------- */
+for (const g of GEM_KINDS) for (let q = 1; q <= 5; q++) { const [k, v] = Object.entries(gemMod(g.id, q))[0] as [ModKey, number];
+  add({ id: `gem_${g.id}_${q}`, name: `${g.name} (${GEM_GRADES[q - 1]})`, type: 'material', tier: Math.min(9, q * 2 - 1), lvl: q * 18, stack: 99, price: Math.round(60 * Math.pow(3, q - 1)), desc: `Sockelstein: ${fmtMod(k, v)} ${({ atkPct: 'Schaden', hpPct: 'Leben', critAdd: 'Krit. Chance', pen: 'Durchdringung', lifesteal: 'Lebensraub', defPct: 'Rüstung' } as Record<string, string>)[k]}. Drei gleiche Steine ergeben die nächste Güte.`, icon: { shape: 'gem', color: g.color } }); }
+const LEG: [string, string, Slot, number, string, Partial<Record<'str'|'vit'|'dex'|'agi'|'int'|'mag'|'wil'|'sta'|'luk', number>>, string][] = [
+  ['l_g_fenrir', 'Fangkette des Fenrir', 'amulet', 25, 'shadowhunt', { dex: 14, agi: 10 }, '#3a3a5a'], ['l_g_ignis', 'Aschenherz des Ignis', 'ring', 50, 'ashlord', { str: 24, int: 24 }, '#ff5a1a'],
+  ['l_g_aegis', 'Aegis-Kern', 'amulet', 75, 'guardian', { vit: 40, sta: 40 }, '#ffd34d'], ['l_g_nyx', 'Träne der Nyx', 'ring', 95, 'voidmother', { int: 60, luk: 30, wil: 30 }, '#9a30ff'],
+];
+for (const [id, name, slot, L, fx, attrs, col] of LEG) add({ id, name, type: 'accessory', slot, tier: Math.min(9, Math.floor(L / 10)), lvl: L, attrs, hp: L * 12, price: L * 900, fx, tradable: true, desc: 'Legendär – einzigartiger Effekt: ' + fx, icon: { shape: slot, color: col } });
+const LEGW_FX: Record<ClassId, string> = { dark_mage: 'shadowhunt', light_mage: 'voidmother', archer: 'voidwalker', shield_sword: 'guardian', dual_sword: 'voidwalker', healer: 'guardian', summoner: 'voidmother', tank: 'ashlord' };
+const LEGW_NAME: Record<ClassId, string> = { dark_mage: 'Seelenschlund', light_mage: 'Dämmerlanze der Sonne', archer: 'Windreißer', shield_sword: 'Bollwerk des Ewigen', dual_sword: 'Zwillingsschwur', healer: 'Stab des Erstlebens', summoner: 'Folio der Tausend Namen', tank: 'Weltenbrecher' };
+for (const c of CLASS_IDS) add({ id: `lw_${c}`, name: LEGW_NAME[c], type: 'weapon', slot: 'weapon', cls: c, tier: 8, lvl: 70, atk: Math.round(4 + 70 * 1.9) * 1.6 | 0, fx: LEGW_FX[c], price: 400000, desc: 'Legendäre Klassenwaffe mit Unikat-Effekt.', icon: { shape: WEAPON_NAME[c][1], color: '#ffd34d' } });
 export const MOUNTS: ItemDef[] = [
   add({ id: 'mount_board', name: 'Schwebebrett', type: 'mount', slot: 'mount', lvl: 5, price: 3000, use: { speed: .25, vehicle: 'hover' }, desc: 'Reisezeit −25 %. Reisemodus Fahrrad mit 24 km/h.', icon: { shape: 'mount', color: '#35e0ff' } }),
   add({ id: 'mount_pony', name: 'Waldpony', type: 'mount', slot: 'mount', lvl: 8, price: 4500, use: { speed: .3, vehicle: 'creature' }, desc: 'Reisezeit −30 %. Reisemodus Reittier mit 27 km/h.', icon: { shape: 'mount', color: '#b88a5a' } }),
