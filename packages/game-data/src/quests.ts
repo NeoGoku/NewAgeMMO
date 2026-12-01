@@ -160,3 +160,29 @@ Q({ id: 'signals_restore', name: 'Teile für den Empfänger', type: 'prof', give
   offer: 'Mira: „Sammle brauchbare Rohstoffe im markierten Gebiet.“', goals: [g('regional_gather', '*', 3)],
   reward: { exp: 220, gold: 180, train: 60 },
 });
+
+// ---- Signalgeschichte: Fortsetzung (verzweigt) ----
+Q({ id: 'signals_relay', name: 'Das Relais', type: 'side', giver: 'mira', turnin: 'mira', lvl: 1, prereq: 'signals_restore',
+  offer: 'Mira: „Der Empfänger läuft. Bring das Relais zum markierten Ort in deiner Umgebung, damit das Signal klarer wird.“', done: 'Mira: „Das Relais sendet! Ich höre jetzt Stimmen darin.“',
+  goals: [g('region', '*', 1, 'Relais am Zielort aufstellen')], reward: { exp: 260, gold: 200, train: 70 } });
+Q({ id: 'signals_echo', name: 'Das Echo', type: 'side', giver: 'mira', turnin: 'mira', lvl: 1, prereq: 'signals_relay',
+  offer: 'Mira: „Das Echo lockt Kreaturen an. Besiege 4 Ratten, bevor sie die Leitung zernagen.“', done: 'Mira: „Die Leitung ist sicher. Du hast die Signalgeschichte gelöst – auf dem Restore-Pfad.“',
+  goals: [g('kill', 'rat', 4)], reward: { exp: 320, gold: 260, train: 90, stat: 1 } });
+Q({ id: 'signals_hold', name: 'Die Linie halten', type: 'side', giver: 'mira', turnin: 'mira', lvl: 1, prereq: 'signals_protect',
+  offer: 'Mira: „Der freie Korridor wird angegriffen. Besiege 8 beliebige Gegner, um ihn zu halten.“', done: 'Mira: „Der Korridor steht. Du hast die Signalgeschichte gelöst – auf dem Schutz-Pfad.“',
+  goals: [g('kill', '*', 8)], reward: { exp: 320, gold: 260, train: 90, stat: 1 } });
+Q({ id: 'w_beacon', name: 'Wöchentlich: Leuchtfeuer', type: 'weekly', giver: 'mira', turnin: 'mira', lvl: 100, repeat: 'weekly', scale: true, mult: 8,
+  offer: 'Mira: „Entzünde das Leuchtfeuer am markierten Ort und halte die Umgebung frei: 12 Gegner.“', goals: [g('region', '*', 1, 'Leuchtfeuer entzünden'), g('kill', '*', 12)], reward: { train: 1500, stat: 1 } });
+// ---- „Das Erbe des Rates“: Entscheidung mit zwei Pfaden und zwei Enden ----
+Q({ id: 'erbe_1', name: 'Das Erbe des Rates', type: 'side', giver: 'rat_magier', turnin: 'rat_magier', lvl: 40, prereq: 'm9', chain: 'erbe',
+  offer: 'Alessia: „Ein verschollenes Archiv des Rates taucht auf dem Schwarzmarkt auf. Besiege 6 Akademiegeister, die es bewachen – und entscheide dann, wem es gehört.“', goals: [g('kill', 'academy_ghost', 6)],
+  choice: { text: 'Wem übergibst du das Archiv?', options: [
+    { id: 'rat', label: 'Dem Magierrat', response: 'Alessia: „Der Rat wird es verwahren – und überwachen, wer es liest.“', rep: { rat: 15 } },
+    { id: 'schatten', label: 'Dem Schattensyndikat', response: 'Alessia: „Du hast es verkauft. Der Rat wird das nicht vergessen.“', rep: { syndikat: 15, rat: -5 } } ] },
+  reward: { exp: 90000, gold: 6000 } });
+Q({ id: 'erbe_rat', name: 'Das Archiv sichern', type: 'side', giver: 'rat_magier', turnin: 'rat_magier', lvl: 42, prereq: 'erbe_1', branch: { quest: 'erbe_1', option: 'rat' }, chain: 'erbe',
+  offer: 'Alessia: „Das Syndikat will das Archiv zurück. Besiege 10 Arkane Golems, die die Zugänge verteidigen.“', done: 'Alessia: „Das Archiv ist sicher. Der Rat dankt dir mit einem Wissensband.“',
+  goals: [g('kill', 'arc_golem', 10)], reward: { exp: 140000, gold: 9000, rep: { rat: 10 }, items: [{ id: 'tome_4', qty: 2 }] } });
+Q({ id: 'erbe_schatten', name: 'Schweigegeld', type: 'side', giver: 'rat_magier', turnin: 'rat_magier', lvl: 42, prereq: 'erbe_1', branch: { quest: 'erbe_1', option: 'schatten' }, chain: 'erbe',
+  offer: 'Raven (über Alessia): „Der Rat schickt Häscher. Besiege 10 Moorhexen, bevor sie die Übergabe stören.“', done: 'Alessia: „Du hast Mut. Das Syndikat zahlt gut – hier dein Anteil.“',
+  goals: [g('kill', 'moor_witch', 10)], reward: { exp: 140000, gold: 22000, rep: { syndikat: 10 } } });

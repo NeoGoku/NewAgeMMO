@@ -96,12 +96,15 @@ function inQuestRegion(point: GeoCoord, region: QuestRegion) {
 }
 
 export function recordRegionalVisit(p: Player): boolean {
-  const quest = p.c.quests[REGIONAL_QUEST_ID];
-  const geo = p.geo;
-  if (!quest?.region || quest.state !== 'active' || !regionalFresh(p, REGIONAL_QUEST_ID) || !geo?.on || !geo.has || p.inScene) return false;
-  if ((quest.region.virtualOnly && geo.gps) || !inQuestRegion(geo, quest.region)) return false;
-  publishProgress(p, () => questEvent(p, 'region', REGIONAL_QUEST_ID));
-  return true;
+  const geo = p.geo; let hit = false;
+  if (!geo?.on || !geo.has || p.inScene) return false;
+  for (const [id, quest] of Object.entries(p.c.quests)) {
+    const q = QUESTS[id]; const i = q?.goals.findIndex(goal => goal.k === 'region') ?? -1;
+    if (i < 0 || !quest.region || quest.state !== 'active' || !regionalFresh(p, id) || quest.prog[i] >= q.goals[i].n) continue;
+    if ((quest.region.virtualOnly && geo.gps) || !inQuestRegion(geo, quest.region)) continue;
+    publishProgress(p, () => questEvent(p, 'region', id)); hit = true;
+  }
+  return hit;
 }
 
 /** The player's current authoritative location is used instead of coordinates from the request. */
@@ -147,8 +150,8 @@ export function recordRegionalEvent(p: Player, point: GeoCoord) {
 export function canAccept(p: Player, q: QuestDef): string | null {
   const c = p.c; if (c.level < q.lvl) return `Benötigt Level ${q.lvl}`; if (c.quests[q.id] && c.quests[q.id].state !== 'turned') return 'Bereits angenommen'; if (c.questsDone.includes(q.id) && q.repeat !== 'repeat') return 'Bereits abgeschlossen';
   if (q.cls && q.cls !== c.cls) return 'Nur für eine andere Klasse verfügbar';
-  if (q.branch && c.choices[q.branch.quest] !== q.branch.option) return 'Dieser Handlungszweig wurde nicht gewählt';
   if (q.prereq && !c.questsDone.includes(q.prereq)) return 'Vorquest fehlt';
+  if (q.branch && c.choices[q.branch.quest] !== q.branch.option) return 'Dieser Handlungszweig wurde nicht gewählt';
   const kind = regionalGoal(q);
   if (kind && (!p.geo?.on || !p.geo.has || p.inScene || p.houseId)) return 'Kartenposition wird benötigt';
   if ((kind === 'region' || kind === 'survey') && p.geo?.gps && !publicQuestSite(p.geo)) return 'Kein öffentlicher Kartenort für diese Quest in der Nähe';

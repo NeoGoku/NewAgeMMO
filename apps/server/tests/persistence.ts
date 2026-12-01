@@ -200,7 +200,7 @@ async function main() {
   damageMob(hunter, publicMob, originalHP, false, 'arcane');
   assert.equal(publicMob.hp, originalHP, 'instance attacks cannot hit the public dungeon');
   if ((dungeon as any).run) { (dungeon as any).run.room = RUNS[dungeon.id].rooms.length - 1; enterRoom(dungeon as any); }
-  const boss = dungeon.mobs.find(m => m.def.role === 'boss')!;
+  const boss = dungeon.mobs.find(m => m.def.role === 'boss')!; for (const q of dungeon.players) q.x = q.dx = boss.hx; 
   damageMob(hunter, boss, boss.hp, false, 'arcane');
   assert.equal((await b.request('ping')).t, 'ok');
   assert.equal(ally.c.kills[boss.def.id], 1, 'party in the same instance shares boss credit');
