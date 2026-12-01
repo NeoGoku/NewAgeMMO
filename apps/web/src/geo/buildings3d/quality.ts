@@ -3,12 +3,12 @@ export type MapQuality = 'auto' | 'low' | 'medium' | 'high';
 export type Tier = 'low' | 'medium' | 'high';
 export interface TierCfg {
   radius: number; maxBuildings: number; lod0: number; lod1: number; cell: number;
-  shadows: boolean; vegetation: number; lights: boolean; details: boolean; pixelRatioCap: number; buildPerFrame: number;
+  shadows: boolean; vegetation: number; lights: boolean; details: boolean; pixelRatioCap: number; buildPerFrame: number; anisotropy: number;
 }
 export const TIERS: Record<Tier, TierCfg> = {
-  low: { radius: 240, maxBuildings: 450, lod0: 45, lod1: 110, cell: 200, shadows: false, vegetation: 0, lights: false, details: false, pixelRatioCap: 1.25, buildPerFrame: 1 },
-  medium: { radius: 420, maxBuildings: 1300, lod0: 85, lod1: 210, cell: 180, shadows: true, vegetation: 0.55, lights: true, details: true, pixelRatioCap: 1.75, buildPerFrame: 1 },
-  high: { radius: 650, maxBuildings: 2800, lod0: 130, lod1: 320, cell: 160, shadows: true, vegetation: 1, lights: true, details: true, pixelRatioCap: 2, buildPerFrame: 2 },
+  low: { radius: 240, maxBuildings: 450, lod0: 45, lod1: 110, cell: 200, shadows: false, vegetation: 0, lights: false, details: false, pixelRatioCap: 1.25, buildPerFrame: 1, anisotropy: 1 },
+  medium: { radius: 420, maxBuildings: 1300, lod0: 85, lod1: 210, cell: 180, shadows: true, vegetation: 0.55, lights: true, details: true, pixelRatioCap: 1.75, buildPerFrame: 1, anisotropy: 2 },
+  high: { radius: 650, maxBuildings: 2800, lod0: 130, lod1: 320, cell: 160, shadows: true, vegetation: 1, lights: true, details: true, pixelRatioCap: 2, buildPerFrame: 2, anisotropy: 4 },
 };
 const ORDER: Tier[] = ['low', 'medium', 'high'];
 export const stepTier = (t: Tier, d: -1 | 1): Tier => ORDER[Math.min(2, Math.max(0, ORDER.indexOf(t) + d))];

@@ -1,6 +1,6 @@
 import {
   BufferAttribute, BufferGeometry, Camera, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, Object3D, Quaternion, Scene,
-  ShaderMaterial, Vector3, WebGLRenderer, AdditiveBlending, LessDepth, type IUniform,
+  ShaderMaterial, Vector3, Vector4, WebGLRenderer, AdditiveBlending, LessDepth, TextureLoader, LinearMipmapLinearFilter, LinearFilter, ClampToEdgeWrapping, type Texture, type IUniform,
 } from 'three';
 import { MercatorCoordinate, type CustomLayerInterface, type Map as LibreMap } from 'maplibre-gl';
 import { describeBuilding } from './arch';
@@ -42,7 +42,7 @@ export class Buildings3DLayer implements CustomLayerInterface {
   private chunkB = new Map<string, RawBuilding[]>(); private chunks = new Map<string, Chunk>(); private queue: string[] = [];
   private archCache = new WeakMap<RawBuilding, Arch>();
   private tier: Tier; private cfg: TierCfg; private auto: AutoQuality; private lastQuality: MapQuality | null = null;
-  private look: Look = DEFAULT_LOOK; private brightness = 1;
+  private atlas: Texture[] = []; private look: Look = DEFAULT_LOOK; private brightness = 1;
   private uniforms: Record<string, IUniform>; private wallMats: ShaderMaterial[] = []; private shadowMat!: ShaderMaterial; private envMat!: ShaderMaterial; private glowMat!: ShaderMaterial;
   private geos!: { broad: BufferGeometry; conifer: BufferGeometry; hedge: BufferGeometry; lamp: BufferGeometry; glow: BufferGeometry };
   private timers: ReturnType<typeof setTimeout>[] = []; private idleTimer?: ReturnType<typeof setInterval>; private building = false; private lastUpdate = 0; private lastRender = 0; private failures = 0;
@@ -56,7 +56,7 @@ export class Buildings3DLayer implements CustomLayerInterface {
       uSunDir: v3([0, 0, 1]), uSunColor: v3([1, 1, 1]), uSunStrength: { value: 1 }, uSky: v3([0.6, 0.7, 0.8]), uGround: v3([0.3, 0.3, 0.3]),
       uNight: { value: 0 }, uForceLit: { value: 0 }, uTint: v3([1, 1, 1]), uSat: { value: 1 }, uPoster: { value: 0 }, uAmbientScale: { value: 1 },
       uGlassDay: v3([0.35, 0.5, 0.65]), uLitA: v3([1, 0.82, 0.5]), uLitB: v3([1, 0.92, 0.68]), uBright: { value: 1 }, uMatRemap: { value: [0, 1, 2, 3, 4, 5] },
-      uLampColor: v3([1, 0.86, 0.55]), uFoliage: v3([1, 1, 1]), uShadowVec: { value: [0, 0] }, uShadowAlpha: { value: 0.3 },
+      uViewDir: v3([0, -0.5, 0.85]), uAtlas: { value: null }, uRough: { value: null }, uTex: { value: 0 }, uLampColor: v3([1, 0.86, 0.55]), uFoliage: v3([1, 1, 1]), uShadowVec: { value: [0, 0] }, uShadowAlpha: { value: 0.3 },
     };
     this.applyLook();
   }
@@ -65,10 +65,23 @@ export class Buildings3DLayer implements CustomLayerInterface {
   debug() { return this.stat; }
   refresh() { this.schedule(0); }
   setLook(style: string | null) { this.look = lookFor(style); this.applyLook(); this.map?.triggerRepaint(); }
-  setBrightness(b: number) { this.brightness = b; (this.uniforms.uBright as IUniform).value = b; this.map?.triggerRepaint(); }
+  /** Karten-Helligkeit (0,4–1) wirkt nur gedämpft auf Gebäude, damit Fassaden nie schwarz werden. */
+  setBrightness(b: number) { this.brightness = b; (this.uniforms.uBright as IUniform).value = 0.65 + 0.35 * Math.min(1, Math.max(0, b)); this.map?.triggerRepaint(); }
+  /** CC0-Texturatlas (ambientCG) laden; bei Fehler bleibt die prozedurale Fassade aktiv. */
+  private loadAtlas() {
+    const base = (import.meta.env?.BASE_URL ?? '/') + 'textures/', loader = new TextureLoader(), aniso = Math.min(this.cfg.anisotropy, this.renderer.capabilities.getMaxAnisotropy());
+    const load = (file: string) => new Promise<Texture>((res, rej) => loader.load(base + file, t => {
+      t.wrapS = t.wrapT = ClampToEdgeWrapping; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = aniso; t.flipY = false; res(t);
+    }, undefined, rej));
+    Promise.all([load('facade-atlas.jpg'), load('facade-rough.jpg')]).then(([a, r]) => {
+      if (this.removed) { a.dispose(); r.dispose(); return; }
+      this.atlas = [a, r]; (this.uniforms.uAtlas as IUniform).value = a; (this.uniforms.uRough as IUniform).value = r; (this.uniforms.uTex as IUniform).value = 1; this.map?.triggerRepaint();
+    }).catch(e => console.warn('Fassadentexturen nicht geladen, prozedurale Fassaden aktiv:', e));
+  }
   private applyLook() {
     const l = this.look, u = this.uniforms;
-    (u.uTint.value as Vector3).set(...l.tint); (u.uSat as IUniform).value = l.sat; (u.uPoster as IUniform).value = l.poster; (u.uAmbientScale as IUniform).value = l.ambient; (u.uForceLit as IUniform).value = l.forceLit;
+    // Kartenstil färbt nur Vegetation/Laternen (ENV-Shader); Fassaden, Dächer und Fensterlicht sind stilunabhängig.
+    (u.uTint.value as Vector3).set(...l.tint); (u.uSat as IUniform).value = l.sat; (u.uPoster as IUniform).value = l.poster; (u.uAmbientScale as IUniform).value = 1; (u.uForceLit as IUniform).value = 0;
     (u.uGlassDay.value as Vector3).set(...l.glass); (u.uLitA.value as Vector3).set(...l.litA); (u.uLitB.value as Vector3).set(...l.litB); (u.uLampColor.value as Vector3).set(...l.lamp);
     (u.uFoliage.value as Vector3).set(...l.foliage); (u.uMatRemap as IUniform).value = [...l.remap];
   }
@@ -85,7 +98,7 @@ export class Buildings3DLayer implements CustomLayerInterface {
     this.envMat = new ShaderMaterial({ vertexShader: ENV_VERT, fragmentShader: ENV_FRAG, uniforms: shared });
     this.glowMat = new ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, uniforms: shared, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide });
     this.geos = { broad: broadleafGeo(), conifer: coniferGeo(), hedge: hedgeGeo(), lamp: lampGeo(), glow: glowGeo() };
-    this.applyTier(this.tier, false);
+    this.applyTier(this.tier, false); this.loadAtlas();
     for (const ev of ['move', 'moveend', 'zoomend', 'idle'] as const) map.on(ev, this.onMapEvent);
     this.idleTimer = setInterval(() => { if (!this.removed && map.getZoom() >= MIN_ZOOM) map.triggerRepaint(); }, 1500);
     this.ready = true; this.schedule(0);
@@ -95,7 +108,7 @@ export class Buildings3DLayer implements CustomLayerInterface {
     for (const ev of ['move', 'moveend', 'zoomend', 'idle'] as const) this.map.off(ev, this.onMapEvent);
     this.timers.forEach(clearTimeout); if (this.idleTimer) clearInterval(this.idleTimer);
     for (const c of [...this.chunks.values()]) this.disposeChunk(c);
-    Object.values(this.geos).forEach(g => g.dispose()); [...this.wallMats, this.shadowMat, this.envMat, this.glowMat].forEach(m => m.dispose());
+    this.atlas.forEach(t => t.dispose()); Object.values(this.geos).forEach(g => g.dispose()); [...this.wallMats, this.shadowMat, this.envMat, this.glowMat].forEach(m => m.dispose());
     this.renderer.dispose(); (this.map as any).setPixelRatio?.(this.origPixelRatio);
   }
 
@@ -252,6 +265,9 @@ export class Buildings3DLayer implements CustomLayerInterface {
       const merc = this.anchorMerc, s = merc.meterInMercatorCoordinateUnits();
       const model = new Matrix4().makeTranslation(merc.x, merc.y, 0).scale(new Vector3(s, -s, s));
       this.camera.projectionMatrix.fromArray(matrix as number[]).multiply(model); this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+      const inv = this.camera.projectionMatrixInverse, n0 = new Vector4(0, 0, -1, 1).applyMatrix4(inv), f0 = new Vector4(0, 0, 1, 1).applyMatrix4(inv);
+      const vd = new Vector3(n0.x / n0.w - f0.x / f0.w, n0.y / n0.w - f0.y / f0.w, n0.z / n0.w - f0.z / f0.w).normalize(); // zeigt vom Boden zur Kamera
+      if (Number.isFinite(vd.x + vd.y + vd.z)) { if (vd.z < 0) vd.negate(); (this.uniforms.uViewDir.value as Vector3).copy(vd); }
       const sun = sunAt(dayPhaseAt(this.hooks.now())), u = this.uniforms;
       (u.uSunDir.value as Vector3).set(...sun.dir); (u.uSunColor.value as Vector3).set(...sun.color); (u.uSunStrength as IUniform).value = sun.strength;
       (u.uSky.value as Vector3).set(...sun.sky); (u.uGround.value as Vector3).set(...sun.ground); (u.uNight as IUniform).value = sun.night;

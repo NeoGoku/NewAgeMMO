@@ -15,17 +15,24 @@ export function parseColour(value: string | undefined): RGB | null {
 }
 const hx = (s: string): RGB => parseColour(s)!;
 export const PALETTES: Record<string, RGB[]> = {
-  plaster: ['#e8dfc9', '#efe6d2', '#dcc9a0', '#e3cfa8', '#f1ead9', '#cfd8c4', '#e5c9b8', '#d8cfb8'].map(hx),
-  brick: ['#a3523b', '#94483a', '#b5654a', '#8a4a3a', '#9d5a44'].map(hx),
-  concrete: ['#bdbdb8', '#a8a9a6', '#c9c8c2', '#b3b4b0'].map(hx),
-  glass: ['#6f8da6', '#5d7e9a', '#7a98b0', '#587a92'].map(hx),
-  wood: ['#a67c52', '#8a6a45', '#b58d5f', '#7c5d3c'].map(hx),
-  metal: ['#9aa4ad', '#8a949c', '#b3bcc3', '#7f8a93'].map(hx),
+  // Putz: mitteleuropäische Pastell- und Gründerzeitfarben (Ocker, Creme, Salbei, Rosé, Hellgrau, Terrakotta)
+  plaster: ['#eadfc6', '#f0e6cf', '#dcc596', '#e6cfa3', '#f3ecdc', '#cdd6bf', '#e7c8b6', '#d9d0bd', '#e9d79a', '#d8b98a', '#c9d3d6', '#efdcc8', '#d7a58a', '#bfc7b0', '#f1e3b8', '#e2cdbd'].map(hx),
+  // Backstein: Norddeutscher Klinker rot/braun/gelb/dunkel
+  brick: ['#a3523b', '#94483a', '#b5654a', '#8a4a3a', '#9d5a44', '#b8794f', '#c79a6a', '#7d4538', '#a85f45', '#c4a373'].map(hx),
+  concrete: ['#bdbdb8', '#a8a9a6', '#c9c8c2', '#b3b4b0', '#d3d1c9', '#9fa09c'].map(hx),
+  glass: ['#7a98b0', '#6d8fa8', '#86a3b6', '#6a8aa0', '#8aa7a8'].map(hx),
+  wood: ['#a67c52', '#8a6a45', '#b58d5f', '#7c5d3c', '#c09a6b'].map(hx),
+  metal: ['#a3acb4', '#939da5', '#b9c1c8', '#868f98', '#a8a49a'].map(hx),
 };
 export const ROOF_PALETTES: Record<string, RGB[]> = {
-  tile: ['#a8472e', '#9b3f2a', '#b4553a', '#8f3b28'].map(hx), slate: ['#4a4d52', '#585b60', '#3f4247'].map(hx),
-  metal: ['#8f9aa3', '#a2abb2', '#7b858d'].map(hx), flat: ['#8d8a84', '#9b9892', '#807d77'].map(hx),
+  tile: ['#b04e33', '#a24430', '#bd5c3e', '#98402c', '#c06a44', '#8e4a38'].map(hx), slate: ['#5a5d62', '#686b70', '#4d5055', '#74777c'].map(hx),
+  metal: ['#a5afb7', '#b4bcc2', '#8f9aa3', '#7f9a8c'].map(hx), flat: ['#8d8a84', '#9b9892', '#807d77', '#a29e96'].map(hx),
 };
+/** Farbkorrektur: leichte Variation von Helligkeit und Sättigung, damit Straßenzüge nicht uniform wirken. */
+export function varyColour(c: RGB, r: () => number, amount = 0.07): RGB {
+  const l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], k = 1 + (r() - 0.5) * 2 * amount, s = 1 + (r() - 0.5) * amount * 2.5;
+  return c.map(v => Math.min(1, Math.max(0, (l + (v - l) * s) * k))) as RGB;
+}
 export const pick = <T,>(list: T[], seed: number) => list[seed % list.length];
 export function hash32(s: string) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
 export function rng(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }

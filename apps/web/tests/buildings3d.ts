@@ -91,3 +91,15 @@ for (const s of MAP_STYLES) { const l = LOOKS[s.id]; assert.ok(l, s.id); assert.
 assert.equal(lookFor(null), lookFor(undefined)); assert.equal(new Set(MAP_STYLES.map(s => JSON.stringify(LOOKS[s.id]))).size, MAP_STYLES.length);
 assert.equal(lookFor('neon-district').forceLit, 1); assert.ok(lookFor('pixel-adventure').poster > 0);
 console.log('✓ 3D-Gebäude: Architektur, Dächer, Umgebung, OSM-Tags, Qualität, Sonne, Stile');
+
+// Fassaden: Palettenvarianz, Baujahr-Logik, Kartenstil beeinflusst Gebäudematerial nicht
+{
+  const { varyColour, PALETTES } = await import('../src/geo/buildings3d/colors');
+  const { buildYear } = await import('../src/geo/buildings3d/arch');
+  assert.ok(PALETTES.plaster.length >= 12 && PALETTES.brick.length >= 8, 'vielfältige Fassadenfarben');
+  const seen = new Set<string>(); for (let i = 0; i < 40; i++) { const c = describeBuilding(mk([rect(12 + i, 9)], { props: { h: 12 }, lon: 10.5 + i * 1e-4 })).color; seen.add(c.map(v => v.toFixed(2)).join()); assert.ok(c.every(v => v >= 0 && v <= 1)); }
+  assert.ok(seen.size > 20, 'Straßenzug wirkt nicht uniform');
+  assert.equal(buildYear({ start_date: '1898-05' }), 1898); assert.equal(buildYear(undefined), undefined);
+  assert.ok(varyColour([0.5, 0.5, 0.5], () => 0.5).every(v => Math.abs(v - 0.5) < 1e-9));
+  const modern = describeBuilding(mk([rect(30, 20)], { props: { h: 30 }, tags: { building: 'commercial', start_date: '2012' } })); assert.ok([2, 3].includes(modern.material));
+}

@@ -9,7 +9,7 @@ import { timeoutSignal, toLocal } from './tiles';
  * die deterministische Ableitung aus Höhe und Grundriss bestehen.
  */
 const ENDPOINT = 'https://overpass-api.de/api/interpreter';
-const KEEP = ['building', 'building:levels', 'building:material', 'building:colour', 'roof:shape', 'roof:height', 'roof:colour', 'roof:material', 'height', 'min_height', 'building:height'];
+const KEEP = ['building', 'building:levels', 'building:material', 'building:colour', 'roof:shape', 'roof:height', 'roof:colour', 'roof:material', 'height', 'min_height', 'building:height', 'start_date', 'building:facade:colour', 'building:architecture', 'roof:levels', 'shop', 'amenity'];
 export interface OsmWay { ring: Pt[]; bbox: [number, number, number, number]; tags: OsmTags }
 
 /** Wandelt eine Overpass-Antwort (`out tags geom`) in Grundrisse mit Tags um. */
