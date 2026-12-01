@@ -32,6 +32,7 @@ export interface FurniturePlacement { id: string; furn: string; x: number; y: nu
 export interface CraftJob { id: string; recipe: string; qty: number; start: number; end: number }
 export interface MailItem { id: string; from: string; subject: string; gold: number; items: ItemInst[]; t: number }
 export interface Character {
+  slot?: number;
   id: string; accountId: string; name: string; cls: ClassId; look: Look; level: number; exp: number; prestige: number; pexp: number;
   statPoints: number; attrs: Attrs; bonusPoints: number; trainExp: number; hp: number; res: number; gold: number; loc: string; x: number; y: number;
   inventory: ItemInst[]; stash: ItemInst[]; equipment: Partial<Record<Slot, ItemInst>>; hotbar: (string|null)[];

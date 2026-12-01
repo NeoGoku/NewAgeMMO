@@ -9,3 +9,4 @@
 | Konten, Mobile, Updates | Teilweise | Vorhandene Systeme aus main übernommen. Geräteabnahme, alter Spielstand mit aktiver Begegnung und Update über mehrere Builds offen. |
 | P1–P3 | Teilweise | Vorarbeiten siehe HANDOFF_WORLD_EXPANSION.md. Vollständige Spielabnahme und weiterer Ausbau offen. |
 | Werkstatt, Begleiter und Ernte | Implementiert | Abbruch erstattet Materialüberlauf per Post. Auftragszeit bleibt erhalten. Futter und Zucht berücksichtigen gewählte Tiere und Energie. Regressionstest workshop-pets. |
+| Charakterplätze und Speicherfehler | Implementiert | Alte Figuren erhalten ihre bisherigen Plätze. Beschädigte Speicher werden beim Öffnen abgewiesen. Eine geprüfte Sicherung kann einen beschädigten Solo-Speicher ersetzen. |
