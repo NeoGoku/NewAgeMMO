@@ -187,6 +187,25 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
           name: 'Plünderlager · ' + chief.name, extra: { regionalEvent: 'raid', endsAt: (minute + 30 - raidMinute) * 60000 } });
       }
     }
+    const riftOffset = minute + seed % 120;
+    const riftMinute = riftOffset % 120;
+    if (wrap(cell.row, 5) === 1 && wrap(cell.column, 5) === 3 && riftMinute < 15) {
+      const [riftLat, riftLon] = cellPoint(cell, .61, .47);
+      if (terrainAt(riftLat, riftLon) !== T.water) {
+        const window = Math.floor(riftOffset / 120);
+        const guardian = pickMob('elite', 1, hash32('rift:' + id));
+        keep({ ...mobObject(guardian, riftLat, riftLon, `rift:${id}:${window}`),
+          name: 'Resonanzriss · ' + guardian.name,
+          extra: { regionalEvent: 'rift', rare: true, endsAt: (minute + 15 - riftMinute) * 60000 } });
+      }
+    }
+    if (seed % 71 === 0) {
+      const [cacheLat, cacheLon] = cellPoint(cell, .24, .81);
+      if (terrainAt(cacheLat, cacheLon) !== T.water) {
+        keep({ id: 'hidden:' + id, k: 'poi', def: 'treasure', lat: cacheLat, lon: cacheLon,
+          name: 'Verborgene Werkstoffkiste', extra: { kind: 'workshopCache' } }, Math.min(radius, 120));
+      }
+    }
     if (seed % 37 === 0) {
       const [plat, plon] = cellPoint(cell, .71, .26);
       if (terrainAt(plat, plon) !== 1) { const kind = EXPLORE_KINDS[(seed >>> 3) % EXPLORE_KINDS.length]; keep({ id: 'p:' + id, k: 'poi', def: 'treasure', lat: plat, lon: plon, name: EXPLORE_NAMES[kind], extra: { kind } }); }
