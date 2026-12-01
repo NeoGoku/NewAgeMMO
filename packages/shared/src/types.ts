@@ -23,7 +23,7 @@ export interface ItemDef {
   use?: { hp?: number; res?: number; buff?: { stat: string; val: number; dur: number }; exp?: number; resetAttrs?: boolean; petFood?: number; hatch?: string; repair?: number; dmg?: number; teleport?: string; trainExp?: number; speed?: number; vehicle?: 'bike' | 'moto' | 'car' | 'creature' | 'hover' };
   tool?: 'pickaxe'|'sickle'|'axe'; furn?: { w: number; h: number; kind?: string };
 }
-export interface ItemInst { uid: string; id: string; rar: Rarity; qty: number; dur?: number }
+export interface ItemInst { uid: string; id: string; rar: Rarity; qty: number; dur?: number; plus?: number }
 export interface Look { gender: 'm'|'f'; face: number; body: number; hair: number; hairColor: string; tattoo: number; skin: string }
 export interface PetInst { uid: string; species: string; name: string; level: number; exp: number; rar: Rarity; stage: number; gen: number; energy: number; trainStart?: number; hatchAt?: number; stats: { atk: number; hp: number; spd: number } }
 export interface QuestRegion { lat: number; lon: number; radius: number; label: string; virtualOnly: boolean }
@@ -36,7 +36,7 @@ export interface Character {
   id: string; accountId: string; name: string; cls: ClassId; look: Look; level: number; exp: number; prestige: number; pexp: number;
   statPoints: number; attrs: Attrs; bonusPoints: number; trainExp: number; hp: number; res: number; gold: number; loc: string; x: number; y: number;
   inventory: ItemInst[]; stash: ItemInst[]; equipment: Partial<Record<Slot, ItemInst>>; hotbar: (string|null)[];
-  quests: Record<string, QuestState>; questsDone: string[]; dailyReset: number; loginStreak?: number; lastLoginDay?: number; achClaimed?: string[]; title?: string; rep: Record<string, number>; choices: Record<string, string>;
+  known?: string[]; quests: Record<string, QuestState>; questsDone: string[]; dailyReset: number; loginStreak?: number; lastLoginDay?: number; achClaimed?: string[]; title?: string; rep: Record<string, number>; choices: Record<string, string>;
   prof: Record<string, { lvl: number; exp: number }>; pets: PetInst[]; activePet: string|null; summons: string[];
   craftJobs: CraftJob[]; mail: MailItem[]; friends: string[]; guildId: string|null; houseId: string|null; geoProperty?: GeoPropertyOwnership; geoLease?: GeoPropertyLease;
   kills: Record<string, number>; discovered: string[]; settings: { autoPotion: boolean; autoLoot: boolean; autoQuest: boolean }; arenaPts: number; honor: number;

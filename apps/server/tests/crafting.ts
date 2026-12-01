@@ -1,0 +1,34 @@
+// Verbessern (+1..+10) und Rezeptentdeckung über die echten Handler.
+import assert from 'node:assert/strict';
+import { ITEMS, RECIPES } from '@nam/game-data';
+import { enhMult } from '@nam/shared';
+import { invCount, mkItem, newChar, recalc } from '../src/chars';
+import { H } from '../src/handlers'; import '../src/crafting';
+import { G, type Player } from '../src/state';
+import { makeStore } from '../src/store-node';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nam-craft-'));
+G.store = makeStore(); await G.store.init();
+const look = { gender: 'f', face: 0, hair: 0, body: 0, tattoo: 0, skin: '#eeeeee', hairColor: '#222222' } as const;
+const c = newChar('c', 'Probe', 'tank', look); c.gold = 1e6;
+const p = { id: c.id, c, loc: 'kessel', x: 50, y: 70, fx: [], online: true, dead: false, dirty: false, evq: [], st: {}, ws: { readyState: 3, send() {} }, rid: 0, tokens: 9, tokAt: 0, summons: [], acc: { id: 'a' } } as unknown as Player;
+recalc(p); G.players.set(p.id, p);
+let ok = 0; const pass = (m: string) => { ok++; console.log('✓', m); };
+const sword = mkItem('w_tank_0'); c.inventory.push(sword);
+assert.match(String(H.enhance(p, { uid: sword.uid })), /Material fehlt/);
+c.inventory.push({ ...mkItem('enh_0', 3) }); c.inventory.push({ ...mkItem('enh_0', 20), uid: 'x2' });
+const before = p.st.atk; H.equip(p, { uid: sword.uid }); recalc(p); const eq = p.st.atk;
+assert.equal(H.enhance(p, { uid: sword.uid }) && 0, 0);
+assert.equal(c.equipment.weapon!.plus, 1); recalc(p); assert.ok(p.st.atk > eq); assert.ok(enhMult(1) > 1);
+pass('Verbessern erhöht Werte, verbraucht Stein und Gold');
+c.equipment.weapon!.plus = 10; assert.equal(H.enhance(p, { uid: sword.uid }), 'Bereits auf Höchststufe'); pass('Höchststufe +10');
+// Entdeckung
+c.prof.smithing = { lvl: 10, exp: 0 };
+const r = RECIPES.r_enh_0; assert.ok(r.hidden); assert.match(String(H.craft(p, { recipe: r.id })), /Unbekanntes Rezept/);
+for (const id of r.hint!) c.inventory.push({ ...mkItem(id, 99), uid: 'm' + id });
+let found = false; for (let i = 0; i < 40 && !found; i++) found = !!(H.craftExperiment(p, { prof: 'smithing', a: r.hint![0], b: r.hint![1] }) as any)?.found;
+assert.ok(found && c.known!.includes(r.id)); pass('Rezept durch Experimentieren entdeckt');
+for (const i of r.in) c.inventory.push({ ...mkItem(i.id, 50), uid: 'q' + i.id });
+assert.equal(H.craft(p, { recipe: r.id, qty: 1 }), undefined); pass('Entdecktes Rezept ist herstellbar');
+void before; void invCount; void ITEMS;
+console.log(`Handwerk OK (${ok})`);

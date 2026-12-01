@@ -87,9 +87,9 @@ H.gather = (p, m) => { const l = locOf(p); const n = l.nodes.find(x => x.uid ===
 H.stats = () => ({});
 // ---- Handwerk ----
 const benchProfs: Record<string, string[]> = { furn_anvil: ['smithing', 'engineering', 'tailoring', 'building'], furn_alch: ['alchemy', 'cooking', 'husbandry'] };
-function stationOk(p: Player, prof: string) { if (p.houseId) { const h = G.houses.get(p.houseId); if (h && h.furniture.some(f => benchProfs[f.furn]?.includes(prof))) return 'house'; } return LOCS[p.loc].hotspots.some(h => h.kind === 'station' && h.prof === prof) ? 'station' : ''; }
+export function stationOk(p: Player, prof: string) { if (p.houseId) { const h = G.houses.get(p.houseId); if (h && h.furniture.some(f => benchProfs[f.furn]?.includes(prof))) return 'house'; } return LOCS[p.loc].hotspots.some(h => h.kind === 'station' && h.prof === prof) ? 'station' : ''; }
 H.craft = (p, m) => {
-  const r = RECIPES[S(m.recipe, 80)]; if (!r) return 'Unbekanntes Rezept'; const qty = N(m.qty, 1, 20, 1); const st = stationOk(p, r.prof); if (!st) return `Benötigt Werkstatt für ${PROFS.find(x => x.id === r.prof)!.name}`;
+  const r = RECIPES[S(m.recipe, 80)]; if (!r || (r.hidden && !p.c.known?.includes(r.id))) return 'Unbekanntes Rezept'; const qty = N(m.qty, 1, 20, 1); const st = stationOk(p, r.prof); if (!st) return `Benötigt Werkstatt für ${PROFS.find(x => x.id === r.prof)!.name}`;
   const pr = (p.c.prof[r.prof] ||= { lvl: 1, exp: 0 }); if (pr.lvl < r.lvl) return `Benötigt ${PROFS.find(x => x.id === r.prof)!.name} Level ${r.lvl}`; if (p.c.craftJobs.length >= 5) return 'Warteschlange voll (5)';
   for (const i of r.in) if (invCount(p.c, i.id) < i.n * qty) return `Material fehlt: ${ITEMS[i.id].name} x${i.n * qty}`;
   for (const i of r.in) invRemove(p.c, i.id, i.n * qty); const mastery = pr.lvl >= 100 ? .6 : pr.lvl >= 50 ? .8 : 1; const secs = Math.max(2, r.sec * qty * mastery * (st === 'house' ? .8 : 1));

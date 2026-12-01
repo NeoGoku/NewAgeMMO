@@ -14,7 +14,7 @@ export const PROFS: ProfDef[] = [
   { id: 'building', name: 'Bauwesen', kind: 'craft', desc: 'Bretter und Möbel für dein Zuhause.', color: '#8bd36b' },
   { id: 'husbandry', name: 'Tierzucht', kind: 'craft', desc: 'Futter, Eier und Pet-Pflege.', color: '#ff7aa8' },
 ];
-export interface Recipe { id: string; prof: string; lvl: number; name: string; in: { id: string; n: number }[]; out: { id: string; n: number }; sec: number; exp: number; tier: number }
+export interface Recipe { id: string; prof: string; lvl: number; name: string; in: { id: string; n: number }[]; out: { id: string; n: number }; sec: number; exp: number; tier: number; hidden?: boolean; hint?: [string, string] }
 export const RECIPES: Record<string, Recipe> = {};
 const R = (prof: string, tier: number, out: string, n: number, inn: [string, number][], lvlOff = 0, secMul = 1) => {
   const o = ITEMS[out]; const id = `r_${out}`; const lv = Math.max(1, tierLvl(tier) + lvlOff);
@@ -39,6 +39,25 @@ for (let t = 0; t < 10; t++) {
 for (const f of FURNITURE) R('building', Math.min(5, Math.floor(f.price / 800)), f.id, 1, [[`i_plank_${Math.min(5, Math.floor(f.price / 800))}`, 2 + Math.floor(f.w * f.h / 2)], [`i_cloth_${Math.min(5, Math.floor(f.price / 800))}`, 1]], 0, 1);
 const mounts: [string, number, [string, number][], string][] = [['mount_board', 0, [['i_ingot_0', 6], ['m_scrap', 10]], 'engineering'], ['mount_horse', 1, [['i_leather_1', 8], ['m_meat', 20], ['m_ess_1', 6]], 'husbandry'], ['mount_wolf', 3, [['i_leather_3', 12], ['m_ess_3', 10], ['m_gem_3', 4]], 'husbandry'], ['mount_drake', 6, [['i_ingot_6', 10], ['m_ess_6', 16], ['m_gem_6', 8]], 'engineering']];
 for (const [id, t, inn, prof] of mounts) R(prof, t, id, 1, inn, 6, 4);
+// ---- Entdeckbare Meisterrezepte (Experimentieren am Werktisch) ----
+for (let t = 0; t < 10; t++) {
+  const L = tierLvl(t), tn = TIERS[t], pp = Math.round(40 + L * 14), col = ['#9aa3ad','#b0b7c0','#7fa6d8','#6fd0b0','#d8dde6','#8f8cff','#35e0ff','#c06bff','#ff6b3d','#ffd34d'][t];
+  const base = { tier: t, lvl: L, tradable: true, stack: 99 };
+  const put = (id: string, name: string, type: 'material' | 'consumable', price: number, desc: string, shape: string, color: string, use?: any) => { ITEMS[id] = { id, name: `${tn}-${name}`, type, price, desc, icon: { shape, color }, ...base, ...(use ? { use } : {}) } as any; };
+  put(`enh_${t}`, 'Verstärkungsstein', 'material', Math.round(60 * Math.pow(1.5, t)), 'Zum Verbessern von Waffen, Plattenrüstung und Schmuck (+1 bis +10).', 'gem', '#ffb24d');
+  put(`enhc_${t}`, 'Verstärkungsgarn', 'material', Math.round(60 * Math.pow(1.5, t)), 'Zum Verbessern leichter Stoffrüstung (+1 bis +10).', 'cloth', '#d28cff');
+  put(`elx_mega_${t}`, 'Meisterelixier', 'consumable', Math.round(90 * Math.pow(1.5, t)), '+22 % Angriff für 15 Min.', 'potion', '#ff5a8a', { buff: { stat: 'atk', val: .22, dur: 900 } });
+  put(`food_feast_${t}`, 'Festmahl', 'consumable', Math.round(60 * Math.pow(1.5, t)), 'Stellt Leben her, +15 % Angriff für 20 Min.', 'food', '#ffcf6a', { hp: pp, buff: { stat: 'atk', val: .15, dur: 1200 } });
+  put(`petfood_fine_${t}`, 'Edelfutter', 'consumable', Math.round(40 * Math.pow(1.5, t)), 'Gibt dem aktiven Pet viel EXP und Energie.', 'food', col, { petFood: 120 + t * 60 });
+  put(`bomb_big_${t}`, 'Großsprengsatz', 'consumable', Math.round(70 * Math.pow(1.5, t)), 'Fügt dem Ziel gewaltigen Flächenschaden zu.', 'bomb', '#ff4d2d', { dmg: Math.round((60 + L * 12) * 2.3) });
+  const H = (prof: string, out: string, n: number, inn: [string, number][], off: number, secMul: number) => { R(prof, t, out, n, inn, off, secMul); const r = RECIPES[`r_${out}`]; r.hidden = true; r.hint = [inn[0][0], inn[1][0]]; };
+  H('smithing', `enh_${t}`, 2, [[`i_ingot_${t}`, 3], [`m_gem_${t}`, 2], [`m_ess_${t}`, 1]], 6, 1.4);
+  H('tailoring', `enhc_${t}`, 2, [[`i_cloth_${t}`, 3], [`m_gem_${t}`, 2], [`m_ess_${t}`, 1]], 6, 1.4);
+  H('alchemy', `elx_mega_${t}`, 1, [[`m_herb_${t}`, 4], [`m_ess_${t}`, 3], [`m_gem_${t}`, 2]], 10, 2);
+  H('cooking', `food_feast_${t}`, 2, [['m_meat', 4], [`m_herb_${t}`, 2], [`m_gem_${t}`, 1]], 8, 1.5);
+  H('husbandry', `petfood_fine_${t}`, 3, [[`m_herb_${t}`, 3], ['m_meat', 3], [`m_ess_${t}`, 1]], 8, 1);
+  H('engineering', `bomb_big_${t}`, 2, [[`i_ingot_${t}`, 2], [`m_ess_${t}`, 2], ['m_scrap', 4]], 8, 1.2);
+}
 export interface NodeDef { id: string; prof: string; tier: number; name: string; yield: string; kind: 'vein'|'herb'|'tree'|'crate'; color: string }
 export const NODES: Record<string, NodeDef> = {};
 for (let t = 0; t < 10; t++) {
