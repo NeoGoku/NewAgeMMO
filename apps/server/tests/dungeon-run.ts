@@ -52,6 +52,8 @@ for (const diff of ['normal', 'mythic']) {
   const fixture = () => Object.assign(p, { ...DUNGEON_LAYOUT.fixture, x: run.room * 100 + DUNGEON_LAYOUT.fixture.x });
   kill(p, d); assert.ok(run.cleared); assert.match(String(H.dungeonNext(p, {})), /zur Tür/); assert.equal(next(), undefined); assert.equal(run.room, 1);
   assert.match(String(H.dungeonNext(p, {})), /Falle/); assert.equal(H.dungeonTrap(p, { mode: 'x' }), 'Unbekannte Vorgehensweise');
+  assert.match(String(H.dungeonPuzzle(p, { guess: [0, 0, 0] })), /Geh zuerst/); fixture(); assert.equal(H.dungeonPuzzle(p, { guess: [9, 0, 0] }), 'Wähle drei Runen');
+  { const code = [1, 2, 3]; run.puzzle = { code, hist: [] }; const r1: any = H.dungeonPuzzle(p, { guess: [1, 0, 0] }); assert.equal(r1.exact, 1); const r2: any = H.dungeonPuzzle(p, { guess: [2, 1, 3] }); assert.deepEqual([r2.exact, r2.near], [1, 2]); assert.ok(!run.trapDone); H.dungeonPuzzle(p, { guess: code }); assert.ok(run.trapDone && run.cleared); assert.match(String(H.dungeonPuzzle(p, { guess: code })), /bereits/); run.trapDone = false; run.cleared = false; run.puzzle = undefined; }
   fixture(); assert.equal(H.dungeonTrap(p, { mode: 'endure' }), undefined); assert.ok(run.trapDone && p.c.hp >= 1);
   assert.equal(next(), undefined); kill(p, d); next(); assert.equal(run.room, 3);
   fixture(); const g = p.c.gold; H.dungeonLoot(p, {}); assert.ok(p.c.gold > g); assert.match(String(H.dungeonLoot(p, {})), /bereits/);

@@ -1,5 +1,14 @@
 import { DIFFS, DUNGEON_LAYOUT, dungeonCamera, dungeonX } from '@nam/game-data';
+import { useState } from 'react';
 import { act, view } from '../game';
+const RUNES = ['◆', '▲', '●', '★'];
+function Puzzle({ run, fixture }: { run: any; fixture: Point }) {
+  const [g, setG] = useState([0, 0, 0]); const hist: { g: number[]; exact: number; near: number }[] = run.puzzle?.hist ?? [];
+  return <details className="card" open={hist.length > 0}><summary className="xs">Runenschloss ({hist.length}/{run.puzzle?.max ?? 6} Versuche)</summary>
+    <div className="xs dim">Drei Runen, Wiederholung möglich. ✔ = richtige Rune am richtigen Platz, ~ = richtige Rune am falschen Platz. Bei Misserfolg löst die Falle aus.</div>
+    <div className="row wrap">{g.map((v, i) => <button key={i} className="pill-btn" onClick={() => setG(g.map((x, k) => k === i ? (x + 1) % 4 : x))}>{RUNES[v]}</button>)}<button className="pill-btn" onClick={() => interactAt(fixture, 'dungeonPuzzle', 8, { guess: g })}>Prüfen</button></div>
+    {hist.map((h, i) => <div key={i} className="xs">{h.g.map(v => RUNES[v]).join(' ')} · ✔{h.exact} ~{h.near}</div>)}</details>;
+}
 
 type Point = { x: number; y: number };
 
@@ -40,6 +49,7 @@ export function DungeonRunBar({ run, me }: { run: any; me: string }) {
         <button className="pill-btn" onClick={() => interactAt(fixture, 'dungeonTrap', 8, { mode: 'evade' })}>Ausweichen</button>
         <button className="pill-btn" onClick={() => interactAt(fixture, 'dungeonTrap', 8, { mode: 'endure' })}>Aushalten</button>
       </div>}
+      {run.kind === 'trap' && !run.trapDone && <Puzzle run={run} fixture={fixture} />}
     </section>
     {next && <button className="dungeon-fixture" style={{ left: Math.min(93, relative(DUNGEON_LAYOUT.door)) + '%', top: door.y + '%' }}
       onClick={() => interactAt(door, 'dungeonNext', 5)}>Tür</button>}

@@ -164,3 +164,12 @@ button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
 }
 .dungeon-minimap span[data-known="true"] { color: #b6f0ed; }
 .dungeon-minimap span[data-current="true"] { border-color: #6be4da; background: #23454d; }
+
+/* Mobil: kein Zoom beim Fokussieren von Eingaben (iOS), größere Touch-Ziele, kein Scroll-Durchschlagen, Tastatur-sicheres Scrollen */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px; }
+  .btn.sm, .tab, .pill-btn { min-height: 44px; }
+  button, .btn, .slot, .tab { touch-action: manipulation; }
+  .scroll, .win { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .win { scroll-padding-bottom: 40vh; }
+}

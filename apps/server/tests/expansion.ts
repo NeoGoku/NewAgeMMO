@@ -54,4 +54,11 @@ assert.ok(Object.values(MOBS).filter(m => m.weak).length >= 20); pass('Schwäche
   p.dungeon = undefined as any;
   const q = fresh(); q.c.level = 100; assert.deepEqual(H.endlessStart(q, { mode: 'rush' }), { ok: true }); assert.equal((q.dungeon!.dungeon as any).endless.mode, 'rush'); pass('Bossansturm startet');
 }
+// Berufsspezialisierung
+{
+  const p = fresh(); assert.equal(H.profSpec(p, { prof: 'smithing', id: 'weapon' }), 'Benötigt Berufsstufe 25');
+  p.c.prof.smithing = { lvl: 30, exp: 0 }; assert.deepEqual(H.profSpec(p, { prof: 'smithing', id: 'weapon' }), { ok: true });
+  assert.match(String(H.profSpec(p, { prof: 'smithing', id: 'armor' })), /Wechsel kostet/); p.c.gold = 30000; assert.deepEqual(H.profSpec(p, { prof: 'smithing', id: 'armor' }), { ok: true }); assert.equal(p.c.gold, 5000);
+  assert.equal(H.profSpec(p, { prof: 'mining', id: 'x' }), 'Unbekannte Spezialisierung'); pass('Berufsspezialisierung: Stufe, Wechselkosten, Validierung');
+}
 console.log(`${ok} Prüfungen bestanden`);

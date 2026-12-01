@@ -38,6 +38,7 @@ export function revealDungeonGuard(d: DungeonState) {
   return guard.name;
 }
 
+export const PUZZLE_TRIES = 6;
 export function runMobDead(l: LocState, m: Mob) {
   const d = l as DungeonState; const run = d.run;
   if (run && m.chamberGuard) {
@@ -73,7 +74,7 @@ export function runView(d: DungeonState, p: Player) {
   const visited = p.dungeon!;
   visited.explored ??= new Set();
   visited.explored.add(index);
-  return { title: def.title, diff: run.diff, room: index, frontier: run.room, explored: [...visited.explored], checkpoint: run.checkpoint, rooms: def.rooms.slice(0, run.room + 1).map(r => r.kind), total: def.rooms.length, name: room.name, text: room.text, kind: room.kind, cleared: index < run.room || run.cleared, trapDone: index < run.room || run.trapDone, trapText: run.trapText, trap: room.trap?.name, looted: run.looted, rested: run.rested, done: run.done, secret: room.kind === 'treasure' ? run.secret ?? 'hidden' : undefined };
+  return { title: def.title, diff: run.diff, room: index, frontier: run.room, explored: [...visited.explored], checkpoint: run.checkpoint, rooms: def.rooms.slice(0, run.room + 1).map(r => r.kind), total: def.rooms.length, name: room.name, text: room.text, kind: room.kind, cleared: index < run.room || run.cleared, trapDone: index < run.room || run.trapDone, trapText: run.trapText, puzzle: room.kind === 'trap' ? { hist: run.puzzle?.hist ?? [], max: PUZZLE_TRIES } : undefined, trap: room.trap?.name, looted: run.looted, rested: run.rested, done: run.done, secret: room.kind === 'treasure' ? run.secret ?? 'hidden' : undefined };
 }
 export const rewardMult = (d: DungeonState) => DIFFS[d.run?.diff ?? 'normal'].rew;
 export { isEquip, gainExp, rnd };

@@ -3,7 +3,7 @@ import { pathTalent, SPECIALIZATIONS, type Specialization } from '@nam/game-data
 import { BAL, ATTRS, CLASS_BASE, RARITY_MULT, bonusPointCost, type Attr, type Rarity, type Slot, type ItemInst } from '@nam/shared';
 import { placeNear, BENCH_PROFS, guildRoomsOnFloor } from '@nam/game-data';
 import { haversine } from '@nam/shared';
-import { ITEMS, LOCS, NPCS, QUESTS, RECIPES, PROFS, SKILLS, CLASSES, SPECIES, MOBS, NODES, petExp } from '@nam/game-data';
+import { PROF_SPECS, PROF_SPEC_LEVEL, PROF_RESPEC_GOLD, MASTER_MAT, ITEMS, LOCS, NPCS, QUESTS, RECIPES, PROFS, SKILLS, CLASSES, SPECIES, MOBS, NODES, petExp } from '@nam/game-data';
 import { G, now, uid, send, sys, dist, clamp, type Player } from './state';
 import { invAdd, invRemove, invCount, takeUid, giveInst, recalc, isEquip, mkItem, repairCost, repairAll, rollRarity, gainExp, trainCost, addTrainExp, summary, eqView } from './chars';
 import { useSkill, usePotion, profGain, startGather, heal, locOf, addFx, ev, canEngageMob } from './game';
@@ -169,14 +169,24 @@ H.craft = (p, m) => {
   const r = RECIPES[S(m.recipe, 80)]; if (!r || (r.hidden && !p.c.known?.includes(r.id))) return 'Unbekanntes Rezept'; const qty = N(m.qty, 1, 20, 1); const st = stationOk(p, r.prof); if (!st) return `Benötigt Werkstatt für ${PROFS.find(x => x.id === r.prof)!.name}`;
   const pr = (p.c.prof[r.prof] ||= { lvl: 1, exp: 0 }); if (pr.lvl < r.lvl) return `Benötigt ${PROFS.find(x => x.id === r.prof)!.name} Level ${r.lvl}`; if (p.c.craftJobs.length >= 5) return 'Warteschlange voll (5)';
   for (const i of r.in) if (invCount(p.c, i.id) < i.n * qty) return `Material fehlt: ${ITEMS[i.id].name} x${i.n * qty}`;
-  for (const i of r.in) invRemove(p.c, i.id, i.n * qty); const mastery = pr.lvl >= 100 ? .6 : pr.lvl >= 50 ? .8 : 1; const secs = Math.max(2, r.sec * qty * mastery * (st === 'house' ? .8 : 1));
-  const last = p.c.craftJobs.reduce((t, j) => Math.max(t, j.end), now()); p.c.craftJobs.push({ id: uid('j'), recipe: r.id, qty, start: last, end: last + secs * 1000 }); p.dirty = true; sys(p, `Herstellung gestartet: ${r.name} x${qty}`);
+  const master = !!m.master; const mm = MASTER_MAT[r.prof]; if (master) { if (!mm || invCount(p.c, mm) < qty) return `Meisterfertigung benötigt ${mm ? ITEMS[mm].name : 'ein seltenes Material'} x${qty}`; }
+  const spec = specOf(p.c, r.prof);
+  for (const i of r.in) invRemove(p.c, i.id, i.n * qty); if (master) invRemove(p.c, mm, qty); const mastery = pr.lvl >= 100 ? .6 : pr.lvl >= 50 ? .8 : 1; const secs = Math.max(2, r.sec * qty * mastery * (st === 'house' ? .8 : 1) * (spec?.fast ?? 1));
+  const last = p.c.craftJobs.reduce((t, j) => Math.max(t, j.end), now()); p.c.craftJobs.push({ id: uid('j'), recipe: r.id, qty, start: last, end: last + secs * 1000, ...(master ? { master: true } : {}) }); p.dirty = true; sys(p, `Herstellung gestartet: ${r.name} x${qty}`);
+};
+const specOf = (c: any, prof: string) => PROF_SPECS[prof]?.find(x => x.id === c.profSpec?.[prof]);
+H.profSpec = (p, m) => {
+  const prof = S(m.prof, 20), id = S(m.id, 20), sp = PROF_SPECS[prof]?.find(x => x.id === id); if (!sp) return 'Unbekannte Spezialisierung';
+  if ((p.c.prof[prof]?.lvl ?? 1) < PROF_SPEC_LEVEL) return `Benötigt Berufsstufe ${PROF_SPEC_LEVEL}`; const cur = p.c.profSpec?.[prof]; if (cur === id) return 'Bereits aktiv';
+  if (cur) { if (p.c.gold < PROF_RESPEC_GOLD) return `Wechsel kostet ${PROF_RESPEC_GOLD} Gold`; p.c.gold -= PROF_RESPEC_GOLD; }
+  (p.c.profSpec ||= {})[prof] = id; p.dirty = true; sys(p, `Spezialisierung: ${sp.name}`, 'loot'); return { ok: true };
 };
 export function claimCrafts(p: Player) {
   const t = now(); const done = p.c.craftJobs.filter(j => j.end <= t); if (!done.length) return 0;
-  for (const j of done) { const r = RECIPES[j.recipe]; if (!r) continue; const pr = p.c.prof[r.prof] ||= { lvl: 1, exp: 0 }; let outs = r.out.n * j.qty; guildQuestAdd(p, 'craft', j.qty);
-    if (isEquip(r.out.id)) { for (let i = 0; i < j.qty; i++) { const it = mkItem(r.out.id, 1, rollRarity(pr.lvl / 25 + (pr.lvl >= 50 ? .5 : 0) + (pr.lvl >= 100 ? 1 : 0)) as Rarity); if (!giveInst(p.c, it)) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: ITEMS[r.out.id].name, gold: 0, items: [it], t }); } }
-    else { if (pr.lvl >= 50 && Math.random() < .2) outs += r.out.n; const left = invAdd(p.c, r.out.id, outs); if (left) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: ITEMS[r.out.id].name, gold: 0, items: [mkItem(r.out.id, left)], t }); }
+  for (const j of done) { const r = RECIPES[j.recipe]; if (!r) continue; const pr = p.c.prof[r.prof] ||= { lvl: 1, exp: 0 }; let outs = r.out.n * j.qty; guildQuestAdd(p, 'craft', j.qty); const spec = specOf(p.c, r.prof);
+    if (spec?.save) { let back = 0; for (let k = 0; k < j.qty; k++) if (Math.random() < spec.save) back++; if (back) for (const i of r.in) { const left = invAdd(p.c, i.id, i.n * back); if (left) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: 'Eingespartes Material', gold: 0, items: [mkItem(i.id, left)], t }); } }
+    if (isEquip(r.out.id)) { for (let i = 0; i < j.qty; i++) { const it = mkItem(r.out.id, 1, (j.master ? Math.max(3, rollRarity(pr.lvl / 25 + 1)) : rollRarity(pr.lvl / 25 + (pr.lvl >= 50 ? .5 : 0) + (pr.lvl >= 100 ? 1 : 0) + (spec?.rar ?? 0))) as Rarity); if (!giveInst(p.c, it)) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: ITEMS[r.out.id].name, gold: 0, items: [it], t }); } }
+    else { if (pr.lvl >= 50 && Math.random() < .2) outs += r.out.n; if (spec?.dbl && Math.random() < spec.dbl) outs += r.out.n; if (j.master) outs *= 2; const left = invAdd(p.c, r.out.id, outs); if (left) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: ITEMS[r.out.id].name, gold: 0, items: [mkItem(r.out.id, left)], t }); }
     profGain(p, r.prof, r.exp * j.qty); questEvent(p, 'craft', r.out.id, outs); questEvent(p, 'item', r.out.id, outs); }
   p.c.craftJobs = p.c.craftJobs.filter(j => j.end > t); p.dirty = true; sys(p, `${done.length} Herstellung(en) abgeschlossen.`, 'loot'); return done.length;
 }

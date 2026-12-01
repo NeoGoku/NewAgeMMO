@@ -25,18 +25,18 @@ export interface ItemDef {
 }
 export interface ItemInst { uid: string; id: string; rar: Rarity; qty: number; dur?: number; plus?: number; aff?: [string, number][]; sock?: (string | null)[]; ench?: string; lock?: boolean }
 export interface Look { gender: 'm'|'f'; face: number; body: number; hair: number; hairColor: string; tattoo: number; skin: string }
-export interface PetInst { uid: string; species: string; name: string; level: number; exp: number; rar: Rarity; stage: number; gen: number; energy: number; trainStart?: number; hatchAt?: number; trait?: string; focus?: 'atk' | 'hp' | 'spd'; trained?: number; trainFocus?: 'atk' | 'hp' | 'spd'; stats: { atk: number; hp: number; spd: number } }
+export interface PetInst { uid: string; species: string; name: string; level: number; exp: number; rar: Rarity; stage: number; gen: number; energy: number; trainStart?: number; hatchAt?: number; trait?: string; variant?: 'shiny'; focus?: 'atk' | 'hp' | 'spd'; trained?: number; trainFocus?: 'atk' | 'hp' | 'spd'; stats: { atk: number; hp: number; spd: number } }
 export interface QuestRegion { lat: number; lon: number; radius: number; label: string; virtualOnly: boolean }
 export interface QuestState { state: 'active'|'done'|'turned'; prog: number[]; started: number; region?: QuestRegion }
 export interface FurniturePlacement { id: string; furn: string; x: number; y: number; rot: number; floor: number }
-export interface CraftJob { id: string; recipe: string; qty: number; start: number; end: number }
+export interface CraftJob { id: string; recipe: string; qty: number; start: number; end: number; master?: boolean }
 export interface MailItem { id: string; from: string; subject: string; gold: number; items: ItemInst[]; t: number }
 export interface Character {
   slot?: number;
   id: string; accountId: string; name: string; cls: ClassId; look: Look; level: number; exp: number; prestige: number; pexp: number;
   statPoints: number; attrs: Attrs; bonusPoints: number; trainExp: number; hp: number; res: number; gold: number; loc: string; x: number; y: number;
   inventory: ItemInst[]; stash: ItemInst[]; equipment: Partial<Record<Slot, ItemInst>>; hotbar: (string|null)[]; skillPresets?: Partial<Record<'0'|'1'|'2', (string|null)[]>>;
-  known?: string[]; skillRank?: Record<string, number>; quests: Record<string, QuestState>; questsDone: string[]; dailyReset: number; loginStreak?: number; lastLoginDay?: number; achClaimed?: string[]; title?: string; endless?: { best: number; rush: number; runs: number; mark: number }; rep: Record<string, number>; choices: Record<string, string>;
+  known?: string[]; skillRank?: Record<string, number>; quests: Record<string, QuestState>; questsDone: string[]; dailyReset: number; loginStreak?: number; lastLoginDay?: number; achClaimed?: string[]; title?: string; profSpec?: Record<string, string>; endless?: { best: number; rush: number; runs: number; mark: number }; rep: Record<string, number>; choices: Record<string, string>;
   prof: Record<string, { lvl: number; exp: number }>; pets: PetInst[]; activePet: string|null; summons: string[];
   craftJobs: CraftJob[]; mail: MailItem[]; friends: string[]; guildId: string|null; houseId: string|null; geoProperty?: GeoPropertyOwnership; geoLease?: GeoPropertyLease;
   kills: Record<string, number>; discovered: string[]; settings: { autoPotion: boolean; autoLoot: boolean; autoQuest: boolean }; arenaPts: number; honor: number;

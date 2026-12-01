@@ -22,6 +22,10 @@ export const GEO_TERRITORIES = {
   nebelbollwerk: { loc: 'schattenmoor', name: 'Nebelbollwerk', radius: 95, offsetLon: -.006 },
   wurzelschanze: { loc: 'schattenmoor', name: 'Wurzelschanze', radius: 90, offsetLon: .006 },
   moorwacht: { loc: 'schattenmoor', name: 'Moorwacht', radius: 110 },
+  arenawest: { loc: 'arena', name: 'Westtor der Arena', radius: 70, offsetLon: -.003 },
+  arenaaussen: { loc: 'arena', name: 'Außenring des Colosseums', radius: 80, offsetLon: .006 },
+  irrlichtfurt: { loc: 'schattenmoor', name: 'Irrlichtfurt', radius: 100, offsetLon: -.012 },
+  rabenhorst: { loc: 'schattenmoor', name: 'Rabenhorst', radius: 85, offsetLon: .012 },
 } as const;
 export type GeoTerritoryId = keyof typeof GEO_TERRITORIES;
 export const validGeoTerritoryId = (value: unknown): value is GeoTerritoryId =>

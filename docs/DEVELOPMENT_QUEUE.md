@@ -60,4 +60,4 @@
 
 ## Sitzung 6 – Stand
 Erledigt: Monster-Vielfalt/Legendäre/Regionale, Schmiede (Affixe, Sockel, Edelsteine, Verzauberung, Zerlegen), Überlaufpost, Auto-Farm-Logik, Endlosturm/Bossansturm, neue Pets/Reittiere, Gildenforschung, Erfolge, Legenden-Questkette.
-Offen: neue Dungeon-Layouts/Rätsel, Klassen-Storyzweige mit Dialogbäumen, Berufsrezepte, Immobiliendaten/Möbel, Karten-/Routing-Erweiterungen, Mobil-Feinschliff (siehe docs/ASTRA_PROGRESS.md).
+Phase 4 erledigt: Berufsspezialisierung, Meisterfertigung, Hausaufwertung, Runenschloss, Klassengeschichten, schillernde Pets, 4 Gebiete. Offen: Luftbild-/Routing-Quellen (nicht verifizierbar), 3D-Materialien, neue Dungeon-Karten, Geräteabnahme.

@@ -1,4 +1,4 @@
-import { CLASS_IDS, type ClassId } from '@nam/shared';
+import { CLASS_IDS, expToNext, type ClassId } from '@nam/shared';
 import { PROFS } from './professions';
 import { CLASSES } from './classes';
 import { MOBS } from './monsters';
@@ -108,6 +108,27 @@ for (const m of Object.values(MOBS)) {
   const single = m.tag === 'rare' || m.tag === 'legendary'; const n = single ? 1 : m.tag === 'regional' ? 8 : 10;
   Q({ id: `b_${m.id}`, name: `${m.tag === 'legendary' ? 'Legendenjagd' : m.tag === 'rare' ? 'Seltenheitsjagd' : 'Kopfgeld'}: ${m.name}`, type: 'bounty', giver: BOUNTY_NPC_FALLBACK, turnin: BOUNTY_NPC_FALLBACK, lvl: Math.max(1, m.lvl - 2), repeat: m.tag === 'legendary' ? 'weekly' : 'daily', scale: true, chain: 'bounty',
     desc: single ? `${m.name} wurde in deiner Umgebung gesichtet (Kartenmarker beachten). Besiege es.` : `Besiege ${n} ${m.name}. Sie tauchen auf der Karte rund um dich auf.`, done: 'Orwin: „Gute Arbeit – der Rat schreibt es in die Chronik.“', goals: [g('kill', m.id, n)], reward: { train: 30 + m.lvl * (single ? 3 : 1), ...(m.tag === 'legendary' ? { items: [{ id: 'tome_' + Math.min(9, Math.floor(m.lvl / 10)), qty: 2 }] } : {}) } });
+}
+// ---- Klassengeschichten: je Klasse eine verzweigte Kette (Entscheidung → Pfad A/B → Finale), Mentor: Orwin ----
+const CLASS_STORY: Record<ClassId, { title: string; intro: string; a: [string, string]; b: [string, string] }> = {
+  dark_mage: { title: 'Der Preis der Schatten', intro: 'Die Schatten flüstern dir Namen zu. Besiege 8 Nachtpirscher, die ihre Stimme tragen.', a: ['Die Macht zügeln', 'Du bindest die Schatten an deinen Willen.'], b: ['Den Schatten Raum geben', 'Du lässt die Dunkelheit durch dich sprechen.'] },
+  light_mage: { title: 'Das gleißende Erbe', intro: 'Ein Splitter des Ersten Lichts ist erwacht. Besiege 8 Nachtpirscher, die ihn jagen.', a: ['Das Licht bewahren', 'Du hütest den Splitter für die Schwachen.'], b: ['Das Licht entfesseln', 'Du setzt die volle Macht des Splitters frei.'] },
+  archer: { title: 'Pfad der Wildnis', intro: 'Wilderer bedrohen die Wälder. Besiege 8 Nachtpirscher in ihrem Gefolge.', a: ['Die Wildnis schützen', 'Du wirst Hüter der Wälder.'], b: ['Die Jagd zum Handwerk machen', 'Du wirst Jäger für den, der am besten zahlt.'] },
+  shield_sword: { title: 'Schwur der Klinge', intro: 'Der Orden prüft dich. Besiege 8 Nachtpirscher, die Pilger überfallen.', a: ['Den Orden stärken', 'Du trittst dem Orden bei.'], b: ['Als freier Ritter ziehen', 'Du gehst deinen eigenen Weg.'] },
+  dual_sword: { title: 'Zwillingsschwüre', intro: 'Ein Duell-Meister fordert dich. Besiege 8 Nachtpirscher, die seine Schüler jagen.', a: ['Dem Ehrenkodex folgen', 'Du kämpfst offen und ehrlich.'], b: ['Dem Schattenpfad folgen', 'Du gewinnst mit List und Tempo.'] },
+  healer: { title: 'Hände, die heilen', intro: 'Eine Seuche zieht durch die Dörfer. Besiege 8 Nachtpirscher, die Vorräte rauben.', a: ['Alle heilen', 'Du heilst jeden, ohne zu fragen.'], b: ['Die Heilkunst bewahren', 'Du hütest das Wissen vor Missbrauch.'] },
+  summoner: { title: 'Namen der Tausend', intro: 'Gebundene Geister rufen nach dir. Besiege 8 Nachtpirscher, die sie quälen.', a: ['Die Geister befreien', 'Du löst die Bande der Geister.'], b: ['Die Geister binden', 'Du machst sie zu deinen Verbündeten.'] },
+  tank: { title: 'Die letzte Mauer', intro: 'Ein Dorf hält allein gegen Plünderer. Besiege 8 Nachtpirscher an der Mauer.', a: ['Die Schwachen beschützen', 'Du bist ihr Schild.'], b: ['Die Front halten', 'Du hältst die Linie um jeden Preis.'] },
+};
+for (const c of CLASS_IDS) {
+  const st = CLASS_STORY[c], cn = CLASSES[c].name, xp = (l: number) => Math.round(expToNext(l) * .8);
+  Q({ id: `cs_${c}_1`, name: `${st.title}: Entscheidung`, type: 'class', cls: c, giver: 'orwin', turnin: 'orwin', lvl: 35, prereq: `c_${c}_2`, chain: `cs_${c}`, offer: `Orwin: „${st.intro}“`, done: 'Orwin: „Nun musst du dich entscheiden.“', goals: [g('kill', 'night_stalker', 8)],
+    choice: { text: `Welchen Weg wählst du als ${cn}?`, options: [{ id: 'a', label: st.a[0], response: `Orwin: „${st.a[1]}“`, rep: { rat: 10 } }, { id: 'b', label: st.b[0], response: `Orwin: „${st.b[1]}“`, rep: { syndikat: 10 } }] }, reward: { exp: xp(35), gold: 6000 } });
+  for (const [o, mob2, mob3] of [['a', 'bone_knight', 'blade_construct'], ['b', 'thunder_hawk', 'storm_roc']] as const) {
+    const lab = o === 'a' ? st.a : st.b;
+    Q({ id: `cs_${c}_2${o}`, name: `${st.title}: ${lab[0]}`, type: 'class', cls: c, giver: 'orwin', turnin: 'orwin', lvl: 50, prereq: `cs_${c}_1`, branch: { quest: `cs_${c}_1`, option: o }, chain: `cs_${c}`, offer: `Orwin: „Du hast gewählt: ${lab[0]}. Beweise es – besiege 10 ${MOBS[mob2].name}.“`, done: 'Orwin: „Dein Weg festigt sich.“', goals: [g('kill', mob2, 10)], reward: { exp: xp(50), gold: 15000, items: [{ id: 'gem_topaz_2', qty: 1 }] } });
+    Q({ id: `cs_${c}_3${o}`, name: `${st.title}: Finale`, type: 'class', cls: c, giver: 'orwin', turnin: 'orwin', lvl: 70, prereq: `cs_${c}_2${o}`, branch: { quest: `cs_${c}_1`, option: o }, chain: `cs_${c}`, offer: `Orwin: „Das Finale deines Weges. Besiege 12 ${MOBS[mob3].name} – und die Welt wird dich als ${cn} kennen.“`, done: `Orwin: „${lab[1]} Die Chronik nennt dich: ${st.title}.“`, goals: [g('kill', mob3, 12)], reward: { exp: xp(70), gold: 50000, stat: 2, train: 300, items: [{ id: o === 'a' ? 'gem_diamond_3' : 'gem_ruby_3', qty: 1 }] } });
+  }
 }
 // Wochenquests (Montag-Reset, skalieren mit Level)
 Q({ id: 'w_hunt', name: 'Wöchentlich: Große Jagd', type: 'weekly', giver: 'orwin', turnin: 'orwin', lvl: 5, repeat: 'weekly', scale: true, mult: 5, desc: 'Besiege 150 beliebige Gegner in dieser Woche.', goals: [g('kill', '*', 150)], reward: { train: 400, items: [{ id: 'reset_stone', qty: 1 }] } });
