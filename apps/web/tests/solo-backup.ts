@@ -25,6 +25,11 @@ assert.throws(() => backups.parseSoloBackup(JSON.stringify(invalidTerritory)), /
 const orphan = JSON.parse(encoded);
 orphan.data.accounts = {};
 assert.throws(() => backups.parseSoloBackup(JSON.stringify(orphan)), /Spielstand/);
+for (const [key, invalid] of Object.entries({ gold: -1, statPoints: 1.5, level: 101, slot: 3 })) {
+  const damaged = JSON.parse(encoded);
+  damaged.data.chars[character.id][key] = invalid;
+  assert.throws(() => backups.parseSoloBackup(JSON.stringify(damaged)), /Spielstand/);
+}
 const unsupported = JSON.parse(encoded);
 unsupported.version = 2;
 assert.throws(() => backups.parseSoloBackup(JSON.stringify(unsupported)), /Version/);

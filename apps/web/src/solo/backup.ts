@@ -8,6 +8,7 @@ const VERSION = 1;
 const record = (value: unknown): value is Doc => typeof value === 'object' && value !== null && !Array.isArray(value);
 const text = (value: unknown): value is string => typeof value === 'string';
 const number = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const nonnegativeInt = (value: unknown) => number(value) && Number.isSafeInteger(value) && value >= 0;
 const positiveInt = (value: unknown) => number(value) && Number.isSafeInteger(value) && value > 0;
 const id = (value: unknown): value is string => text(value) && /^[a-z][a-z0-9]+$/.test(value);
 const ownId = (table: object, value: unknown) => text(value) && Object.hasOwn(table, value);
@@ -32,12 +33,14 @@ function account(value: unknown, key: string): value is Doc {
 
 function character(c: unknown, key: string, owners: Set<unknown>) {
   return docId(c, key) && owners.has(c.accountId) && text(c.name) && NAME_RE.test(c.name) &&
-    CLASS_IDS.includes(c.cls as ClassId) && ownId(LOCS, c.loc) && positiveInt(c.level) &&
+    CLASS_IDS.includes(c.cls as ClassId) && ownId(LOCS, c.loc) && positiveInt(c.level) && Number(c.level) <= 100 &&
+    (c.slot === undefined || [0, 1, 2].includes(Number(c.slot)) && number(c.slot)) &&
+    fields(c, ['statPoints', 'bonusPoints', 'trainExp', 'gold', 'prestige'], nonnegativeInt) &&
     numbers(c, ['exp', 'prestige', 'pexp', 'statPoints', 'bonusPoints', 'trainExp', 'hp', 'res', 'gold', 'x', 'y',
       'dailyReset', 'arenaPts', 'honor', 'created', 'lastSeen', 'playtime']) &&
     record(c.look) && ['m', 'f'].includes(String(c.look.gender)) && numbers(c.look, ['face', 'body', 'hair', 'tattoo']) &&
     text(c.look.hairColor) && /^#[\da-f]{6}$/i.test(c.look.hairColor) && text(c.look.skin) && /^#[\da-f]{6}$/i.test(c.look.skin) &&
-    record(c.attrs) && numbers(c.attrs, ATTRS) && items(c.inventory) && items(c.stash) && dict(c.equipment, item) &&
+    record(c.attrs) && fields(c.attrs, ATTRS, nonnegativeInt) && items(c.inventory) && items(c.stash) && dict(c.equipment, item) &&
     list(c.hotbar, value => value === null || text(value)) && fields(c, ['questsDone', 'friends', 'summons', 'discovered', 'titles'], value => list(value, text)) &&
     dict(c.quests, q => record(q) && ['active', 'done', 'turned'].includes(String(q.state)) && list(q.prog, number) && number(q.started) &&
       (q.region === undefined || (record(q.region) && number(q.region.lat) && Math.abs(q.region.lat) <= 85 &&

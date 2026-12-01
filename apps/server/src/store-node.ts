@@ -6,7 +6,16 @@ class FileStore implements Store {
   kind = 'file'; data: Record<string, Record<string, any>> = {}; dirty = false; timer: NodeJS.Timeout | null = null;
   constructor(private dir: string) {}
   private f(c: string) { return path.join(this.dir, c + '.json'); }
-  async init() { fs.mkdirSync(this.dir, { recursive: true }); for (const c of fs.readdirSync(this.dir)) if (c.endsWith('.json')) { try { this.data[c.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(this.dir, c), 'utf8')); } catch { /* korrupt: ignorieren */ } } }
+  async init() {
+    fs.mkdirSync(this.dir, { recursive: true });
+    for (const filename of fs.readdirSync(this.dir).filter(name => name.endsWith('.json'))) {
+      const collection = JSON.parse(fs.readFileSync(path.join(this.dir, filename), 'utf8'));
+      if (!collection || typeof collection !== 'object' || Array.isArray(collection)) {
+        throw new Error('Ungültige Spielstanddatei: ' + filename);
+      }
+      this.data[filename.slice(0, -5)] = collection;
+    }
+  }
   private touch(c: string) { (this.data[c] ||= {}); this.dirty = true; if (!this.timer) this.timer = setTimeout(() => { this.timer = null; void this.flush().catch(error => console.error('file_store_flush', error)); }, 1500); }
   async get(c: string, id: string) { const d = this.data[c]?.[id]; return d ? structuredClone(d) : null; }
   async put(c: string, id: string, doc: any) { this.touch(c); this.data[c][id] = structuredClone(doc); }

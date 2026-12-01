@@ -1,5 +1,6 @@
 import { BAL, GEO, PROPERTY_REGION, PROPERTY_RENT_DAYS, propertyRentGold, PROPERTY_BUILD_COST, VIRTUAL_PLOT, haversine, validPropertyId, type Character, type GeoPropertyBuilding, type GeoPropertyLease, type GeoPropertyMarketStatus, type GeoPropertyOffer, type MailItem } from '@nam/shared';
 import { commitCharacterChanges, pendingCharacterTransaction, saveCharacter } from './character-save';
+import { mkItem } from './chars';
 import { moveToOwnedProperty, pushGeo } from './geo';
 import { propertyCatalog } from './geo-property-data';
 import { findProperty, loadRegionalProperties, nearbyPropertyCatalog, regionalPropertyStatus } from './geo-property-regions';
@@ -68,6 +69,7 @@ export function mustResolvePropertyLease(character: Character) {
 /** Rental interiors have their own inventory. Access to the landlord's interior is suspended for the entire lease. */
 export function propertyInteriorAccess(player: Player, house: House): boolean | undefined {
   if (!house.propertyId) return;
+  if (pendingCharacterTransaction(house.ownerId)) return false;
   if (house.rentalInterior) return player.id === house.ownerId && tenantHouse(player.c, house.propertyId) === house;
   if (tenants.has(house.propertyId) || reservedOffers.has(house.propertyId)) return false;
 }
@@ -147,11 +149,12 @@ function offerFor(p: Player, building: GeoPropertyBuilding, detailed = false): G
   };
 }
 
-async function endRental(tenant: Character, house: House) {
-  const snapshot = { ...tenant, houseId: null };
+async function endRental(tenant: Character, house: House, recovered: MailItem[] = []) {
+  const snapshot = { ...tenant, houseId: null, mail: [...tenant.mail, ...recovered] };
   delete snapshot.geoLease;
   delete snapshot.geoProperty;
   const saved = await commitCharacterChanges([snapshot], () => {
+    tenant.mail.push(...recovered);
     tenant.houseId = null;
     if (tenant.geoLease) tenants.delete(tenant.geoLease.propertyId);
     delete tenant.geoLease;
@@ -173,9 +176,17 @@ async function releaseExpiredRental(character: Character) {
   const until = character.geoLease?.until ?? character.geoProperty?.rentUntil;
   if (!until || until > now() || pendingCharacterTransaction(character.id)) return;
   const house = tenantHouse(character, propertyId) ?? (character.houseId ? G.houses.get(character.houseId) : undefined);
-  if (house && house.propertyId === propertyId && house.ownerId === character.id && emptyAndVacant(house)) {
-    await endRental(character, house);
+  if (!house || house.propertyId !== propertyId || house.ownerId !== character.id || G.houseOcc.get(house.id)?.size) return;
+  const time = now();
+  if (house.garden && house.garden.plantedAt + 600_000 > time) return;
+  const items = [...house.stash, ...house.furniture.map(piece => mkItem(piece.furn))];
+  if (house.garden) items.push(mkItem(`m_herb_${Math.min(9, Math.floor(character.level / 10))}`, 8));
+  const recovered: MailItem[] = [];
+  for (let index = 0; index < items.length; index += 8) {
+    recovered.push({ id: uid('ml'), from: 'Umzugsdienst', subject: 'Dein Besitz aus der Mietimmobilie',
+      items: items.slice(index, index + 8), gold: 0, t: time });
   }
+  await endRental(character, house, recovered);
 }
 
 export function tickPropertyRentals() {
