@@ -1,7 +1,6 @@
 import type { Map as LibreMap, StyleSpecification } from 'maplibre-gl';
 import { hex, type Ctx, type StyleDef } from './styles/kit';
 import { rasterize } from './styles/sprites';
-import { ensureFacades, facadePattern } from './styles/facades';
 import { underground } from './styles/underground';
 import { metroNoir } from './styles/metro-noir';
 import { westCoast } from './styles/west-coast';
@@ -217,12 +216,12 @@ export function applyMapPreferences(map: LibreMap, preferences: MapPreferences) 
     map.setPaintProperty('buildings', 'fill-extrusion-color', extrusion?.color ?? tone('#23687a', brightness));
     map.setPaintProperty('buildings', 'fill-extrusion-opacity', extrusion?.opacity ?? 0.88);
     map.setPaintProperty('buildings', 'fill-extrusion-vertical-gradient', extrusion?.vertical ?? true);
-    // 3D-City ohne Kartenstil: Fassadentexturen (Fenster, Putz, Backstein, Glas) statt einfarbiger Blöcke.
+    // 3D City ohne Kartenstil: einfarbige Gebäude nach Höhe. Keine Fenstertexturen, da MapLibre Dach und Wand gleich füllt.
     if (preferences.kind === 'buildings' && !def) {
-      ensureFacades(map, brightness);
-      map.setPaintProperty('buildings', 'fill-extrusion-pattern', facadePattern(Math.round(brightness * 10)));
-      map.setPaintProperty('buildings', 'fill-extrusion-opacity', 1);
-    } else map.setPaintProperty('buildings', 'fill-extrusion-pattern', null as never);
+      map.setPaintProperty('buildings', 'fill-extrusion-pattern', undefined as never);
+      map.setPaintProperty('buildings', 'fill-extrusion-color', ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 8],
+        0, tone('#e7e0cc', brightness), 12, tone('#d9cfb4', brightness), 30, tone('#b9c3c9', brightness), 80, tone('#8fa6b8', brightness)] as never);
+    }
   }
   let state = loaded.get(map);
   if (!def) {
