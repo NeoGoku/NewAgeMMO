@@ -41,11 +41,28 @@ R({ loc: 'voidherz', tier: 9, title: 'Void-Herz', exclusive: ['dx_void_ring', 'd
   room('rest', 'Stille der Leere', 'Ein Moment völliger Ruhe. Hier kannst du rasten.'),
   room('boss', 'Herzkammer', 'Das Void-Herz schlägt – langsam, dann schneller.', { mobs: [{ mob: 'voidheart', n: 1 }] }),
 ] });
+R({ loc: 'neonkrater', tier: 3, title: 'Neonkrater', exclusive: ['dx_omega_ring', 'dx_omega_amulet'], rooms: [
+  room('combat', 'Schleuse', 'Kampfroboter sichern den Eingang.', { mobs: [{ mob: 'krater_bot', n: 3 }] }),
+  room('trap', 'Laserkorridor', 'Ein Lasergitter sperrt den Wartungsgang.', { trap: { name: 'Lasergitter', dmg: .28, el: 'arcane' } }),
+  room('combat', 'Werkhalle', 'Ein Schrottmech bewacht die Fertigung.', { mobs: [{ mob: 'scrap_mech', n: 1 }, { mob: 'laser', n: 2 }] }),
+  room('treasure', 'Ersatzteillager', 'Eine versiegelte Frachttruhe steht am Ende des Lagers.'),
+  room('rest', 'Wartungsstation', 'Hier kannst du vor der letzten Schleuse rasten.'),
+  room('boss', 'Reaktorkammer', 'Omega-Prime fährt seine Waffensysteme hoch.', { mobs: [{ mob: 'omega', n: 1 }] }),
+] });
+export const DUNGEON_LAYOUT = {
+  chamber: { x: 4, y: 52, w: 80, h: 42 },
+  corridor: { x: 84, y: 69, w: 13, h: 12 },
+  entry: { x: 12, y: 75 },
+  door: { x: 94, y: 75 },
+  fixture: { x: 59, y: 70 },
+} as const;
+
 // Exklusive Beute: je Dungeon zwei Schmuckstücke und eine Klassenwaffe
 const NAMES: Record<string, [string, string, string, string]> = {
+  neonkrater: ['Omega-Siegelring', 'Reaktorkern-Amulett', 'Omegas', '#4df3e8'],
   daemonenkluft: ['Azgoroths Siegelring', 'Glutherz-Amulett', 'Azgoroths', '#ff5a3a'], himmelsturm: ['Valkyrs Himmelsring', 'Schwinge der Seraphin', 'Valkyrs', '#ffe27a'], voidherz: ['Leerensplitter-Ring', 'Herz der Leere', 'Leeren-', '#b05cff'] };
-const SETS: Record<string, Partial<ItemDef['attrs']>[]> = { daemonenkluft: [{ str: 1, int: 1 }, { vit: 1, wil: 1 }], himmelsturm: [{ dex: 1, mag: 1 }, { wil: 1, agi: 1 }], voidherz: [{ str: 1, mag: 1, luk: 1 }, { int: 1, vit: 1, sta: 1 }] };
-const EXC_IDS: Record<string, [string, string]> = { daemonenkluft: ['dx_azg_ring', 'dx_azg_amulet'], himmelsturm: ['dx_val_ring', 'dx_val_amulet'], voidherz: ['dx_void_ring', 'dx_void_amulet'] };
+const SETS: Record<string, Partial<ItemDef['attrs']>[]> = { neonkrater: [{ dex: 1, agi: 1 }, { sta: 1, vit: 1 }], daemonenkluft: [{ str: 1, int: 1 }, { vit: 1, wil: 1 }], himmelsturm: [{ dex: 1, mag: 1 }, { wil: 1, agi: 1 }], voidherz: [{ str: 1, mag: 1, luk: 1 }, { int: 1, vit: 1, sta: 1 }] };
+const EXC_IDS: Record<string, [string, string]> = { neonkrater: ['dx_omega_ring', 'dx_omega_amulet'], daemonenkluft: ['dx_azg_ring', 'dx_azg_amulet'], himmelsturm: ['dx_val_ring', 'dx_val_amulet'], voidherz: ['dx_void_ring', 'dx_void_amulet'] };
 for (const run of Object.values(RUNS)) {
   const [rn, an, pre, col] = NAMES[run.loc], L = run.tier * 10, v = Math.round(4 + L * .5), [rid, aid] = EXC_IDS[run.loc];
   const acc = (id: string, name: string, slot: 'ring' | 'amulet', set: Record<string, number>): void => {

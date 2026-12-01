@@ -142,7 +142,7 @@ try {
   assert.equal((await a.socket.req('geoPropertyTravel', { id })).t, 'ok');
   assert.ok(Math.abs(a.active.geo!.lat - location.lat) < 0.000001);
   const houseId = a.active.c.houseId!;
-  assert.equal((await a.socket.req('houseEnter', { id: houseId })).t, 'ok', 'the purchased property has a usable interior');
+  assert.equal((await a.socket.req('geoInteract', { id, enter: true })).t, 'ok', 'the purchased property has a usable interior');
   assert.equal((await a.socket.req('geoPropertySell', { id })).t, 'err', 'an occupied property cannot be sold');
   const housingLoc = a.active.loc;
   await a.socket.req('houseLeave');
@@ -218,7 +218,7 @@ try {
   assert.equal((await store.get('chars', renting.active.id)).geoLease.ownerId, b.active.id);
   assert.equal((await store.get('chars', b.active.id)).mail.filter((m: any) => m.from !== 'Aurelia-Dienst')[0].gold, rental.rentGold);
   assert.equal((await b.socket.req('houseEnter', { id: b.active.c.houseId })).t, 'err', 'landlord access is suspended during the lease');
-  assert.equal((await renting.socket.req('houseEnter', { id: renting.active.c.houseId })).t, 'ok');
+  assert.equal((await renting.socket.req('geoInteract', { id, enter: true })).t, 'ok');
   const leaseHouse = G.houses.get(renting.active.c.houseId!)!;
   assert.notEqual(leaseHouse.id, b.active.c.houseId);
   await renting.socket.req('houseLeave');

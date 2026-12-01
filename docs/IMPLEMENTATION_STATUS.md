@@ -129,3 +129,5 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 - Astra (Paket Mobil/Altspielstand): Logo-Größe am Startbildschirm korrigiert; Regressionstest für Altspielstände ergänzt. Offen: P1–P3 und Geräteabnahme.
 - Astra (Sitzung 2): PR #14 integriert; Kernschleifen-Test; angekündigte Boss-Angriffe; Querformat-Seitenleiste ohne Überdeckung durch Chat.
 - Gameplay-Ausbau (Sitzung 3): siehe `docs/ASTRA_PROGRESS.md` (Sitzung 3). Server: `dungeon-run.ts`, `dungeons.ts`, `crafting.ts`, `guild-quest.ts`, `exploration.ts`; Daten: `game-data/src/dungeons.ts`, `guild.ts`, erweiterte `quests.ts`/`classes.ts`/`pets.ts`/`furniture.ts`/`professions.ts`.
+- Phase 2: Dungeon-Läufe benutzen begehbare Kammern und den vorhandenen Echtzeitkampf. Neonkrater endet in Omega-Primes Reaktorkammer.
+- Phase 2: Klassenpfade, Miras verzweigte Signalquest, größenabhängige Innenräume, direkte Immobilieninteraktion und drei zusätzliche Gebietspunkte.

@@ -1,3 +1,4 @@
+import { RUNS } from '@nam/game-data';
 import { explorePoi } from './exploration';
 import { propertyMarket } from './geo-property';
 import { publishProgress } from './character-save';
@@ -484,7 +485,9 @@ export function pushGeo(p: Player) {
     .map(house => [house.propertyId, house]));
   const objs = geoObjects(g.lat, g.lon, GEO.viewM, now(), p.c.level, p.c.geoMobCooldowns);
   for (const item of objs) {
-    if (item.def === 'property') Object.assign(item.extra, propertyMarket(p.c, item.id, item.extra, claims.get(item.id)));
+    if (item.def === 'property') Object.assign(item.extra, propertyMarket(p.c, item.id, item.extra, claims.get(item.id)), {
+      canEnter: item.id === p.c.geoLease?.propertyId || item.id === p.c.geoProperty?.id,
+    });
   }
   send(p, { t: 'geo', me: position, objs, players, rev: t });
 }
@@ -584,7 +587,7 @@ H.geoInteract = (p, m) => {
       if (m.group === true) {
         const error = enterPartyDungeon(p, o.def, o.id);
         if (error) return error;
-      } else if (o.extra?.regional) {
+      } else if (RUNS[o.def] || o.extra?.regional) {
         const error = enterRegionalDungeon(p, o.def, o.id);
         if (error) return error;
       } else enterScene(p, o.def);
@@ -592,9 +595,24 @@ H.geoInteract = (p, m) => {
       pauseTrip(p, g);
       return { scene: o.def };
     }
-    case 'poi': { if (o.def === 'osm') return { poi: true, osm: true }; taken(30 * 60e3); explorePoi(p, String(o.extra?.kind ?? 'spring')); return { poi: true }; }
+    case 'poi': {
+      if (o.def === 'osm') return { poi: true, osm: true };
+      const started = now();
+      publishProgress(p, () => {
+        p.c.geoMobCooldowns = Object.fromEntries(Object.entries(p.c.geoMobCooldowns ?? {}).filter(([, expiry]) => expiry > started));
+        p.c.geoMobCooldowns[o.id] = started + 30 * 60e3;
+        explorePoi(p, String(o.extra?.kind ?? 'spring'));
+      }, () => pushGeo(p));
+      return { poi: true };
+    }
     case 'territory': return { territory: o.def };
-    case 'house': return o.def === 'property' ? { property: o.id } : { house: o.id.slice(2) };
+    case 'house':
+      if (o.def === 'property' && m.enter === true) {
+        const houseId = p.c.geoLease?.propertyId === o.id ? p.c.geoLease.houseId :
+          p.c.geoProperty?.id === o.id ? p.c.houseId : null;
+        return houseId ? H.houseEnter(p, { id: houseId }) : 'Immobilie ist nicht für dich verfügbar';
+      }
+      return o.def === 'property' ? { property: o.id } : { house: o.id.slice(2) };
   }
   return 'Nicht interagierbar';
 };

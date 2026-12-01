@@ -31,9 +31,12 @@ function ownerAt(id: GeoTerritoryId) {
   return claim && G.guilds.get(claim.guildId);
 }
 
+const holdTime = (owner: Guild | undefined) => GUILD_TERRITORY.holdMs + (owner?.hq ?? 0) * 5000;
+
 function coordinates(id: GeoTerritoryId) {
-  const [lat, lon] = GEO_ANCHORS[GEO_TERRITORIES[id].loc];
-  return { lat, lon };
+  const territory = GEO_TERRITORIES[id];
+  const [lat, lon] = GEO_ANCHORS[territory.loc];
+  return { lat, lon: lon + ('offsetLon' in territory ? territory.offsetLon : 0) };
 }
 
 function playerDistance(p: Player, { lat, lon }: { lat: number; lon: number }, time: number) {
@@ -99,11 +102,12 @@ export function registerGuildTerritories() {
         canCapture: !active && !committing.has(id) && !captureError(p, id, guild, time),
         ownerId: owner?.id, ownerName: owner?.name, ownerTag: owner?.tag,
         protectionSeconds: owner && claim ? Math.max(0, Math.ceil((claim.capturedAt + GUILD_TERRITORY.recaptureMs - time) / 1000)) : 0,
+        holdSeconds: holdTime(owner) / 1000,
         captureGuild: active ? G.guilds.get(active.guildId)?.name : undefined,
         ownCapture: active?.playerId === p.id,
         contested: active?.contested ?? false,
         saving: committing.has(id),
-        remainingSeconds: active ? Math.max(0, Math.ceil((GUILD_TERRITORY.holdMs - (time - active.heldSince)) / 1000)) : 0,
+        remainingSeconds: active ? Math.max(0, Math.ceil((holdTime(owner) - (time - active.heldSince)) / 1000)) : 0,
       };
     }) };
   };
@@ -143,7 +147,7 @@ export function tickTerritories() {
     const contested = defending(id, time);
     if (contested || capture.contested) capture.heldSince = time;
     capture.contested = contested;
-    if (time - capture.heldSince < GUILD_TERRITORY.holdMs) continue;
+    if (time - capture.heldSince < holdTime(ownerAt(id))) continue;
     captures.delete(id);
     committing.add(id);
     const previous = claims.get(id);

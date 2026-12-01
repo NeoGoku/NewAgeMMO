@@ -146,6 +146,8 @@ export function recordRegionalEvent(p: Player, point: GeoCoord) {
 
 export function canAccept(p: Player, q: QuestDef): string | null {
   const c = p.c; if (c.level < q.lvl) return `Benötigt Level ${q.lvl}`; if (c.quests[q.id] && c.quests[q.id].state !== 'turned') return 'Bereits angenommen'; if (c.questsDone.includes(q.id) && q.repeat !== 'repeat') return 'Bereits abgeschlossen';
+  if (q.cls && q.cls !== c.cls) return 'Nur für eine andere Klasse verfügbar';
+  if (q.branch && c.choices[q.branch.quest] !== q.branch.option) return 'Dieser Handlungszweig wurde nicht gewählt';
   if (q.prereq && !c.questsDone.includes(q.prereq)) return 'Vorquest fehlt';
   const kind = regionalGoal(q);
   if (kind && (!p.geo?.on || !p.geo.has || p.inScene || p.houseId)) return 'Kartenposition wird benötigt';

@@ -18,6 +18,9 @@ export function placeNear(loc: string, key: string): [number, number] {
 /** Fixed strongholds use existing PvP zones and never change their PvP rules. */
 export const GEO_TERRITORIES = {
   colosseum: { loc: 'arena', name: 'Banner am Colosseum', radius: 90 },
+  arenahof: { loc: 'arena', name: 'Östlicher Arenahof', radius: 65, offsetLon: .003 },
+  nebelbollwerk: { loc: 'schattenmoor', name: 'Nebelbollwerk', radius: 95, offsetLon: -.006 },
+  wurzelschanze: { loc: 'schattenmoor', name: 'Wurzelschanze', radius: 90, offsetLon: .006 },
   moorwacht: { loc: 'schattenmoor', name: 'Moorwacht', radius: 110 },
 } as const;
 export type GeoTerritoryId = keyof typeof GEO_TERRITORIES;

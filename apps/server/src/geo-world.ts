@@ -1,3 +1,4 @@
+import { RUNS } from '@nam/game-data';
 import { EXPLORE_KINDS, EXPLORE_NAMES } from './exploration';
 import { territoryObjects } from './guild-territories';
 import { GEO, scaledMobLevel, cellId, hash32, haversine, rad, rng, roamPos, roamRadius, type GeoObj } from '@nam/shared';
@@ -43,7 +44,7 @@ for (const loc of Object.values(LOCS)) {
     const [lat, lon] = placeNear(loc.id, 'boss:' + spawn.mob);
     STATIC.push(mobObject(MOBS[spawn.mob], lat, lon, 'x:boss:' + spawn.mob));
   }
-  if (loc.kind === 'boss' || loc.theme === 'dungeon') {
+  if (RUNS[loc.id] || loc.kind === 'boss' || loc.theme === 'dungeon') {
     const [lat, lon] = placeNear(loc.id, 'dungeon:' + loc.id);
     STATIC.push({ id: 'x:d:' + loc.id, k: 'dungeon', def: loc.id, lat, lon, name: 'Dungeoneingang: ' + loc.name, r: 60 });
   }
@@ -184,6 +185,25 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
         const chief = pickMob('elite', (authoredLevel(raidLat, raidLon) ?? regionAt(raidLat, raidLon)?.lvl[0] ?? 1) + 4, hash32('raid:' + id));
         keep({ ...mobObject(chief, raidLat, raidLon, `raid:${id}:${Math.floor((minute + seed % 60 + 17) / 60)}`),
           name: 'Plünderlager · ' + chief.name, extra: { regionalEvent: 'raid', endsAt: (minute + 30 - raidMinute) * 60000 } });
+      }
+    }
+    const riftOffset = minute + seed % 120;
+    const riftMinute = riftOffset % 120;
+    if (wrap(cell.row, 5) === 1 && wrap(cell.column, 5) === 3 && riftMinute < 15) {
+      const [riftLat, riftLon] = cellPoint(cell, .61, .47);
+      if (terrainAt(riftLat, riftLon) !== T.water) {
+        const window = Math.floor(riftOffset / 120);
+        const guardian = pickMob('elite', 1, hash32('rift:' + id));
+        keep({ ...mobObject(guardian, riftLat, riftLon, `rift:${id}:${window}`),
+          name: 'Resonanzriss · ' + guardian.name,
+          extra: { regionalEvent: 'rift', rare: true, endsAt: (minute + 15 - riftMinute) * 60000 } });
+      }
+    }
+    if (seed % 71 === 0) {
+      const [cacheLat, cacheLon] = cellPoint(cell, .24, .81);
+      if (terrainAt(cacheLat, cacheLon) !== T.water) {
+        keep({ id: 'hidden:' + id, k: 'poi', def: 'treasure', lat: cacheLat, lon: cacheLon,
+          name: 'Verborgene Werkstoffkiste', extra: { kind: 'workshopCache' } }, Math.min(radius, 120));
       }
     }
     if (seed % 37 === 0) {

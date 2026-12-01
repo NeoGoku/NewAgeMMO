@@ -1,3 +1,4 @@
+import { SPECIALIZATIONS, type Specialization } from '@nam/game-data';
 import { BAL, ATTRS, CLASS_BASE, RARITY_MULT, bonusPointCost, type Attr, type Rarity, type Slot, type ItemInst } from '@nam/shared';
 import { placeNear, BENCH_PROFS } from '@nam/game-data';
 import { haversine } from '@nam/shared';
@@ -16,11 +17,35 @@ export const NO_CHAR = new Set(['walk', 'target', 'auto', 'skill', 'hotbar', 'pi
 const S = (v: any, n = 64) => (typeof v === 'string' ? v.slice(0, n) : '');
 const N = (v: any, a: number, b: number, d = a) => { const x = Number(v); return Number.isFinite(x) ? clamp(Math.floor(x), a, b) : d; };
 H.ping = (p, m) => ({ pong: now() });
-H.walk = (p, m) => { if (p.dead || p.travel || p.houseId) return; p.dx = clamp(Number(m.x) || p.x, 3, 97); p.dy = clamp(Number(m.y) || p.y, 52, 94); p.pending = null; p.gather = null; p.autoFarm && !m.keep && (p.autoFarm = null); };
+H.walk = (p, m) => {
+  if (p.dead || p.travel || p.houseId) return;
+  const x = Number(m.x);
+  const y = Number(m.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return 'Ungültiges Bewegungsziel';
+  p.dx = clamp(x, 3, 97);
+  p.dy = clamp(y, 52, 94);
+  p.pending = null;
+  p.gather = null;
+  if (!m.keep) {
+    p.autoFarm = null;
+    // Manual movement takes priority over attack pursuit, while retaining the selected enemy.
+    p.auto = false;
+  }
+};
 H.target = (p, m) => { if (p.dead) return; const id = S(m.id) || null; p.target = id; if (id && !p.autoFarm) { /* Ziel gewählt: Auto-Angriff nur bei feindlichem Ziel */ const l = locOf(p); p.auto = !!l.mobs.find(x => x.uid === id && canEngageMob(p, x)) || !!(G.players.get(id) && (G.players.get(id)!.duel || LOCS[p.loc].pvp) && id !== p.id); } if (!id) p.auto = false; };
 H.auto = (p, m) => { p.auto = !!m.on && !!p.target; };
+H.specialize = (p, m) => {
+  const path = S(m.path) as Specialization;
+  if (!Object.hasOwn(SPECIALIZATIONS, path)) return 'Unbekannter Fertigkeitspfad';
+  if (p.c.level < SPECIALIZATIONS[path].level) return `Benötigt Level ${SPECIALIZATIONS[path].level}`;
+  if (p.inScene || p.duel || p.combatUntil > now()) return 'Nur außerhalb des Kampfes möglich';
+  p.c.choices.specialization = path;
+  p.skillChainUntil = undefined;
+  p.c.hotbar = p.c.hotbar.map(id => id && SKILLS[id]?.specialization && SKILLS[id].specialization !== path ? null : id);
+  p.dirty = true;
+};
 H.skill = (p, m) => { const e = useSkill(p, S(m.id)); if (e) return e; };
-H.hotbar = (p, m) => { const s = N(m.slot, 0, 5); const id = m.id ? S(m.id) : null; if (id && (!SKILLS[id] || SKILLS[id].cls !== p.c.cls || SKILLS[id].lvl > p.c.level)) return 'Nicht verfügbar'; p.c.hotbar[s] = id; p.dirty = true; };
+H.hotbar = (p, m) => { const s = N(m.slot, 0, 5); const id = m.id ? S(m.id) : null; if (id && (!SKILLS[id] || SKILLS[id].cls !== p.c.cls || SKILLS[id].lvl > p.c.level || (SKILLS[id].specialization && SKILLS[id].specialization !== p.c.choices.specialization))) return 'Nicht verfügbar'; p.c.hotbar[s] = id; p.dirty = true; };
 H.emote = (p, m) => { p.emote = { k: S(m.k, 12), until: now() + 4000 }; };
 H.autoFarm = (p, m) => { if (!m.on) { p.autoFarm = null; p.auto = false; p.target = null; return; } if (LOCS[p.loc].safe) return 'In sicheren Zonen nicht möglich'; if (p.dead) return 'Du bist tot'; if (LOCS[p.loc].kind === 'arena') return 'Nicht in der Arena'; p.autoFarm = { until: now() + BAL.autoFarmMaxMs, hx: p.x, hy: p.y }; send(p, { t: 'autoFarm', on: true, ms: BAL.autoFarmMaxMs }); };
 H.settings = (p, m) => { for (const k of ['autoPotion', 'autoLoot', 'autoQuest'] as const) if (k in m) p.c.settings[k] = !!m[k]; p.dirty = true; };

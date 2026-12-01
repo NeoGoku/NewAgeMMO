@@ -1,3 +1,4 @@
+import { RUNS } from '@nam/game-data';
 import { GEO, cellId, hash32, haversine, rng, type GeoObj } from '@nam/shared';
 import { LOCS, MOBS, NODES, NPCS, type MobDef } from '@nam/game-data';
 import { T, getTile, poisNear, regionAt, regionOf, terrainAt, tileBounds, tileKey, tileXY, type Region, type Terrain, type TerrainPoi } from './geo-terrain';
@@ -112,7 +113,7 @@ export function populateCell(cell: { row: number; column: number; width: number 
 const authored = (ctx: SpawnCtx, lat: number, lon: number) => ctx.authoredLevel(lat, lon);
 
 /* ---------- Kachelweite Besonderheiten: Dungeons und Weltbosse ---------- */
-const DUNGEONS = Object.values(LOCS).filter(l => l.kind === 'boss' || l.theme === 'dungeon').sort((a, b) => a.lvl[0] - b.lvl[0]);
+const DUNGEONS = Object.values(LOCS).filter(l => RUNS[l.id] || l.kind === 'boss' || l.theme === 'dungeon').sort((a, b) => a.lvl[0] - b.lvl[0]);
 function spot(x: number, y: number, seed: string, prefer: Terrain[]): [number, number] | undefined {
   const b = tileBounds(x, y);
   const roll = rng(hash32(seed));

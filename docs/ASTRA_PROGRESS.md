@@ -40,3 +40,12 @@ Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch T
 | Pets | Erbliche Eigenschaften (Zucht 70 % / Mutation 15 %), Fähigkeiten je Rolle ab Entwicklungsstufe 1, Fokustraining (max. 40 Punkte), Eigenschaft Glückskind/Weise wirken im Kampf. Beschwörer-Kreaturen bleiben getrennt. | Keine zusätzlichen Arten. |
 | Wohnen | Fünf Heim-Werkstätten (Schmiede, Webstuhl, Herd, Tischlerbank, Gehege) schalten Berufe zuhause frei, Obstgarten/mehrere Beete erhöhen den Ertrag, Wohnkomfort (3 Stufen) gibt beim Ausruhen Boni. | Raumgröße bleibt 12×8, keine neue Innenraum-Tilemap. |
 | Gilden & Welt | Täglich rotierende Gildenaufträge (Kills, Ernte, Herstellung, Bosse) mit Gildenbelohnung, Hauptquartier Stufe 1–5 (Lager, Skill-Grenze, Einkommen), Stundeneinkommen je Gebiet, vier Fundort-Arten mit Entdeckertiteln, Plünderlager als zweites dynamisches Weltereignis. | Nur 2 umkämpfbare Gebiete (an PvP-Zonen gebunden). Keine Geräteabnahme (iOS/Android), kein Mehrspieler-Hosting. |
+
+## Gameplay-Ausbau Phase 2
+
+- Dungeon-Instanzen verwenden begehbare Kammern mit Gang und Tür. Fallen, Truhen und Raststellen erfordern Nähe. Neonkrater hat einen Karten-Eingang und einen Lauf bis Omega-Prime. Bestehende Schwierigkeiten sowie Solo- und Gruppeninstanzen werden wiederverwendet.
+- Alle acht Klassen erhalten eine Angriffs- und eine Schutzfertigkeit. Der Fertigkeitsbaum schaltet die Pfade auf Stufe 20 und 40 frei. Die erste Klassenfertigkeit öffnet ein Kombinationsfenster von sechs Sekunden.
+- Immobilien und Mieträume nutzen größenabhängige Raster. Eigentümer können bis zu drei Anbauten hinzufügen. Der Kartenmarker öffnet bewohnbare eigene und gemietete Immobilien direkt. Gildenhäuser wachsen beim Ausbau des Hauptquartiers. Jede Ausbaustufe verlängert die gegnerische Haltezeit um fünf Sekunden.
+- Miras Signalgeschichte verzweigt nach der örtlichen Vermessung in eine Kampf- oder Sammelmission. Die Wahl bleibt gespeichert. Klassenprüfungen prüfen die zugehörige Klasse.
+- Drei weitere Eroberungspunkte befinden sich in den bestehenden PvP-Gebieten. Fundorte speichern ihre Abklingzeit pro Figur. Ruinen-EXP verwenden den regulären Aufstieg. Seltene Resonanzrisse sind fünfzehn Minuten geöffnet. Verborgene Werkstoffkisten erscheinen innerhalb von 120 m.
+- Weitere Abnahme: Geräteprüfung, TTK- und Belohnungsbalance über alle Stufen, räumliche Verbindung mehrerer Dungeon-Kammern auf einer durchgehenden Karte, tieferer Ausbau von Gildenräumen und weiteren Verknüpfungen zwischen Berufen, Ausrüstung und Begleitern.

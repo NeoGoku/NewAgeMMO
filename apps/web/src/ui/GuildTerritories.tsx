@@ -17,6 +17,7 @@ interface Territory {
   ownerId?: string;
   ownerName?: string;
   ownerTag?: string;
+  holdSeconds: number;
   protectionSeconds: number;
   captureGuild?: string;
   ownCapture: boolean;
@@ -66,7 +67,7 @@ export function GuildTerritories({ guildId, rank, selected }: {
   const displayed = territories && [...territories].sort((a, b) =>
     Number(b.id === selected) - Number(a.id === selected) || (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity));
   return <div className="col" aria-label="Gildengebiete">
-    <p className="dim sm">Offiziere und Anführer können Gebiete erobern. Halte den markierten Radius {GUILD_TERRITORY.holdMs / 1000} Sekunden ohne Kampf und Bewegung. Besetzte Gebiete sind während eines Gildenkriegs eroberbar. Verteidiger vor Ort setzen die Haltezeit zurück.</p>
+    <p className="dim sm">Offiziere und Anführer können Gebiete erobern. Halte den markierten Radius {GUILD_TERRITORY.holdMs / 1000} Sekunden ohne Kampf und Bewegung. Besetzte Gebiete sind während eines Gildenkriegs eroberbar. Verteidiger vor Ort setzen die Haltezeit zurück. Ein ausgebautes Hauptquartier verlängert die nötige Haltezeit.</p>
     {!displayed && <p className="dim" role="status">Gebiete werden geladen …</p>}
     {displayed?.map(territory => {
       const own = !!guildId && territory.ownerId === guildId;
@@ -76,7 +77,7 @@ export function GuildTerritories({ guildId, rank, selected }: {
         <div className="dim sm">
           {territory.distanceM !== undefined
             ? `${territory.distanceM >= 1000 ? (territory.distanceM / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km' : territory.distanceM + ' m'} entfernt`
-            : 'Aktiviere die Kartenposition'} · Radius {territory.radius} m
+            : 'Aktiviere die Kartenposition'} · Radius {territory.radius} m · Haltezeit {territory.holdSeconds} Sek.
         </div>
         {territory.protectionSeconds > 0 && <div className="dim sm">Eroberungsschutz {fmtT(territory.protectionSeconds * 1000)}</div>}
         {territory.saving && <div role="status">Kontrollwechsel wird gespeichert …</div>}

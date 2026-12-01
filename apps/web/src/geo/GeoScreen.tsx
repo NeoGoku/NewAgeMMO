@@ -684,10 +684,10 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
     setWalking(false);
     toast('Standortdaten gelöscht');
   }
-  async function interact(id: string, to?: string, group = false) {
+  async function interact(id: string, to?: string, group = false, enter = false) {
     setBusy(true);
     try {
-      const r = await net.req('geoInteract', { id, to, group });
+      const r = await net.req('geoInteract', { id, to, group, enter });
       if (r.t === 'err') { toast(r.err || 'Interaktion fehlgeschlagen', 'err'); return; }
       if (r.destinations) { setDestinations({ portal: id, rows: r.destinations }); return; }
       if (r.teleported) { toast('Angekommen: ' + r.teleported); setDestinations(null); }
@@ -842,11 +842,13 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
             </div>
           )}
           <div className="row">
-            {property && <button className="on" onClick={() => { set({ panel: 'geoProperty', selected: { id: o.id }, navPanel: 'more', dialog: null }); setSel(null); }}>Immobilie ansehen</button>}
+             {property && inRange && o.extra?.canEnter &&
+              <button className="on" onClick={() => interact(o.id, undefined, false, true)}>Betreten</button>}
+            {property && <button className="on"  onClick={() => { set({ panel: 'geoProperty', selected: { id: o.id }, navPanel: 'more', dialog: null }); setSel(null); }}>Immobilie ansehen</button>}
             {territory && <button className="on" onClick={() => { set({ panel: 'guild', selected: { territory: o.def } }); setSel(null); }}>Gebiet ansehen</button>}
             {o.k === 'dungeon' && inRange && gameState.char && <div className="row" style={{ width: '100%', flexWrap: 'wrap' }}>{DIFF_IDS.map(df => { const lo = LOCS[o.def]?.lvl ?? [1, 100]; const req = requiredLevel(o.def, df, lo[0], lo[1]); const cur = gameState.char!.choices?.dungDiff ?? 'normal'; const lock = gameState.char!.level < req;
               return <button key={df} className={cur === df && !lock ? 'on' : ''} disabled={lock} title={lock ? `Benötigt Level ${req}` : `Leben ×${DIFFS[df].hp}, Schaden ×${DIFFS[df].atk}, Belohnung ×${DIFFS[df].rew}`} onClick={async () => { const r = await net.req('dungeonDiff', { diff: df }); if (r.t !== 'err' && gameState.char) set({ char: { ...gameState.char, choices: { ...gameState.char.choices, dungDiff: df } } }); }}>{DIFFS[df].name}{lock ? ` (Lv ${req})` : ''}</button>; })}</div>}
-            {!property && !territory && inRange && !portal && <button className="on" disabled={busy} onClick={() => interact(o.id)}>{o.k === 'teleporter' ? 'Ziele anzeigen' : o.k === 'mob' ? 'Angreifen' : o.k === 'dungeon' ? 'Öffentlich betreten' : 'Interagieren'}</button>}
+            {!property && !territory && inRange && !portal && <button className="on" disabled={busy} onClick={() => interact(o.id)}>{o.k === 'teleporter' ? 'Ziele anzeigen' : o.k === 'mob' ? 'Angreifen' : o.k === 'dungeon' ? 'Dungeon betreten' : 'Interagieren'}</button>}
             {o.k === 'dungeon' && inRange && party && <button disabled={busy} onClick={() => interact(o.id, undefined, true)}>Gruppeninstanz betreten</button>}
             {mode === 'virtual' && (!inRange || property || territory) && <button onClick={() => walkTo(o.lat, o.lon, o.name, o.extra?.address)}>Route planen</button>}
             <button onClick={() => { setSel(null); setDestinations(null); }}>Schließen</button>
