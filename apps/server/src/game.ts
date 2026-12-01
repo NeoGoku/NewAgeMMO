@@ -252,7 +252,7 @@ export function worldTick() {
   for (const p of G.players.values()) if (p.travel && t >= p.travel.until && p.online) { finishTravel(p); }
   G.stats.tickMs = Math.round(G.stats.tickMs * .9 + (Date.now() - t0) * .1);
 }
-function revive(m: Mob) { m.dead = false; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.threat = {}; m.dmg = {}; m.target = null; m.phase = 0; m.skills = m.def.skills; m.fx = []; m.enrage = 0; }
+function revive(m: Mob) { m.dead = false; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.threat = {}; m.dmg = {}; m.target = null; m.phase = 0; m.skills = m.def.skills; m.fx = []; m.enrage = 0; m.windup = undefined; }
 function playerTick(p: Player, l: LocState, t: number, dt: number) {
   const st = p.st; const c = p.c;
   if (!p.online) { if (t - p.lastAct > 60000) { /* wird in index.ts aufgeräumt */ } }
@@ -315,10 +315,10 @@ function broadcast(l: LocState, t: number) {
 }
 const eqv = (p: Player) => { const o: Record<string, string> = {}; for (const [k, v] of Object.entries(p.c.equipment)) if (v) o[k] = v.id; return o; };
 // ---------- Mob-KI ----------
-function mobTick(m: Mob, l: LocState, t: number, dt: number) {
+export function mobTick(m: Mob, l: LocState, t: number, dt: number) {
   if (m.dead) { if (!m.add && !m.dungeon && t > m.respawnAt) revive(m); return; }
   for (const f of m.fx) if (f.k === 'dot' && f.until > t && (f.next || 0) <= t) { f.next = t + 1000; const src = G.players.get(f.src || ''); if ((m.mapEncounter || m.dungeon) && (!src || !l.players.has(src) || !canEngageMob(src, m))) continue; m.hp -= f.v; m.dmg[f.src || ''] = (m.dmg[f.src || ''] || 0) + f.v; m.threat[f.src || ''] = (m.threat[f.src || ''] || 0) + f.v; ev(l, { k: 'dmg', x: m.x, y: m.y - 14, v: f.v, el: 'nature', id: m.uid }); if (m.hp <= 0 && src) { killMob(l, m); return; } }
-  m.fx = m.fx.filter(f => f.until > t); if (m.fx.some(f => f.k === 'stun')) return;
+  m.fx = m.fx.filter(f => f.until > t); if (m.fx.some(f => f.k === 'stun')) { if (m.windup) { m.windup = undefined; m.atkAt = t + 1800; ev(l, { k: 'text', x: m.x, y: m.y - 30, v: 'Angriff unterbrochen!', c: 'loot' }); } return; }
   // Ziel wählen
   let tgt = m.target ? G.players.get(m.target) : undefined; if (tgt && (!l.players.has(tgt) || tgt.dead || !tgt.online || !canEngageMob(tgt, m))) { delete m.threat[tgt.id]; tgt = undefined; m.target = null; }
   const tp = Object.entries(m.threat).filter(([id]) => { const q = G.players.get(id); return q && l.players.has(q) && !q.dead && q.online && canEngageMob(q, m); }).sort((a, b) => b[1] - a[1])[0];
@@ -326,13 +326,29 @@ function mobTick(m: Mob, l: LocState, t: number, dt: number) {
   else if (!m.mapEncounter && !l.def.safe) { let best = 1e9; for (const q of l.players) if (!q.dead && q.online && (!q.geo?.on || q.inScene) && canEngageMob(q, m)) { const d = dist(m, q); if (d < m.def.aggro && d < best) { best = d; tgt = q; } } }
   m.target = tgt?.id || null;
   if (!tgt) { const dh = Math.hypot(m.hx - m.x, m.hy - m.y); if (dh > 1) { const k = Math.min(1, m.def.speed * dt / dh); m.x += (m.hx - m.x) * k; m.y += (m.hy - m.y) * k; } if (t > m.lastHit + 8000) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * .05 * dt); else if (Math.random() < .05) { m.hx = clamp(m.hx + rnd(-6, 6), 6, 94); } m.threat = {}; m.dmg = t > m.lastHit + 20000 ? {} : m.dmg; return; }
+  if (m.windup) { // Angekündigte Fertigkeit: Gegner steht still, bis sie ausgelöst wird
+    if (t < m.windup.until) return;
+    const w = m.windup; m.windup = undefined; m.atkAt = t + 1800;
+    const victim = G.players.get(w.tgt);
+    if (w.s.k === 'heavy' && (!victim || victim.dead || !l.players.has(victim) || dist(victim, m) > HEAVY_REACH)) ev(l, { k: 'text', x: m.x, y: m.y - 30, v: 'Ausgewichen!', c: 'loot' });
+    else mobSkill(m, w.s, victim && l.players.has(victim) && !victim.dead ? victim : tgt, l, t);
+    return;
+  }
   const d = dist(m, tgt); const sp = m.def.speed * dt * (1 - fxSum(m.fx, 'slow'));
   if (d > 9) { const k = Math.min(1, sp / Math.max(d, .1)); m.x += (tgt.x - m.x) * k; m.y += (tgt.y - m.y) * k; m.y = clamp(m.y, Y0, Y1); }
   if (d <= 11 && t >= m.atkAt) {
     m.atkAt = t + 1800; m.tick++; const st = curSt(tgt, inPvp(tgt)); const nightBoost = m.def.fam === 'demon' && isNight() ? 1.1 : 1;
-    let skillDone = false; for (const s of m.skills) if (m.tick % s.every === 0) { skillDone = true; mobSkill(m, s, tgt, l, t); break; }
+    let skillDone = false; for (const s of m.skills) if (m.tick % s.every === 0) { skillDone = true; if (telegraphed(m, s)) startWindup(m, s, tgt, l, t); else mobSkill(m, s, tgt, l, t); break; }
     if (!skillDone) { if (Math.random() * 100 < st.dodge + fxSum(tgt.fx, 'b_dodge') + (WEATHER[l.weather]?.dodge || 0)) ev(l, { k: 'miss', x: tgt.x, y: tgt.y - 10 }); else { let a = m.def.atk * rnd(.85, 1.15) * nightBoost * (1 + m.enrage) * (1 - fxSum(m.fx, 'weak')); a *= 1 - mitig(st.def * (1 + fxSum(tgt.fx, 'b_def')), m.lvl); if (st.block && Math.random() * 100 < st.block) { a *= .5; ev(l, { k: 'block', x: tgt.x, y: tgt.y - 10 }); } damagePlayer(tgt, Math.max(1, Math.round(a)), false, m); } ev(l, { k: 'fx', x: m.x, y: m.y, id: 'mobatk', from: m.uid, to: tgt.id }); }
   }
+}
+/** Wuchtschlag und Flächenangriff starker Gegner werden vorher angekündigt (Gegenspiel: wegbewegen, betäuben). */
+export const WINDUP_MS = 1400, HEAVY_REACH = 16;
+const telegraphed = (m: Mob, s: Mob['skills'][0]) => (s.k === 'heavy' || s.k === 'aoe') && (m.def.role === 'boss' || m.def.role === 'elite' || !!m.def.phases);
+function startWindup(m: Mob, s: Mob['skills'][0], tgt: Player, l: LocState, t: number) {
+  m.windup = { s, until: t + WINDUP_MS, tgt: tgt.id };
+  ev(l, { k: 'text', x: m.x, y: m.y - 30, v: `⚠ ${s.k === 'heavy' ? 'Wuchtschlag' : 'Flächenangriff'} gleich!`, c: 'warn' });
+  ev(l, { k: 'fx', x: m.x, y: m.y, id: 'mobaoe', el: 'fire' });
 }
 function mobSkill(m: Mob, s: Mob['skills'][0], tgt: Player, l: LocState, t: number) {
   const base = m.def.atk * (1 + m.enrage); const hit = (q: Player, mul: number) => { if (!canEngageMob(q, m)) return; const st = curSt(q, inPvp(q)); const a = base * mul * rnd(.9, 1.1) * (1 - mitig(st.def * (1 + fxSum(q.fx, 'b_def')), m.lvl)); damagePlayer(q, Math.max(1, Math.round(a)), true, m, 'arcane'); };
