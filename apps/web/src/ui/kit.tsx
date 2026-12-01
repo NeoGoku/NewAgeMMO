@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ITEMS, SKILLS } from '@nam/game-data'; import { RARITY_COLORS, RARITY_MULT, type ItemInst } from '@nam/shared';
+import { ITEMS, SKILLS } from '@nam/game-data'; import { RARITY_COLORS, RARITY_MULT, enhMult, type ItemInst } from '@nam/shared';
 import { iconUrl } from './../render'; import { audio } from '../audio';
 export const Icon = ({ shape, color, size = 46 }: { shape: string; color: string; size?: number }) => <img src={iconUrl(shape, color)} width={size} height={size} alt="" draggable={false} />;
 export function Win({ title, onClose, children, w, icon }: { title: string; onClose?: () => void; children: React.ReactNode; w?: number; icon?: string }) {
@@ -13,8 +13,8 @@ export function ItemSlot({ it, sel, onClick, size, cd }: { it?: ItemInst | null;
     {tip && it && <div className="tip" style={{ left: Math.min(tip.x + 14, window.innerWidth - 270), top: Math.min(tip.y + 14, window.innerHeight - 160) }}><ItemTip it={it} /></div>}</div>;
 }
 export function ItemTip({ it }: { it: ItemInst }) {
-  const d = ITEMS[it.id]; const m = RARITY_MULT[it.rar]; return <div><div className="b" style={{ color: RARITY_COLORS[it.rar] }}>{d.name}</div><div className="dim xs">{['Normal', 'Ungewöhnlich', 'Selten', 'Episch', 'Legendär'][it.rar]} · {d.type}{d.lvl > 1 ? ` · Lv ${d.lvl}` : ''}</div>
-    {d.atk ? <div>Angriff +{Math.round(d.atk * m)}</div> : null}{d.def ? <div>Rüstung +{Math.round(d.def * m)}</div> : null}{d.mdef ? <div>Magieabwehr +{Math.round(d.mdef * m)}</div> : null}{d.hp ? <div>Leben +{Math.round(d.hp * m)}</div> : null}{d.res ? <div>Ressource +{Math.round(d.res * m)}</div> : null}
+  const d = ITEMS[it.id]; const m = RARITY_MULT[it.rar]; return <div><div className="b" style={{ color: RARITY_COLORS[it.rar] }}>{d.name}{it.plus ? ` +${it.plus}` : ''}</div><div className="dim xs">{['Normal', 'Ungewöhnlich', 'Selten', 'Episch', 'Legendär'][it.rar]} · {d.type}{d.lvl > 1 ? ` · Lv ${d.lvl}` : ''}</div>
+    {d.atk ? <div>Angriff +{Math.round(d.atk * m * enhMult(it.plus))}</div> : null}{d.def ? <div>Rüstung +{Math.round(d.def * m * enhMult(it.plus))}</div> : null}{d.mdef ? <div>Magieabwehr +{Math.round(d.mdef * m)}</div> : null}{d.hp ? <div>Leben +{Math.round(d.hp * m)}</div> : null}{d.res ? <div>Ressource +{Math.round(d.res * m)}</div> : null}
     {d.attrs ? Object.entries(d.attrs).map(([k, v]) => <div key={k}>{k.toUpperCase()} +{Math.round((v as number) * m)}</div>) : null}{it.dur !== undefined ? <div className={it.dur < 30 ? 'err' : 'dim'}>Haltbarkeit {it.dur}/100</div> : null}<div className="dim">{d.desc}</div><div className="gold xs">{Math.floor(d.price * .25 * m)} Gold (Verkauf)</div></div>;
 }
 export const Tabs = ({ tabs, v, set }: { tabs: [string, string][]; v: string; set: (k: string) => void }) => <div className="tabs">{tabs.map(([k, l]) => <button key={k} className={`tab${v === k ? ' on' : ''}`} onClick={() => { audio.sfx('click'); set(k); }}>{l}</button>)}</div>;

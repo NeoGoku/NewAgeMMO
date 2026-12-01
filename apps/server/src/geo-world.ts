@@ -1,3 +1,4 @@
+import { EXPLORE_KINDS, EXPLORE_NAMES } from './exploration';
 import { territoryObjects } from './guild-territories';
 import { GEO, scaledMobLevel, cellId, hash32, haversine, rad, rng, roamPos, roamRadius, type GeoObj } from '@nam/shared';
 import { GEO_ANCHORS, GEO_REGIONAL_NPCS, LOCS, MOBS, NODES, NPCS, placeNear, type MobDef } from '@nam/game-data';
@@ -176,9 +177,18 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
           name: 'Äthersturm · ' + invader.name, extra: { regionalEvent: 'aetherstorm', endsAt: (minute + 20 - stormMinute) * 60000 } });
       }
     }
-    if (seed % 101 === 0) {
+    const raidMinute = (minute + seed % 60 + 17) % 60;
+    if (wrap(cell.row, 4) === 2 && cell.column % 4 === 2 && raidMinute < 30) {
+      const [raidLat, raidLon] = cellPoint(cell, .36, .62);
+      if (terrainAt(raidLat, raidLon) !== T.water) {
+        const chief = pickMob('elite', (authoredLevel(raidLat, raidLon) ?? regionAt(raidLat, raidLon)?.lvl[0] ?? 1) + 4, hash32('raid:' + id));
+        keep({ ...mobObject(chief, raidLat, raidLon, `raid:${id}:${Math.floor((minute + seed % 60 + 17) / 60)}`),
+          name: 'Plünderlager · ' + chief.name, extra: { regionalEvent: 'raid', endsAt: (minute + 30 - raidMinute) * 60000 } });
+      }
+    }
+    if (seed % 37 === 0) {
       const [plat, plon] = cellPoint(cell, .71, .26);
-      if (terrainAt(plat, plon) !== 1) keep({ id: 'p:' + id, k: 'poi', def: 'treasure', lat: plat, lon: plon, name: 'Magische Quelle' });
+      if (terrainAt(plat, plon) !== 1) { const kind = EXPLORE_KINDS[(seed >>> 3) % EXPLORE_KINDS.length]; keep({ id: 'p:' + id, k: 'poi', def: 'treasure', lat: plat, lon: plon, name: EXPLORE_NAMES[kind], extra: { kind } }); }
     }
   }
   for (const npc of npcsNear(lat, lon, radius)) keep(npc);

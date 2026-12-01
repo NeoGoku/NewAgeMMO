@@ -1,5 +1,5 @@
 import { BAL, ATTRS, CLASS_BASE, RARITY_MULT, bonusPointCost, type Attr, type Rarity, type Slot, type ItemInst } from '@nam/shared';
-import { placeNear } from '@nam/game-data';
+import { placeNear, BENCH_PROFS } from '@nam/game-data';
 import { haversine } from '@nam/shared';
 import { ITEMS, LOCS, NPCS, QUESTS, RECIPES, PROFS, SKILLS, CLASSES, SPECIES, MOBS, NODES, petExp } from '@nam/game-data';
 import { G, now, uid, send, sys, dist, clamp, type Player } from './state';
@@ -7,6 +7,7 @@ import { invAdd, invRemove, invCount, takeUid, giveInst, recalc, isEquip, mkItem
 import { useSkill, usePotion, profGain, startGather, heal, locOf, addFx, ev, canEngageMob } from './game';
 import { startTravel, teleportTo, joinLoc } from './world';
 import { acceptQuest, turnIn, availableAt, readyAt, questEvent, dailyReset } from './quests';
+import { guildQuestAdd } from './guild-quest';
 import { regionalNpcNearby } from './geo-world';
 type HandlerResult = string | null | void | Record<string, any>;
 export type Handler = (p: Player, m: any, receivedAt?: number) => HandlerResult | Promise<HandlerResult>;
@@ -86,10 +87,10 @@ H.questAbandon = (p, m) => { const id = S(m.id); const q = QUESTS[id]; if (!q ||
 H.gather = (p, m) => { const l = locOf(p); const n = l.nodes.find(x => x.uid === S(m.uid)); if (!n) return 'Nicht gefunden'; if (dist(p, n) > 14) { p.dx = clamp(n.x - 4, 3, 97); p.dy = clamp(n.y + 2, 52, 94); p.pending = { kind: 'gather', uid: n.uid }; return; } const e = startGather(p, n, l); if (e) return e; };
 H.stats = () => ({});
 // ---- Handwerk ----
-const benchProfs: Record<string, string[]> = { furn_anvil: ['smithing', 'engineering', 'tailoring', 'building'], furn_alch: ['alchemy', 'cooking', 'husbandry'] };
-function stationOk(p: Player, prof: string) { if (p.houseId) { const h = G.houses.get(p.houseId); if (h && h.furniture.some(f => benchProfs[f.furn]?.includes(prof))) return 'house'; } return LOCS[p.loc].hotspots.some(h => h.kind === 'station' && h.prof === prof) ? 'station' : ''; }
+const benchProfs = BENCH_PROFS;
+export function stationOk(p: Player, prof: string) { if (p.houseId) { const h = G.houses.get(p.houseId); if (h && h.furniture.some(f => benchProfs[f.furn]?.includes(prof))) return 'house'; } return LOCS[p.loc].hotspots.some(h => h.kind === 'station' && h.prof === prof) ? 'station' : ''; }
 H.craft = (p, m) => {
-  const r = RECIPES[S(m.recipe, 80)]; if (!r) return 'Unbekanntes Rezept'; const qty = N(m.qty, 1, 20, 1); const st = stationOk(p, r.prof); if (!st) return `Benötigt Werkstatt für ${PROFS.find(x => x.id === r.prof)!.name}`;
+  const r = RECIPES[S(m.recipe, 80)]; if (!r || (r.hidden && !p.c.known?.includes(r.id))) return 'Unbekanntes Rezept'; const qty = N(m.qty, 1, 20, 1); const st = stationOk(p, r.prof); if (!st) return `Benötigt Werkstatt für ${PROFS.find(x => x.id === r.prof)!.name}`;
   const pr = (p.c.prof[r.prof] ||= { lvl: 1, exp: 0 }); if (pr.lvl < r.lvl) return `Benötigt ${PROFS.find(x => x.id === r.prof)!.name} Level ${r.lvl}`; if (p.c.craftJobs.length >= 5) return 'Warteschlange voll (5)';
   for (const i of r.in) if (invCount(p.c, i.id) < i.n * qty) return `Material fehlt: ${ITEMS[i.id].name} x${i.n * qty}`;
   for (const i of r.in) invRemove(p.c, i.id, i.n * qty); const mastery = pr.lvl >= 100 ? .6 : pr.lvl >= 50 ? .8 : 1; const secs = Math.max(2, r.sec * qty * mastery * (st === 'house' ? .8 : 1));
@@ -97,7 +98,7 @@ H.craft = (p, m) => {
 };
 export function claimCrafts(p: Player) {
   const t = now(); const done = p.c.craftJobs.filter(j => j.end <= t); if (!done.length) return 0;
-  for (const j of done) { const r = RECIPES[j.recipe]; if (!r) continue; const pr = p.c.prof[r.prof] ||= { lvl: 1, exp: 0 }; let outs = r.out.n * j.qty;
+  for (const j of done) { const r = RECIPES[j.recipe]; if (!r) continue; const pr = p.c.prof[r.prof] ||= { lvl: 1, exp: 0 }; let outs = r.out.n * j.qty; guildQuestAdd(p, 'craft', j.qty);
     if (isEquip(r.out.id)) { for (let i = 0; i < j.qty; i++) { const it = mkItem(r.out.id, 1, rollRarity(pr.lvl / 25 + (pr.lvl >= 50 ? .5 : 0) + (pr.lvl >= 100 ? 1 : 0)) as Rarity); if (!giveInst(p.c, it)) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: ITEMS[r.out.id].name, gold: 0, items: [it], t }); } }
     else { if (pr.lvl >= 50 && Math.random() < .2) outs += r.out.n; const left = invAdd(p.c, r.out.id, outs); if (left) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: ITEMS[r.out.id].name, gold: 0, items: [mkItem(r.out.id, left)], t }); }
     profGain(p, r.prof, r.exp * j.qty); questEvent(p, 'craft', r.out.id, outs); questEvent(p, 'item', r.out.id, outs); }

@@ -1,7 +1,9 @@
+import { guildQuestAdd } from './guild-quest';
+import { initRun, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { finishTravel, leaveDungeon } from './world';
 import { publishProgress } from './character-save';
-import { BAL, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
-import { LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
+import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
+import { RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, PET_TRAITS, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
 import { invAdd, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
 import { questEvent, recordRegionalEvent, recordRegionalHunt } from './quests';
@@ -24,6 +26,8 @@ export function newDungeon(key: string, def: LocState['def'], challenge?: GeoCha
       target.lvl = target.def.lvl;
       eventProfile(target, challenge.title);
     }
+  } else if (RUNS[def.id]) {
+    initRun(dungeon);
   } else {
     for (const spawn of def.spawns) for (let i = 0; i < spawn.n; i++) spawnMob(dungeon, spawn.mob, false);
   }
@@ -61,7 +65,7 @@ export function playerHit(p: Player, target: Mob | Player, pow: number, el: stri
   const l = locOf(p); const pvp = inPvp(p); const st = curSt(p, pvp); const isMob = 'def' in target;
   let a = (magic ? st.matk : st.atk) * pow * rnd(.9, 1.1) * (1 + fxSum(p.fx, 'b_atk')) * (1 - fxSum(p.fx, 'weak')) * weatherMult(l, el) * (1 + (opts.bonus || 0));
   let crit = false; if (!opts.noCrit && Math.random() * 100 < st.crit + fxSum(p.fx, 'b_crit')) { a *= st.critDmg; crit = true; }
-  if (isMob) { const m = target as Mob; const mit = mitig(m.def.def * (magic ? .75 : 1), p.c.level); a *= (1 - mit) * (1 + fxSum(m.fx, 'vuln')) * (1 - (m.def.res[el] || 0)); a = Math.max(1, Math.round(a)); damageMob(p, m, a, crit, el); return a; }
+  if (isMob) { const m = target as Mob; const mit = mitig(m.def.def * (magic ? .75 : 1), p.c.level); a *= (1 - mit) * (1 + fxSum(m.fx, 'vuln')) * (1 - (m.def.res[el] || 0)); a = Math.max(1, Math.round(a)); damageMob(p, m, a, crit, el); if (p.mods?.lifesteal && !pvp) heal(p, Math.max(1, Math.round(a * p.mods.lifesteal))); return a; }
   const t = target as Player; const ts = curSt(t, pvp); if (Math.random() * 100 < ts.dodge + fxSum(t.fx, 'b_dodge') + (WEATHER[l.weather]?.dodge || 0)) { ev(l, { k: 'miss', x: t.x, y: t.y - 8 }); return 0; }
   a *= (1 - mitig((magic ? ts.mdef : ts.def) * (1 + fxSum(t.fx, 'b_def')), pvp ? 60 : p.c.level)) * (1 + fxSum(t.fx, 'vuln')); a = Math.max(1, Math.round(a));
   if (ts.block && Math.random() * 100 < ts.block) { a = Math.round(a * .5); ev(l, { k: 'block', x: t.x, y: t.y - 8 }); }
@@ -81,6 +85,7 @@ export function damagePlayer(t: Player, a: number, crit: boolean, src: Player | 
   if (t.dead || !t.online || src && ('c' in src ? locOf(src) !== locOf(t) || src.mapEncounter !== t.mapEncounter : !canEngageMob(t, src))) return; const l = locOf(t);
   if (t.shield > 0) { const ab = Math.min(t.shield, a); t.shield -= ab; a -= ab; }
   const red = fxSum(t.fx, 'tankred'); a = Math.round(a * (1 - red)); t.c.hp -= a; t.combatUntil = now() + 6000; ev(l, { k: crit ? 'crit' : 'dmg', x: t.x, y: t.y - 16, v: a, el, c: 'p', id: t.id }); t.hits++;
+  if (src && 'def' in src && !src.dead && t.mods?.thorns) damageMob(t, src, Math.max(1, Math.round(a * t.mods.thorns)), false, 'phys');
   if (t.hits % 6 === 0) for (const it of Object.values(t.c.equipment)) if (it?.dur !== undefined && it.dur > 0) it.dur = Math.max(0, it.dur - 1);
   if (CLASS_BASE[t.c.cls].resRegen === 0) t.c.res = Math.min(t.st.maxRes, t.c.res + 3);
   if (t.c.hp <= 0) killPlayer(t, src);
@@ -98,7 +103,7 @@ export function guildWarKill(k: Player, t: Player) { const gk = k.c.guildId ? G.
 export function endDuel(w: Player, l: Player) { const win = w, lose = l; win.duel = null; lose.duel = null; publishProgress(win, () => { win.c.honor += 10; win.c.arenaPts += 5; win.c.gold += 100; sys(win, `Du hast das Duell gegen ${lose.c.name} gewonnen! +10 Ehre, +100 Gold.`); sys(lose, `Du hast das Duell gegen ${win.c.name} verloren.`); lose.dead = false; lose.c.hp = Math.max(1, Math.floor(lose.st.maxHp * .3)); win.c.hp = Math.max(win.c.hp, 1); send(win, { t: 'duelEnd', won: true }); send(lose, { t: 'duelEnd', won: false }); recalc(win); }); recalc(lose); publishProgress(lose); }
 // ---------- Tod/Beute ----------
 function killMob(l: LocState, m: Mob) {
-  m.dead = true; m.hp = 0; m.respawnAt = now() + m.def.respawn * 1000 * (m.add ? 0 : 1); ev(l, { k: 'die', x: m.x, y: m.y, id: m.uid });
+  m.dead = true; m.hp = 0; runMobDead(l, m); m.respawnAt = now() + m.def.respawn * 1000 * (m.add ? 0 : 1); ev(l, { k: 'die', x: m.x, y: m.y, id: m.uid });
   const challenge = !m.add ? m.dungeon?.challenge : undefined;
   if (challenge) {
     challenge.completed = true;
@@ -115,7 +120,7 @@ function killMob(l: LocState, m: Mob) {
       const share = party?.expMode === 'level' ? p.c.level / totLv : 1 / n; const diff = p.c.level - m.lvl; const lf = diff > 8 ? Math.max(.1, 1 - (diff - 8) * .1) : 1;
       if ((m.dmg[p.id] || 0) < m.maxHp * (m.def.role === 'boss' ? .005 : .0) && (challenge || n === 1)) continue;
       const countsForQuest = !m.add || isPrimaryEncounter(m);
-      const bossReward = m.dungeon && m.def.role === 'boss' && !challenge ? 'dungeonReward:' + m.def.id : undefined;
+      const bossReward = m.dungeon && m.def.role === 'boss' && !challenge ? 'dungeonReward:' + m.def.id + (m.dungeon.run ? ':' + m.dungeon.run.diff : '') : undefined;
       const rewardDay = String(Math.floor(now() / 864e5));
       if (bossReward && p.c.choices[bossReward] === rewardDay) {
         sys(p, 'Die Gruppenbelohnung für diesen Boss hast du heute bereits erhalten.');
@@ -139,7 +144,7 @@ function killMob(l: LocState, m: Mob) {
         if (m.def.role === 'normal' && isPrimaryEncounter(m) && m.mapEncounter && m.mapEncounter === p.mapEncounter) {
           recordRegionalHunt(p, m.mapEncounter.mobPosition);
         }
-        const gd = p.c.guildId && G.guilds.get(p.c.guildId); if (gd) { gd.exp += Math.ceil(m.def.exp * .02); const gm = gd.members[p.id]; if (gm) gm.contrib += 1; guildLevel(gd); if (gd.quest.id === 'kills' && countsForQuest) gd.quest.prog++; }
+        const gd = p.c.guildId && G.guilds.get(p.c.guildId); if (gd) { gd.exp += Math.ceil(m.def.exp * .02); const gm = gd.members[p.id]; if (gm) gm.contrib += 1; guildLevel(gd); } if (countsForQuest) { guildQuestAdd(p, 'kills'); if (m.def.role === 'boss') guildQuestAdd(p, 'boss'); }
       }, () => {
         ev(l, { k: 'loot', x: m.x, y: m.y - 10, v: `+${gold}g`, id: p.id });
         if (challenge && p.dungeon?.dungeon === l) {
@@ -157,14 +162,15 @@ function killMob(l: LocState, m: Mob) {
     sys(p, `${challenge.title} beendet. Du hast nicht genug zum Kampf beigetragen.`, 'boss');
     leaveDungeon(p);
   }
+  if (m.dungeon?.run && m.def.role === 'boss' && !challenge) runBossLoot(m.dungeon, [...rewarded]);
   if (m.def.role === 'boss' && !challenge) toLoc(l, { t: 'chat', ch: 'boss', from: '', text: `${m.def.name} wurde besiegt!`, at: now() });
   if (m.def.role === 'boss' && !m.dungeon) for (const p of G.players.values()) if (p.online) sys(p, `⚔ ${m.def.name} wurde besiegt!`, 'boss');
   for (const p of l.players) if (p.target === m.uid) { p.target = null; if (p.auto && !p.autoFarm) p.auto = false; }
 }
 export function guildLevel(g: any) { while (g.exp >= 1000 * Math.pow(g.level, 1.8) && g.level < 50) { g.exp -= Math.floor(1000 * Math.pow(g.level, 1.8)); g.level++; } }
-function petLoot(p: Player) { const pet = p.c.pets.find(x => x.uid === p.c.activePet); return pet && pet.energy > 0 && SPECIES[pet.species].role === 'loot' ? .1 + pet.level * .005 : 0; }
+function petLoot(p: Player) { const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.energy <= 0) return 0; return (SPECIES[pet.species].role === 'loot' ? .1 + pet.level * .005 : 0) + (pet.trait === 'lucky' ? PET_TRAITS.lucky.loot! : 0); }
 export function petExpGain(p: Player, amt: number) {
-  const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.hatchAt) return; pet.exp += Math.floor(amt); const cap = 60;
+  const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.hatchAt) return; pet.exp += Math.floor(amt * (1 + (pet.trait ? PET_TRAITS[pet.trait].exp ?? 0 : 0))); const cap = 60;
   while (pet.level < cap && pet.exp >= petExp(pet.level)) { pet.exp -= petExp(pet.level); pet.level++; sys(p, `${pet.name} erreicht Level ${pet.level}!`); }
 }
 function lootFor(p: Player, m: Mob, mult: number) {
@@ -182,7 +188,8 @@ function pickGear(slot: string, tier: number, cls: string): string {
 }
 // ---------- Fertigkeiten ----------
 export function useSkill(p: Player, skillId: string): string | null {
-  const s = SKILLS[skillId]; const t = now(); if (!s || s.cls !== p.c.cls) return 'Unbekannte Fertigkeit'; if (p.c.level < s.lvl) return `Benötigt Level ${s.lvl}`; if (p.dead) return 'Du bist tot';
+  const s0 = SKILLS[skillId]; const t = now(); if (!s0 || s0.cls !== p.c.cls) return 'Unbekannte Fertigkeit';
+  const rk = skillRankMods(p.c.skillRank?.[skillId]); const s = rk.pow === 1 ? s0 : { ...s0, pow: s0.pow * rk.pow, cd: s0.cd * rk.cd, cost: Math.ceil(s0.cost * rk.cost) }; if (p.c.level < s.lvl) return `Benötigt Level ${s.lvl}`; if (p.dead) return 'Du bist tot';
   if (p.travel) return 'Du reist gerade'; if (p.stunnedUntil > t || fxHas(p.fx, 'stun')) return 'Betäubt'; if ((p.cd[skillId] || 0) > t) return 'Abklingzeit'; if (p.c.res < s.cost) return `Nicht genug ${CLASSES[p.c.cls].resource}`;
   const l = locOf(p); if (l.def.safe && !p.duel) { if (s.target === 'enemy' || s.target === 'aoe') return 'In sicheren Zonen nicht erlaubt'; }
   const pvp = inPvp(p); const st = curSt(p, pvp); const magic = ['dark_mage', 'light_mage', 'summoner', 'healer'].includes(p.c.cls); let hits = 0;
@@ -291,10 +298,12 @@ function respawn(p: Player) { const fromDungeon = leaveDungeon(p); const l = loc
 function petTick(p: Player, l: LocState, t: number, tg: Mob | null | undefined) {
   const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.hatchAt) return; const sp = SPECIES[pet.species];
   if (t < p.petAt) return; p.petAt = t + 2400 / sp.spd; if (pet.energy < 100 && t % 3 < 1) pet.energy = Math.min(100, pet.energy + (p.combatUntil > t ? 0 : 1)); if (pet.energy <= 0 || p.combatUntil < t) return;
-  const pw = (1 + pet.level * .12) * (1 + RARITY_MULT[pet.rar] * .1) * (1 + pet.stage * .35); pet.energy -= .5;
-  if (sp.role === 'attack' && tg && !tg.dead) damageMob(p, tg, Math.round(pet.stats.atk * pw * 1.2), false, 'phys');
-  else if (sp.role === 'heal') heal(p, Math.round(p.st.maxHp * .03 * pw + pet.stats.atk));
-  else if (sp.role === 'tank') addFx(p.fx, 'tankred', 3, Math.min(.2, .05 + pet.level * .003), 'pet');
+  const tr = pet.trait ? PET_TRAITS[pet.trait] : undefined; const pw = (1 + pet.level * .12) * (1 + RARITY_MULT[pet.rar] * .1) * (1 + pet.stage * .35) * (1 + (tr?.atk ?? 0)); pet.energy -= .5;
+  const act = (pet.uid ? ((p as any).petActs = ((p as any).petActs ?? 0) + 1) : 0); const special = pet.stage >= 1 && act % 4 === 0;
+  if (sp.role === 'attack' && tg && !tg.dead) damageMob(p, tg, Math.round(pet.stats.atk * pw * 1.2 * (special ? 3 : 1)), special, 'phys');
+  else if (sp.role === 'heal') { heal(p, Math.round(p.st.maxHp * (special ? .12 : .03) * pw + pet.stats.atk)); if (special) p.fx = p.fx.filter(f => !['dot', 'weak', 'vuln', 'slow'].includes(f.k)); }
+  else if (sp.role === 'tank') { addFx(p.fx, 'tankred', special ? 5 : 3, Math.min(.2, (.05 + pet.level * .003) * (1 + (tr?.hp ?? 0))) + (special ? .25 : 0), 'pet'); if (special) for (const m of l.mobs) if (!m.dead && canEngageMob(p, m) && dist(m, p) < 60) m.threat[p.id] = (m.threat[p.id] || 0) + 3e3 * pw; }
+  else if (sp.role === 'buff' && special) addFx(p.fx, 'b_atk', 12, .12, 'pet');
 }
 function broadcast(l: LocState, t: number) {
   const evts = l.evts; l.evts = []; const ph = dayPhase();
@@ -306,7 +315,8 @@ function broadcast(l: LocState, t: number) {
     mobsByScene.set(m.mapEncounter, mobs);
   }
   const nv = l.nodes.map(n => ({ uid: n.uid, def: n.def, x: +n.x.toFixed(1), y: +n.y.toFixed(1), ready: n.ready, hp: n.hp }));
-  const base = { t: 'state', loc: l.id, tm: ph, weather: l.weather, players: pv, nodes: nv, evts };
+  const run = 'run' in l && (l as DungeonState).run ? runView(l as DungeonState) : undefined;
+  const base = { t: 'state', loc: l.id, run, tm: ph, weather: l.weather, players: pv, nodes: nv, evts };
   for (const p of l.players) {
     if (!p.online) continue; const party = p.partyId ? (G.parties.get(p.partyId)?.members || []).map(id => G.players.get(id)).filter(Boolean).map(q => ({ id: q!.id, name: q!.c.name, hp: Math.round(q!.c.hp), maxHp: q!.st.maxHp, lead: G.parties.get(p.partyId!)?.leader === q!.id, loc: q!.loc })) : [];
     send(p, { ...base, mobs: mobsByScene.get(p.mapEncounter) || [], me: { hp: Math.round(p.c.hp), maxHp: p.st.maxHp, res: Math.round(p.c.res), maxRes: p.st.maxRes, target: p.target, auto: p.auto, cd: Object.fromEntries(Object.entries(p.cd).filter(([, v]) => v > t).map(([k, v]) => [k, v - t])), fx: p.fx.filter(f => f.until > t).map(f => ({ k: f.k, left: f.until - t })), combat: p.combatUntil > t, autoFarm: p.autoFarm ? p.autoFarm.until - t : 0, shield: Math.round(p.shield), dead: p.dead, deadIn: p.dead ? p.deadUntil - t : 0, gather: p.gather ? { left: p.gather.until - t } : null, pvp: inPvp(p), stun: p.stunnedUntil > t, sum: p.summons.map(s => ({ kind: s.kind, left: s.until - t })) }, party });
@@ -386,7 +396,7 @@ const PROF_LABEL: Record<string, string> = Object.fromEntries(PROFS.map(x => [x.
 function finishGather(p: Player, l: LocState) {
   const g = p.gather!; p.gather = null; const n = l.nodes.find(x => x.uid === g.uid); if (!n || !n.ready || dist(p, n) > 16) return; const nd = NODES[n.def]; n.ready = false; n.respawnAt = now() + 60000;
   const pr = p.c.prof[nd.prof] ||= { lvl: 1, exp: 0 }; let qty = rint(1, 2) + (pr.lvl >= 50 && Math.random() < .3 ? 1 : 0) + (pr.lvl >= 100 ? 1 : 0); const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (pet && SPECIES[pet.species].role === 'finder' && Math.random() < .3 + pet.level * .01) qty++;
-  invAdd(p.c, nd.yield, qty); const bonus = Math.random() < .06 + pr.lvl * .001 ? (invAdd(p.c, `m_gem_${nd.tier}`, 1), true) : false;
+  invAdd(p.c, nd.yield, qty); guildQuestAdd(p, 'gather', qty); const bonus = Math.random() < .06 + pr.lvl * .001 ? (invAdd(p.c, `m_gem_${nd.tier}`, 1), true) : false;
   profGain(p, nd.prof, Math.round((8 + nd.tier * 12) * 1.0)); questEvent(p, 'gather', nd.yield, qty); sys(p, `Gesammelt: ${ITEMS[nd.yield].name} x${qty}${bonus ? ' + Edelstein!' : ''}`, 'loot'); ev(l, { k: 'loot', x: n.x, y: n.y - 10, v: `+${qty} ${ITEMS[nd.yield].name}` }); send(p, { t: 'char', c: p.c }); p.dirty = true;
 }
 // ---------- Auto-Farm ----------

@@ -2,7 +2,7 @@ import { GEO_ANCHORS, RECIPES, LOCS, NODES, NPCS, placeNear, type Goal, type Que
 import { haversine, type GeoObj, type QuestRegion } from '@nam/shared';
 
 export const questCategory: Record<QuestDef['type'], string> = {
-  main: 'Hauptgeschichte', side: 'Nebenquest', daily: 'Tagesquest',
+  main: 'Hauptgeschichte', side: 'Nebenquest', daily: 'Tagesquest', weekly: 'Wochenquest', bounty: 'Kopfgeld',
   class: 'Klassenquest', prof: 'Berufsquest', hidden: 'Geheime Quest', event: 'Ereignis'
 };
 export const pinLabels = { giver: 'Questgeber', objective: 'Zielgebiet', turnin: 'Abgabe' } as const;

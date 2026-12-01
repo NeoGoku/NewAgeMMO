@@ -59,12 +59,15 @@ export const CLASS_BASE: Record<ClassId, ClassBase> = {
 };
 export interface Derived { maxHp: number; maxRes: number; atk: number; matk: number; def: number; mdef: number; crit: number; critDmg: number; dodge: number; block: number; atkMs: number; healPow: number; speed: number; resRegen: number }
 export interface GearSum { atk: number; def: number; mdef: number; hp: number; res: number; attrs: Partial<Attrs> }
+/** Verbesserung +0..+10: je Stufe +7 % auf Angriff, Rüstung, Magieabwehr und Leben. */
+export const ENH_MAX = 10;
+export const enhMult = (plus = 0) => 1 + Math.min(ENH_MAX, Math.max(0, plus)) * .07;
 export function gearOf(eq: Partial<Record<string, ItemInst>>, defs: (id: string) => any): GearSum {
   const g: GearSum = { atk: 0, def: 0, mdef: 0, hp: 0, res: 0, attrs: {} };
   for (const it of Object.values(eq)) {
     if (!it) continue; const d = defs(it.id); if (!d) continue; const m = RARITY_MULT[it.rar];
     const wear = it.dur !== undefined && it.dur <= 0 ? 0.3 : 1;
-    g.atk += (d.atk || 0) * m * wear; g.def += (d.def || 0) * m * wear; g.mdef += (d.mdef || 0) * m * wear; g.hp += (d.hp || 0) * m; g.res += (d.res || 0) * m;
+    const e = enhMult(it.plus); g.atk += (d.atk || 0) * m * wear * e; g.def += (d.def || 0) * m * wear * e; g.mdef += (d.mdef || 0) * m * wear * e; g.hp += (d.hp || 0) * m * e; g.res += (d.res || 0) * m;
     if (d.attrs) for (const k in d.attrs) g.attrs[k as Attr] = (g.attrs[k as Attr] || 0) + Math.round(d.attrs[k] * m);
   }
   return g;
@@ -112,4 +115,19 @@ export function scaleMobStats<T extends { lvl: number; hp: number; atk: number; 
   return { ...d, lvl, hp: Math.round((d.hp - 20) * Math.pow(r, 1.3) + 20), atk: Math.round(d.atk * (8 + lvl * 1.9) / (8 + d.lvl * 1.9)),
     def: Math.round(d.def * r), exp: Math.max(3, Math.round(d.exp * expToNext(lvl) / expToNext(d.lvl))),
     gold: [Math.round(d.gold[0] * (2 + lvl * 1.4) / (2 + d.lvl * 1.4)), Math.round(d.gold[1] * (5 + lvl * 2.4) / (5 + d.lvl * 2.4))] };
+}
+
+/** Fertigkeitsränge 1..5: +12 % Stärke, −4 % Abklingzeit, −3 % Kosten je Rang. */
+export const SKILL_RANK_MAX = 5;
+export const skillRankMods = (rank = 1) => { const r = Math.max(0, Math.min(SKILL_RANK_MAX, rank) - 1); return { pow: 1 + .12 * r, cd: 1 - .04 * r, cost: 1 - .03 * r }; };
+export const skillUpgradeCost = (rank: number, skillLvl: number) => ({ gold: Math.round(400 * rank * rank * (1 + skillLvl / 10)), train: Math.round(30 * rank * (1 + skillLvl / 15)), level: skillLvl + 5 * rank });
+/** Ausrüstungs-Set: gleiche Qualitätsstufe (ab Stufe 1) auf mehreren Plätzen. 3/5/7 Teile schalten Boni frei. */
+export function setBonusOf(eq: Partial<Record<string, ItemInst>>, defs: (id: string) => any) {
+  const by: Record<number, number> = {}; for (const it of Object.values(eq)) { if (!it) continue; const d = defs(it.id); if (d && d.tier >= 1) by[d.tier] = (by[d.tier] || 0) + 1; }
+  let tier = -1, n = 0; for (const [t, c] of Object.entries(by)) if (c > n || (c === n && +t > tier)) { tier = +t; n = c; }
+  const mods = { atkPct: 0, defPct: 0, hpPct: 0, critAdd: 0, speedPct: 0 }; const lines: string[] = [];
+  if (n >= 3) { mods.atkPct += .03; mods.hpPct += .03; lines.push('3 Teile: +3 % Schaden, +3 % Leben'); }
+  if (n >= 5) { mods.atkPct += .03; mods.defPct += .05; lines.push('5 Teile: +3 % Schaden, +5 % Rüstung'); }
+  if (n >= 7) { mods.atkPct += .04; mods.critAdd += 3; mods.speedPct += .03; lines.push('7 Teile: +4 % Schaden, +3 Krit., +3 % Tempo'); }
+  return { tier, n, mods, lines };
 }

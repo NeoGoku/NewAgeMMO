@@ -12,7 +12,16 @@ function regionalGoal(q: QuestDef): RegionalGoal | undefined {
   const kind = q.goals[0]?.k;
   if (isRegional(kind)) return kind;
 }
-export function dailyReset(p: Player) { const d = day(); if (p.c.dailyReset !== d) { p.c.dailyReset = d; for (const [id, qs] of Object.entries(p.c.quests)) if (QUESTS[id]?.repeat === 'daily') delete p.c.quests[id]; p.c.questsDone = p.c.questsDone.filter(id => QUESTS[id]?.repeat !== 'daily'); } }
+const week = () => Math.floor((Date.now() / 864e5 + 3) / 7);
+/** Täglicher und wöchentlicher (Montag) Reset wiederholbarer Quests. */
+export function dailyReset(p: Player) {
+  const d = day();
+  if (p.c.dailyReset !== d) { p.c.dailyReset = d; for (const id of Object.keys(p.c.quests)) if (QUESTS[id]?.repeat === 'daily') delete p.c.quests[id]; p.c.questsDone = p.c.questsDone.filter(id => QUESTS[id]?.repeat !== 'daily'); }
+  const w = String(week());
+  if (p.c.choices.weeklyReset !== w) { p.c.choices.weeklyReset = w; for (const id of Object.keys(p.c.quests)) if (QUESTS[id]?.repeat === 'weekly') delete p.c.quests[id]; p.c.questsDone = p.c.questsDone.filter(id => QUESTS[id]?.repeat !== 'weekly'); p.dirty = true; }
+}
+/** Regionale Quests zählen nur, solange ihr Zeitraum (Tag/Woche) aktuell ist. */
+const regionalFresh = (p: Player, id: string) => { dailyReset(p); return !!p.c.quests[id]; };
 export function questEvent(p: Player, kind: 'kill' | 'item' | 'craft' | 'gather' | 'visit' | 'talk' | RegionalGoal, target: string, n = 1, fam?: string) {
   let changed = false;
   for (const [id, qs] of Object.entries(p.c.quests)) {
@@ -89,7 +98,7 @@ function inQuestRegion(point: GeoCoord, region: QuestRegion) {
 export function recordRegionalVisit(p: Player): boolean {
   const quest = p.c.quests[REGIONAL_QUEST_ID];
   const geo = p.geo;
-  if (!quest?.region || quest.state !== 'active' || p.c.dailyReset !== day() || !geo?.on || !geo.has || p.inScene) return false;
+  if (!quest?.region || quest.state !== 'active' || !regionalFresh(p, REGIONAL_QUEST_ID) || !geo?.on || !geo.has || p.inScene) return false;
   if ((quest.region.virtualOnly && geo.gps) || !inQuestRegion(geo, quest.region)) return false;
   publishProgress(p, () => questEvent(p, 'region', REGIONAL_QUEST_ID));
   return true;
@@ -109,7 +118,7 @@ export function recordRegionalSurvey(p: Player, id: string): string | undefined 
 
 /** Called within the same durable update as the encounter rewards. */
 export function recordRegionalHunt(p: Player, origin: GeoCoord) {
-  if (p.c.dailyReset !== day()) return;
+  if (false) return;
   for (const [id, quest] of Object.entries(p.c.quests)) {
     if (QUESTS[id]?.goals[0]?.k === 'regional_hunt' && quest.state === 'active' && quest.region && inQuestRegion(origin, quest.region)) {
       questEvent(p, 'regional_hunt', id);
@@ -118,7 +127,7 @@ export function recordRegionalHunt(p: Player, origin: GeoCoord) {
 }
 
 export function recordRegionalGather(p: Player, point: GeoCoord) {
-  if (p.c.dailyReset !== day()) return;
+  if (false) return;
   for (const [id, quest] of Object.entries(p.c.quests)) {
     if (QUESTS[id]?.goals[0]?.k === 'regional_gather' && quest.state === 'active' && quest.region && inQuestRegion(point, quest.region)) {
       questEvent(p, 'regional_gather', id);
@@ -127,7 +136,7 @@ export function recordRegionalGather(p: Player, point: GeoCoord) {
 }
 
 export function recordRegionalEvent(p: Player, point: GeoCoord) {
-  if (p.c.dailyReset !== day()) return;
+  if (false) return;
   for (const [id, quest] of Object.entries(p.c.quests)) {
     if (QUESTS[id]?.goals[0]?.k === 'regional_event' && quest.state === 'active' && quest.region && inQuestRegion(point, quest.region)) {
       questEvent(p, 'regional_event', id);
@@ -136,7 +145,7 @@ export function recordRegionalEvent(p: Player, point: GeoCoord) {
 }
 
 export function canAccept(p: Player, q: QuestDef): string | null {
-  const c = p.c; if (c.level < q.lvl) return `Benötigt Level ${q.lvl}`; if (c.quests[q.id] && c.quests[q.id].state !== 'turned') return 'Bereits angenommen'; if (c.questsDone.includes(q.id)) return 'Bereits abgeschlossen';
+  const c = p.c; if (c.level < q.lvl) return `Benötigt Level ${q.lvl}`; if (c.quests[q.id] && c.quests[q.id].state !== 'turned') return 'Bereits angenommen'; if (c.questsDone.includes(q.id) && q.repeat !== 'repeat') return 'Bereits abgeschlossen';
   if (q.prereq && !c.questsDone.includes(q.prereq)) return 'Vorquest fehlt';
   const kind = regionalGoal(q);
   if (kind && (!p.geo?.on || !p.geo.has || p.inScene || p.houseId)) return 'Kartenposition wird benötigt';
@@ -169,7 +178,7 @@ export function turnIn(p: Player, id: string, choice?: string): string | null {
   const required = new Map<string, number>();
   for (const g of q.goals) if (g.k === 'collect') required.set(g.t, (required.get(g.t) ?? 0) + g.n);
   if ([...required].some(([item, quantity]) => invCount(p.c, item) < quantity)) return 'Gegenstände fehlen';
-  const lv = p.c.level; const r = q.reward; const exp = q.scale ? Math.floor(expToNext(lv) * .12) : r.exp || 0; const gold = q.scale ? lv * 40 : r.gold || 0;
+  const lv = p.c.level; const r = q.reward; const mu = q.mult ?? 1; const exp = q.scale ? Math.floor(expToNext(lv) * .12 * mu) : r.exp || 0; const gold = q.scale ? Math.floor(lv * 40 * mu) : r.gold || 0;
   publishProgress(p, () => {
     for (const [item, quantity] of required) invRemove(p.c, item, quantity);
     if (q.give) invRemove(p.c, q.give.id, q.give.qty);
@@ -177,7 +186,7 @@ export function turnIn(p: Player, id: string, choice?: string): string | null {
     p.c.gold += gold; gainExp(p, exp); if (r.train) addTrainExp(p, r.train); if (r.stat) p.c.statPoints += r.stat;
     const rep = { ...(r.rep || {}) }; if (q.choice && choice) { const o = q.choice.options.find(x => x.id === choice)!; for (const k in o.rep) rep[k] = (rep[k] || 0) + o.rep[k]; p.c.choices[q.id] = choice; }
     for (const k in rep) p.c.rep[k] = (p.c.rep[k] || 0) + rep[k];
-    qs.state = 'turned'; delete p.c.quests[id]; p.c.questsDone.push(id); recalc(p);
+    qs.state = 'turned'; delete p.c.quests[id]; if (q.repeat !== 'repeat') p.c.questsDone.push(id); recalc(p);
     sys(p, `Quest abgegeben: ${q.name} (+${exp} EXP, +${gold} Gold)`, 'quest');
     send(p, { t: 'quests', q: p.c.quests, done: p.c.questsDone });
   });

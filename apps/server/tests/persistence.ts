@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { RUNS } from '@nam/game-data'; import { enterRoom } from '../src/dungeon-run';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -198,6 +199,7 @@ async function main() {
   const originalHP = publicMob.hp;
   damageMob(hunter, publicMob, originalHP, false, 'arcane');
   assert.equal(publicMob.hp, originalHP, 'instance attacks cannot hit the public dungeon');
+  if ((dungeon as any).run) { (dungeon as any).run.room = RUNS[dungeon.id].rooms.length - 1; enterRoom(dungeon as any); }
   const boss = dungeon.mobs.find(m => m.def.role === 'boss')!;
   damageMob(hunter, boss, boss.hp, false, 'arcane');
   assert.equal((await b.request('ping')).t, 'ok');

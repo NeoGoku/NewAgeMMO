@@ -14,3 +14,15 @@ export function trainingReward(start: number, end: number, level: number, rarity
   const minutes = Math.min(maxDuration, Math.max(0, end - start)) / 60000;
   return Math.floor(minutes * (4 + level * 1.5) * rarityMultiplier);
 }
+
+/** Erbliche Eigenschaften: werden bei der Zucht an Nachkommen weitergegeben (70 %), Mutation 15 %. */
+export const PET_TRAITS: Record<string, { name: string; desc: string; atk?: number; hp?: number; exp?: number; loot?: number }> = {
+  strong: { name: 'Kräftig', desc: '+12 % Angriff', atk: .12 }, tough: { name: 'Zäh', desc: '+15 % Leben/Schutz', hp: .15 }, wise: { name: 'Weise', desc: '+25 % Pet-EXP', exp: .25 }, lucky: { name: 'Glückskind', desc: '+8 % Beute-Bonus', loot: .08 },
+};
+export const PET_TRAIT_IDS = Object.keys(PET_TRAITS);
+/** Spezialfähigkeit je Rolle ab Entwicklungsstufe 1 (jede 4. Aktion). */
+export const PET_ABILITY: Record<string, { name: string; desc: string }> = {
+  attack: { name: 'Raubtierbiss', desc: 'Dreifacher Schaden auf das Ziel' }, heal: { name: 'Lichtpuls', desc: 'Heilt dich um 12 % Leben und entfernt Gifte' },
+  tank: { name: 'Schutzwall', desc: 'Zieht Gegner auf sich und reduziert Schaden um 25 % für 5 Sek.' }, buff: { name: 'Kraftgesang', desc: '+12 % Angriff für 12 Sek.' },
+  loot: { name: 'Beutenase', desc: 'Findet zusätzlich Gold nach Kämpfen (passiv)' }, finder: { name: 'Spürsinn', desc: 'Mehr Ertrag beim Sammeln (passiv)' },
+};

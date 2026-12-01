@@ -1,4 +1,4 @@
-import { BAL, CLASS_BASE, derive, expToNext, gearOf, pvpAttrs, pvpGear, bonusPointCost, RARITY_MULT, type Character, type ClassId, type ItemInst, type Look, type Rarity, type Slot, type Attrs, type Derived } from '@nam/shared';
+import { BAL, setBonusOf, CLASS_BASE, derive, expToNext, gearOf, pvpAttrs, pvpGear, bonusPointCost, RARITY_MULT, type Character, type ClassId, type ItemInst, type Look, type Rarity, type Slot, type Attrs, type Derived } from '@nam/shared';
 import { ITEMS, CLASSES, defaultHotbar, SPECIES } from '@nam/game-data';
 import { START_LOC } from '@nam/game-data';
 import { G, uid, now, send, sys, type Player } from './state';
@@ -37,8 +37,9 @@ export function giveInst(c: Character, it: ItemInst, list: ItemInst[] = c.invent
 }
 export function weaponClassOk(c: Character, d: any) { return !d.cls || d.cls === c.cls; }
 export function recalc(p: Player) {
-  const c = p.c; const mods: any = { atkPct: 0, defPct: 0, critAdd: 0, hpPct: 0, dodgeAdd: 0, speedPct: 0 };
+  const c = p.c; const mods: any = { atkPct: 0, defPct: 0, critAdd: 0, hpPct: 0, dodgeAdd: 0, speedPct: 0, lifesteal: 0, thorns: 0 };
   for (const ps of CLASSES[c.cls].passives) if (c.level >= ps.lvl) for (const k in ps.mods) mods[k] += (ps.mods as any)[k];
+  const sb = setBonusOf(c.equipment, itemDef); for (const k in sb.mods) mods[k] += (sb.mods as any)[k];
   const gd = c.guildId && G.guilds.get(c.guildId); if (gd) { mods.atkPct += (gd.skills.dmg || 0) * .02; mods.hpPct += (gd.skills.hp || 0) * .02; }
   const pet = c.pets.find(x => x.uid === c.activePet); if (pet && pet.energy > 0 && SPECIES[pet.species].role === 'buff') mods.atkPct += .03 + pet.level * .002 * RARITY_MULT[pet.rar];
   p.mods = mods; p.st = derive(c.cls, c.level, c.attrs, gearOf(c.equipment, itemDef), c.prestige, mods);

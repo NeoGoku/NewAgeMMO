@@ -5,6 +5,7 @@ import { GEO_ANCHORS } from '@nam/game-data';
 import { recalc } from './chars';
 import { questEvent, autoStartHidden } from './quests';
 import { inPvp, newDungeon } from './game';
+import { setRunDiff, allowedDiff } from './dungeon-run';
 import { H } from './handlers';
 export function joinLoc(p: Player, to: string, x?: number, y?: number, from?: string) {
   leaveDungeon(p);
@@ -50,13 +51,16 @@ export function enterPartyDungeon(p: Player, locId: string, entranceId?: string)
   if (instanceBlocked(p)) return 'Gruppeninstanz gerade nicht möglich';
 
   const key = party.id + ':' + locId + (entranceId ? ':' + entranceId : '');
-  const dungeon = G.dungeons.get(key) ?? newDungeon(key, def);
+  let dungeon = G.dungeons.get(key);
+  if (!dungeon) { dungeon = newDungeon(key, def); if (dungeon.run) setRunDiff(dungeon, allowedDiff(p, locId)); }
   joinDungeon(p, dungeon);
 }
 
 export function enterRegionalDungeon(p: Player, locId: string, entranceId: string): string | undefined {
   if (instanceBlocked(p)) return 'Dungeon gerade nicht möglich';
-  joinDungeon(p, newDungeon('solo:' + p.id + ':' + entranceId, LOCS[locId]));
+  const solo = newDungeon('solo:' + p.id + ':' + entranceId, LOCS[locId]);
+  if (solo.run) setRunDiff(solo, allowedDiff(p, locId));
+  joinDungeon(p, solo);
 }
 
 export function enterGeoChallenge(p: Player, marker: GeoObj, locId: string): string | undefined {

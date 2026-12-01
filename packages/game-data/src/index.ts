@@ -1,4 +1,4 @@
-export * from './items'; export * from './furniture'; export * from './classes'; export * from './monsters'; export * from './professions'; export * from './world'; export * from './quests'; export * from './pets'; export * from './achievements';
+export * from './items'; export * from './furniture'; export * from './classes'; export * from './monsters'; export * from './professions'; export * from './world'; export * from './quests'; export * from './pets'; export * from './achievements'; export * from './dungeons'; export * from './guild';
 import { ITEMS } from './items'; import { MOBS } from './monsters'; import { LOCS, NPCS } from './world'; import { QUESTS } from './quests'; import { SPECIES } from './pets';
 import { NODES, RECIPES } from './professions'; import { SKILLS } from './classes';
 import { GEO_ANCHORS, GEO_REGIONAL_NPCS, GEO_TERRITORIES } from './geo';
