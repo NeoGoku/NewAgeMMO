@@ -131,3 +131,23 @@ button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
   pointer-events: auto;
   z-index: 8;
 }
+
+.house-interior { background: #080c1a; }
+.house-canvas { position: absolute; width: 68%; height: 100%; left: 0; bottom: 0; }
+.house-controls {
+  position: absolute;
+  right: calc(6px + var(--sar));
+  top: calc(6px + var(--sat));
+  width: min(320px, 30vw);
+  max-height: calc(100dvh - 16px - var(--sat) - var(--sab));
+  overflow: auto;
+  background: var(--panel);
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .house-canvas { width: 100%; height: calc(60dvh - var(--sab)); bottom: var(--sab); }
+  .house-controls {
+    width: auto;
+    left: calc(6px + var(--sal));
+    max-height: calc(38dvh - var(--sat));
+  }
+}

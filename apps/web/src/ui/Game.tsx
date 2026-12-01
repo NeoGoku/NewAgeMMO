@@ -73,9 +73,10 @@ export function Game() {
     <nav className="navbar">{NAV.map(([k, l]) => <button key={k} className={(k === 'more' ? more : navPanel === k || (k === 'map' && !navPanel && !more)) ? 'on' : ''} onClick={() => nav(k)}>{ICON[k]}<span>{l}</span></button>)}</nav>
     {more && <div className="morepanel">{MORE.map(([k, l]) => <button key={k} onClick={() => more2(k)}>{l}</button>)}{canAdmin && <button onClick={() => more2('admin')}>Serververwaltung</button>}<button onClick={() => { setMore(false); void logoutChar(); }}>Charakter wechseln</button></div>}
     <Toasts /><Invites />
+    {house && <HousePanel />}
     {/* Panels & Dialoge */}
     {panel === 'inv' && <Inventory />}{panel === 'char' && <Character />}{panel === 'map' && <MapPanel />}{panel === 'quest' && <QuestPanel />}{panel === 'craft' && <CraftPanel />}{panel === 'pets' && <PetsPanel />}{panel === 'houses' && <HousesList />}
-    {panel === 'geoProperty' && !house && <GeoPropertyPanel id={selectedProperty} />}{(panel === 'house' || panel === 'houses') && !house && <HousesList />}{house && <HousePanel />}
+    {panel === 'geoProperty' && !house && <GeoPropertyPanel id={selectedProperty} />}{(panel === 'house' || panel === 'houses') && !house && <HousesList />}
     {panel === 'guild' && <GuildPanel />}{panel === 'social' && <SocialPanel />}{panel === 'market' && <MarketPanel />}{panel === 'trade' && <TradePanel />}{panel === 'profile' && <ProfilePanel />}{panel === 'arena' && <ArenaPanel />}
     {panel === 'ach' && <AchievementPanel />}{panel === 'bestiary' && <BestiaryPanel />}
     {panel === 'admin' && canAdmin && <AdminPanel />}
