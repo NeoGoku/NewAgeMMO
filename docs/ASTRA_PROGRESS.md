@@ -17,3 +17,12 @@
 - Umgesetzt: Logo-Größe im Startbildschirm (`apps/web/src/styles.css`, `.logo`); Regressionstest für Altspielstände (`apps/server/tests/enemy-scaling.ts`).
 - Nicht umgesetzt in dieser Sitzung: P1–P3 (Klassen, Quests, Dungeons, Pets, Berufe, Immobilien, Kartenstile, Luftbilder, Navigation, Weltsimulation). Diese bleiben offen.
 - Hinweis: Die Originalaufgabe liegt als Upload vor. Die Abnahmekriterien stehen vollständig im Tracker oben.
+
+## Sitzung 2 (Integration PR #14, Kernschleifen, Bossankündigungen)
+- PR #14 (`astra-save-integrity`) auf main (inkl. #15) integriert. Ein Typfehler im `deleteChar`-Rollback (Slot-Zuweisung im falschen Block) wurde korrigiert; er hatte den CI-Lauf von #14 rot gemacht.
+- Neu: `apps/server/tests/loops.ts` (Herstellung, Händler, Quest-Abgabe, Attributs-/Trainingspunkte über die echten Handler). Dabei gefundener Fehler behoben: Überlaufpost von Quest-Belohnungen vergab Brief-/Item-Kennungen aus `now()`; mehrere Items in derselben Millisekunde kollidierten (jetzt `uid()`).
+- Neu: angekündigte Angriffe (`Mob.windup`, `WINDUP_MS = 1400`): Wuchtschlag/Flächenangriff von Boss, Elite und Phasengegnern werden mit Warnung vorab angezeigt; Betäubung unterbricht, Wegbewegen weicht dem Wuchtschlag aus. Test `tests/boss-telegraph.ts`.
+- Mobil: Querformat (667×375): Seitenleiste umbricht in zwei Spalten, Chat-Schaltfläche überdeckt keine Steuerung mehr. Hochformat 375×667: Karte, HUD, fünf Navigationseinträge, Joystick, kein horizontaler Überlauf (Chromium-Emulation, kein Gerät).
+- Geprüft, ohne Änderung nötig: acht Klassen mit je 10 Fertigkeiten, alle 15 Fertigkeitstypen im Kampf behandelt; zehn Berufe mit Rezepten bzw. Ressourcenknoten; Reisegeschwindigkeiten (Gehen 5 km/h, Laufen 10 km/h, Fahrzeuge/Reittiere) samt Migration alter Wege (`normalizeTripSpeed`).
+- Weiterhin offen: Geräteabnahme iOS/Android, Gebäudezugang, echtes GPS, ALKIS-Lizenz, Sachsen-Luftbild, Mehrspieler (zurückgestellt).
+

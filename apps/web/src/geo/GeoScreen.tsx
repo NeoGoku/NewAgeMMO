@@ -127,7 +127,8 @@ const CSS = `
 .geo .pop .row button{flex:1}
 .geo .portal-destinations{display:grid;gap:6px;margin-top:8px;max-height:28vh;max-height:28dvh;overflow:auto}
 @media(max-height:500px){
-  .geo .side{top:calc(48px + var(--sat))}
+  .geo .side{top:calc(48px + var(--sat));bottom:calc(var(--navh) + 56px + var(--sab));flex-wrap:wrap-reverse;align-content:flex-end;justify-content:flex-start;overflow:visible}
+  .geo .marker-legend,.geo .settings{right:calc(112px + var(--sar));width:min(300px,calc(100% - 132px - var(--sal) - var(--sar)))}
   .geo .pop{bottom:calc(var(--navh) + 12px + var(--sab));max-height:calc(100% - var(--navh) - 100px - var(--sat) - var(--sab));width:min(320px,calc(100% - 100px - var(--sal) - var(--sar)))}
   .geo .quest-track{bottom:calc(var(--navh) + 8px + var(--sab));max-height:35%;overflow:auto}
   .geo button.geo-stick{width:66px;height:66px}

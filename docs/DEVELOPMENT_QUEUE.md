@@ -52,3 +52,4 @@
 - Gegnerskalierung serverweit ortsunabhängig (Normal ±2, stark +3..5, Elite +5..10; ≥5 Gegner in 150 m; Zonen-/Ortsstufen entfernt), identisch für GPS/virtuell; Test `tests/enemy-scaling.ts`.
 - Astra: Schwache Gegner, Äthersturm-Skalierung und gespeicherte Begegnungssperren umgesetzt. Geländealternativen und Geräteabnahme offen.
 - Astra (Paket Mobil/Altspielstand): Startbildschirm-Logo passt auf 320–430 px; Altspielstand mit Lv20–40-Begegnungen bei Lv3 begrenzt (Test `enemy-scaling.ts`). Offen: P1–P3, Geräteabnahme, Gebäudezugang, reales GPS.
+- Astra (Sitzung 2): PR #14 integriert; Kernschleifen-Test; angekündigte Boss-Angriffe; Querformat-Seitenleiste ohne Überdeckung durch Chat.
