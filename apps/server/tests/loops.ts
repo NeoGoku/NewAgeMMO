@@ -82,4 +82,19 @@ let ok = 0; const pass = (m: string) => { ok++; console.log('✓', m); };
   { const uids = p2.c.mail.flatMap(m => m.items.map(i => i.uid)); assert.equal(new Set(uids).size, uids.length); const ids = p2.c.mail.map(m => m.id); assert.equal(new Set(ids).size, ids.length); }
   pass('Überlaufbelohnungen der Quest erhalten eindeutige Brief- und Item-Kennungen');
 }
+// ---- Fortschritt: Attributspunkte und Trainingspunkte ----
+{
+  const p = fresh('lindenhain'); p.c.statPoints = 3; const str0 = p.c.attrs.str;
+  assert.equal(H.stat(p, { attr: 'str', n: -5 }), undefined); assert.equal(p.c.statPoints, 2); assert.equal(p.c.attrs.str, str0 + 1);
+  assert.equal(H.stat(p, { attr: 'str', n: 'abc' }), undefined); assert.equal(p.c.statPoints, 1);
+  assert.ok(H.stat(p, { attr: 'str', n: 1e99 })); assert.equal(p.c.statPoints, 1); assert.ok(p.c.statPoints >= 0);
+  assert.ok(H.stat(p, { attr: '__proto__', n: 1 })); assert.equal(p.c.statPoints, 1);
+  pass('Attributspunkte: negative, ungültige und zu große Eingaben ändern nichts Unzulässiges');
+  p.c.trainExp = 0; p.c.bonusPoints = 0; const a0 = p.c.attrs.str;
+  assert.match(String(H.buyBonus(p, { attr: 'str' })), /Benötigt/); assert.equal(p.c.attrs.str, a0); assert.equal(p.c.bonusPoints, 0);
+  p.c.trainExp = 400; assert.equal(H.buyBonus(p, { attr: 'str' }), undefined);
+  assert.equal(p.c.bonusPoints, 1); assert.equal(p.c.trainExp, 0); assert.equal(p.c.attrs.str, a0 + 1);
+  assert.ok(H.buyBonus(p, { attr: 'str' })); assert.equal(p.c.bonusPoints, 1);
+  pass('Trainingspunkte kosten steigend; ohne genug EXP bleibt alles unverändert');
+}
 console.log(`Kernschleifen OK (${ok})`); process.exit(0);
