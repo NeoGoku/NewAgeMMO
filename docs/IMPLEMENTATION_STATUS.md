@@ -126,3 +126,4 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 
 - Gegnerskalierung serverweit ortsunabhängig (Normal ±2, stark +3..5, Elite +5..10; ≥5 Gegner in 150 m; Zonen-/Ortsstufen entfernt), identisch für GPS/virtuell; Test `tests/enemy-scaling.ts`.
 - Astra: Kartenstufen und Instanzwerte für Ätherstürme gekoppelt, schwache Gegner ergänzt und gewöhnliche Begegnungssperren pro Figur gespeichert.
+- Astra (Paket Mobil/Altspielstand): Logo-Größe am Startbildschirm korrigiert; Regressionstest für Altspielstände ergänzt. Offen: P1–P3 und Geräteabnahme.

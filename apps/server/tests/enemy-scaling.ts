@@ -19,6 +19,15 @@ ok(JSON.stringify(a.map(o => [o.id, o.lvl])) === JSON.stringify(b.map(o => [o.id
 const spot = a.find(o => o.role === 'normal')!;
 const restored = JSON.parse(JSON.stringify({ [spot.id]: Date.now() + 60000 }));
 ok(!geoObjects(52.2625, 10.4975, undefined, undefined, 3, restored).some(o => o.id === spot.id), 'Gespeicherte Sperre überlebt Neustart der Welt');
+// Altspielstand: gespeicherte Begegnungen mit hohen Stufen (Lv20–40) dürfen einen Lv3-Spieler nicht erreichen.
+{
+  const legacyLevels = [20, 30, 40];
+  const legacyCooldowns: Record<string, number> = {};
+  for (const l of legacyLevels) for (const o of geoObjects(52.2625, 10.4975, undefined, undefined, l)) if (o.role !== 'boss') legacyCooldowns[o.id] = Date.now() + 60000;
+  const low = geoObjects(52.2625, 10.4975, undefined, undefined, 3, legacyCooldowns);
+  ok(low.every(o => o.k !== 'mob' || o.role === 'boss' || (o.lvl ?? 1) <= 13), 'Altspielstand: keine Gegner über Lv13 bei Lv3');
+  ok(low.filter(o => o.role === 'normal').every(o => (o.lvl ?? 1) <= 5), 'Altspielstand: normale Gegner bleiben bei Lv3 ≤ 5');
+}
 const base = MOBS.wolf, hi = MOBS.spider;
 const low = scaledMobDef(hi, 3);
 ok(low.lvl === 3 && low.hp < hi.hp && low.atk < hi.atk && low.exp < hi.exp && low.gold[1] < hi.gold[1] && low.name === hi.name && low.skills === hi.skills, 'Kampfwerte/EXP/Gold skalieren herunter');
