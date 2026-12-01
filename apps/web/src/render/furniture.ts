@@ -65,3 +65,33 @@ export function drawRoom(ctx: Ctx, w: number, h: number, wallColor: string, floo
   const vg = ctx.createRadialGradient(w / 2, h * .6, h * .3, w / 2, h * .6, h); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
   void t; void mix; void rr; void star;
 }
+
+export function roomWallControls(w: number, grid: RoomGrid, ids: string[]) {
+  const width = Math.min(94, (w - 12) / Math.max(ids.length, 1) - 6);
+  const height = Math.min(60, grid.oy - 5);
+  return ids.map((id, i) => ({ id, w: width, h: height, y: grid.oy - height, x: (w - ids.length * (width + 6)) / 2 + i * (width + 6) }));
+}
+
+export function drawRoomControl(ctx: Ctx, box: ReturnType<typeof roomWallControls>[number], label: string) {
+  const { x, y, w, h, id } = box;
+  ctx.save();
+  ctx.fillStyle = '#28333c';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = '#c9b396';
+  ctx.strokeRect(x, y, w, h);
+  if (id === 'up' || id === 'down') {
+    for (let i = 0; i < 5; i++) {
+      const row = id === 'up' ? 4 - i : i;
+      const base = y + h * .62;
+      ctx.fillStyle = i % 2 ? '#8a7869' : '#ae9a83';
+      ctx.fillRect(x + w * .18 + i * w * .13, base - (5 - row) * h * .09, w * .13, (5 - row) * h * .09);
+    }
+  } else {
+    drawFurniture(ctx, id === 'bank' ? 'chest' : 'bench', x + w * .22, y + 3, w * .56, h * .62, '#a88255', 0, 0);
+  }
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(label, x + w / 2, y + h - 4, w - 4);
+  ctx.restore();
+}

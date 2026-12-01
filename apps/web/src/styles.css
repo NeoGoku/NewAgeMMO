@@ -151,3 +151,16 @@ button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
     max-height: calc(38dvh - var(--sat));
   }
 }
+
+.dungeon-minimap { display: flex; gap: 3px; }
+.dungeon-minimap span {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  background: #19212d;
+  border: 1px solid #536375;
+}
+.dungeon-minimap span[data-known="true"] { color: #b6f0ed; }
+.dungeon-minimap span[data-current="true"] { border-color: #6be4da; background: #23454d; }

@@ -9,7 +9,7 @@ import { validateData, LOCS, NPCS } from '@nam/game-data';
 import type { Store } from './store'; import { characterForClient, G, now, send, sys, toLoc, uid, type Player, type Account } from './state';
 import { initWorld, worldTick, worldEvent } from './game'; import { newChar, recalc, summary, dailyLogin } from './chars';
 import { register, login, resume, resumeAccountKey } from './auth'; import { H, NO_CHAR, claimCrafts } from './handlers';
-import { joinLoc } from './world'; import { leaveParty, cancelTrade, guildWarCheck } from './social'; import { offlinePets } from './pethouse'; import { marketExpire } from './market';
+import { joinLoc, leaveDungeon } from './world'; import { leaveParty, cancelTrade, guildWarCheck } from './social'; import { offlinePets } from './pethouse'; import { marketExpire } from './market';
 import { dailyReset } from './quests'; import { guildEconomyTick } from './guild-quest'; import { leaveHouseSilent } from './world';
 import { geoTick } from './geo'; import type { WalkingNetwork } from './walking-network';
 import { configureRouting } from './geo-routing'; import './social'; import './dungeons'; import './crafting'; import './market'; import './pethouse'; import './achievements';
@@ -178,7 +178,7 @@ export async function createCore(store: Store, opts: { backupEveryMs?: number; p
   function charList(acc: Account) { return [...G.chars.values()].filter(c => c.accountId === acc.id).map(summary); }
   function makePlayer(c: any, ws: SockLike, acc: Account): Player { return { id: c.id, c, ws, acc, loc: c.loc, x: 50, y: 78, dx: 50, dy: 78, target: null, auto: false, autoFarm: null, atkAt: 0, cd: {}, fx: [], partyId: null, combatUntil: 0, travel: null, gather: null, pending: null, rid: 0, tokens: 30, tokAt: now(), summons: [], dead: false, deadUntil: 0, st: derive(c.cls, 1, c.attrs, { atk: 0, def: 0, mdef: 0, hp: 0, res: 0, attrs: {} }), pvpSt: null, mods: {}, duel: null, trade: null, lastChat: 0, evq: [], petAt: 0, hits: 0, resAcc: 0, houseId: null, houseFloor: 0, online: true, shield: 0, lastMsgSec: 0, stunnedUntil: 0, invites: [], dirty: false, lastAct: now() }; }
   async function logout(p: Player) {
-    if (G.players.get(p.id) !== p) return; p.online = false; if (p.trade) cancelTrade(p.trade); leaveParty(p); leaveHouseSilent(p); G.locs.get(p.loc)?.players.delete(p); if (p.travel) { p.loc = p.travel.to; p.c.loc = p.loc; }
+    if (G.players.get(p.id) !== p) return; p.online = false; leaveDungeon(p); if (p.trade) cancelTrade(p.trade); leaveParty(p); leaveHouseSilent(p); G.locs.get(p.loc)?.players.delete(p); if (p.travel) { p.loc = p.travel.to; p.c.loc = p.loc; }
     p.c.lastSeen = now(); p.c.x = p.x; p.c.y = p.y; p.c.loc = p.loc; if (p.duel) { const o = G.players.get(p.duel.opp); if (o) o.duel = null; p.duel = null; } if (p.dead) { p.c.hp = Math.ceil(p.st.maxHp * .5); } await saveCharacter(p, true); if (G.players.get(p.id) === p) { G.players.delete(p.id); G.byName.delete(p.c.name.toLowerCase()); }
     log('logout', { name: p.c.name, lvl: p.c.level });
   }

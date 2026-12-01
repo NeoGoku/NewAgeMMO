@@ -78,7 +78,7 @@ net.on((m: Msg) => {
     case 'dialog': set({ dialog: m }); audio.sfx('click'); break;
     case 'travel': set({ travel: { to: m.to, ms: m.ms, start: performance.now(), from: m.from }, dialog: null, panel: null }); audio.sfx('travel'); break;
     case 'died': set({ died: { until: m.until } }); audio.sfx('die'); break;
-    case 'respawn': set({ died: null, inScene: false }); break;
+    case 'respawn': set({ died: null, inScene: m.checkpoint === true }); break;
     case 'autoFarm': set({ autoFarm: m.on ? Date.now() + m.ms : 0 }); break;
     case 'invite': set({ invites: [...state.invites.filter(i => !(i.kind === m.kind && i.fromId === m.fromId)), { ...m, at: Date.now() }] }); audio.sfx('notify'); setTimeout(() => set({ invites: state.invites.filter(i => Date.now() - i.at < 59000) }), 60000); break;
     case 'partyInfo': set({ party: m.id ? m : null }); break;

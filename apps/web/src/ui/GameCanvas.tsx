@@ -1,6 +1,6 @@
 import { drawDungeonRoom } from './DungeonRun';
 import React, { useEffect, useRef } from 'react';
-import { LOCS, MOBS, NODES, NPCS, SPECIES, ELEMENT_COLOR } from '@nam/game-data';
+import { dungeonCamera, LOCS, MOBS, NODES, NPCS, SPECIES, ELEMENT_COLOR } from '@nam/game-data';
 import { drawBackground, drawWeather, drawCharacter, drawMob, drawPet, drawSummon, drawNode, drawHotspot, drawLink, drawFx, drawFloatText, drawBar, drawNameplate } from '../render';
 import { view, act, call } from '../game'; import { state, set, toast } from '../store'; import { audio } from '../audio';
 interface D { x: number; y: number; fx: number; face: 1 | -1; atk: number; flash: number; lastX: number; hp: number; dead: number; seen: number; def?: any }
@@ -14,10 +14,12 @@ export function GameCanvas() {
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; fpsN++; if (now - fpsT > 1000) { state.fps = fpsN; fpsN = 0; fpsT = now; }
       const w = cv.clientWidth, h = cv.clientHeight; const snap = view.snap; const loc = LOCS[state.loc]; if (!loc) return;
-      const X = (x: number) => x / 100 * w, Y = (y: number) => y / 100 * h; hits.current = [];
+      const local = snap?.players.find((p: { id: string }) => p.id === view.me);
+      const camera = snap?.run ? dungeonCamera(local?.x ?? 0, snap.run.total) : 0;
+      const X = (x: number) => (x - camera) / 100 * w, Y = (y: number) => y / 100 * h; hits.current = [];
       ctx.save(); if (shake.current > 0 && state.settings.shake) { shake.current -= dt * 4; ctx.translate((Math.random() - .5) * shake.current * 8, (Math.random() - .5) * shake.current * 8); }
       const tm = snap?.tm ?? .5; const weather = snap?.weather ?? 'clear';
-      if (snap?.run) drawDungeonRoom(ctx, w, h, snap.run);
+      if (snap?.run) drawDungeonRoom(ctx, w, h, snap.run, camera);
       else drawBackground(ctx, w, h, loc.theme, tm, weather, now, loc.id);
       const items: { y: number; draw: () => void }[] = []; const me = snap?.players.find((p: any) => p.id === view.me); const target = snap?.me.target;
       // Hotspots
@@ -64,7 +66,7 @@ export function GameCanvas() {
   const pick = (cx: number, cy: number) => { let best: any = null, bd = 1e9; for (const h of hits.current) { if (cx >= h.x && cx <= h.x + h.w && cy >= h.y && cy <= h.y + h.h) { const d = Math.hypot(cx - (h.x + h.w / 2), cy - (h.y + h.h / 2)) - (h.k === 'mob' || h.k === 'pl' ? 200 : 0); if (d < bd) { bd = d; best = h; } } } return best; };
   const onUp = (e: React.PointerEvent) => {
     audio.unlock(); const r = ref.current!.getBoundingClientRect(); const cx = e.clientX - r.left, cy = e.clientY - r.top; const h = pick(cx, cy); const snap = view.snap; if (!snap) return;
-    if (!h) { act('walk', { x: cx / r.width * 100, y: Math.max(52, cy / r.height * 100) }); set({ dialog: null, selected: null }); const me = snap.players.find((p: any) => p.id === view.me); if (snap.me.target && false) act('target', { id: null }); return; }
+    if (!h) { act('walk', { x: cx / r.width * 100 + (snap.run ? dungeonCamera(snap.players.find((p: { id: string }) => p.id === view.me)?.x ?? 0, snap.run.total) : 0), y: Math.max(52, cy / r.height * 100) }); set({ dialog: null, selected: null }); const me = snap.players.find((p: any) => p.id === view.me); if (snap.me.target && false) act('target', { id: null }); return; }
     audio.sfx('click');
     if (h.k === 'mob') { if (snap.me.target === h.id) act('auto', { on: !snap.me.auto }); else act('target', { id: h.id }); set({ selected: null }); }
     else if (h.k === 'pl') { act('target', { id: h.id }); if (h.id !== view.me) set({ selected: { kind: 'player', id: h.id } }); else set({ selected: null }); }

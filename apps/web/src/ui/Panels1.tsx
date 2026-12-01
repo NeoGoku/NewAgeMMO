@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { setBonusOf, skillRankMods, skillUpgradeCost, SKILL_RANK_MAX, ATTRS, ATTR_NAMES, SLOTS, SLOT_NAMES, RARITY_COLORS, RARITY_MULT, derive, gearOf, CLASS_BASE, bonusPointCost, BAL, type Slot, type ItemInst, type Attrs } from '@nam/shared';
-import { SPECIALIZATIONS, ITEMS, SKILLS, CLASSES, LOCS, NPCS, MOBS, QUESTS, FACTIONS, ELEMENT_COLOR } from '@nam/game-data';
+import { PATH_TALENTS, SPECIALIZATIONS, ITEMS, SKILLS, CLASSES, LOCS, NPCS, MOBS, QUESTS, FACTIONS, ELEMENT_COLOR } from '@nam/game-data';
 import { state, set, useS, toast } from '../store'; import { act, call, view } from '../game'; import { audio } from '../audio'; import { drawCharacter, drawBackground } from '../render';
 import { Win, ItemSlot, Icon, Bar, Tabs, skillIcon, fmt, ItemTip } from './kit'; import { goalText } from './Game';
 import { geoDo } from '../geo/bus';
@@ -39,6 +39,13 @@ export function Character() {
       <div className="card col" style={{ minWidth: 200, gap: 2 }}><b>Werte</b>{([['Leben', st.maxHp], ['Ressource (' + cd.resource + ')', st.maxRes], ['Angriff', Math.round(st.atk)], ['Zauberkraft', Math.round(st.matk)], ['Rüstung', Math.round(st.def)], ['Magieabwehr', Math.round(st.mdef)], ['Krit. Chance', st.crit.toFixed(1) + '%'], ['Krit. Schaden', Math.round(st.critDmg * 100) + '%'], ['Ausweichen', st.dodge.toFixed(1) + '%'], ['Blocken', st.block.toFixed(1) + '%'], ['Angriffstempo', (st.atkMs / 1000).toFixed(2) + 's'], ['Heilkraft', Math.round(st.healPow)]] as [string, any][]).map(([k, v]) => <div key={k} className="row sm"><span className="grow dim">{k}</span><b>{v}</b></div>)}{c.prestige > 0 && <div className="gold sm">Prestige {c.prestige}: +{c.prestige}% alle Werte</div>}</div></div>}
     {tab === 'skill' && <div className="col"><div className="dim sm">Skill antippen, dann einen der 6 Hotbar-Plätze wählen. Alle Skills wirken serverseitig.</div>
       <div className="row wrap">{c.hotbar.map((id, i) => <div key={i} className={`slot${pick ? ' sel' : ''}`} onClick={() => { if (pick) { act('hotbar', { slot: i, id: pick }); setPick(''); } else if (id) act('hotbar', { slot: i, id: null }); }}>{id ? skillIcon(id) : <span className="dim">{i + 1}</span>}</div>)}</div>
+      <details className="card"><summary>Fertigkeitsvorlagen</summary><p className="dim sm">Speichere deine freigeschalteten Fertigkeiten in der aktuellen Reihenfolge. Zum Laden muss der passende Pfad aktiv sein.</p>
+        {([0, 1, 2] as const).map(slot => <div className="row wrap" key={slot}>
+          <b className="grow">Vorlage {slot + 1}</b>
+          <button className="btn sm" onClick={() => act('skillPreset', { slot, action: 'save' })}>{c.skillPresets?.[slot] ? 'Überschreiben' : 'Speichern'}</button>
+          <button className="btn sm" disabled={!c.skillPresets?.[slot]} onClick={() => act('skillPreset', { slot, action: 'load' })}>Laden</button>
+        </div>)}
+      </details>
       <div className="col scroll" style={{ maxHeight: 340 }}>{cd.skills.map(s => { const lock = c.level < s.lvl || (!!s.specialization && c.choices.specialization !== s.specialization); return <div key={s.id} className={`card row${pick === s.id ? ' sel' : ''}`} style={{ opacity: lock ? .5 : 1, cursor: lock ? 'default' : 'pointer', padding: 7 }} onClick={() => !lock && setPick(pick === s.id ? '' : s.id)}><div className="slot" style={{ borderColor: ELEMENT_COLOR[s.el] }}>{skillIcon(s.id)}</div><div className="grow"><b>{s.name}</b> <span className="pill">{lock ? `Lv ${s.lvl}` : s.kind}</span><div className="dim xs">{s.desc}</div><div className="xs">Kosten {s.cost} {cd.resource} · Abklingzeit {s.cd}s · Stärke ×{s.pow || '—'}</div>{!lock && <SkillRank id={s.id} lvl={s.lvl} />}</div></div>; })}</div></div>}
     {tab === 'paths' && <div className="col">
       <b>{cd.skills[0].name} → Spezialisierung</b>
@@ -52,8 +59,14 @@ export function Character() {
           <button className="btn sm" disabled={c.level < path.level || c.choices.specialization === id} onClick={() => act('specialize', { path: id })}>
             {c.choices.specialization === id ? 'Aktiv' : 'Pfad wählen'}
           </button>
+          {c.choices.specialization === id && Object.entries(PATH_TALENTS).filter(([, talent]) => talent.path === id).map(([key, talent]) => <div className="col" key={key}>
+            <strong>{talent.name} · Stufe {talent.level}</strong><span className="sm">{talent.desc}</span>
+            <button className="btn sm" disabled={c.level < talent.level || !!c.choices.pathTalent} onClick={() => act('learnPathTalent', { id: key })}>{c.choices.pathTalent === key ? 'Talent aktiv' : 'Talent wählen'}</button>
+          </div>)}
         </section>;
       })}</div>
+      <p className="dim sm">Du kannst ein Talent deines Pfades wählen. Im PvP gelten Grundrang und Grundwirkung.</p>
+      {c.choices.pathTalent && <button className="btn sm" onClick={() => act('resetPathTalent')}>Talent kostenlos zurücksetzen</button>}
     </div>}
     {tab === 'pass' && <div className="col">{(() => { const sb = setBonusOf(c.equipment, (id: string) => ITEMS[id]); return <div className="card xs"><b>Ausrüstungsset</b>: {sb.n} Teile der Stufe {sb.tier >= 0 ? sb.tier : '–'}{sb.lines.length ? sb.lines.map(l => <div key={l} className="ok">{l}</div>) : <div className="dim">Trage 3, 5 oder 7 Teile derselben Qualitätsstufe für Boni.</div>}</div>; })()}{cd.passives.map(p => <div key={p.name} className="card row" style={{ opacity: c.level >= p.lvl ? 1 : .45 }}><span className="pill">Lv {p.lvl}</span><b className="grow">{p.name}</b><span className="ok">{p.desc}</span></div>)}</div>}
     {tab === 'train' && <div className="col"><div className="card"><b>Trainings-EXP: <span className="gold">{fmt(c.trainExp)}</span></b><div className="dim sm">Berufe, Quests und Wissensbände liefern Trainings-EXP. Jeder Zusatzpunkt kostet exponentiell mehr (nächster: <b>{fmt(cost)}</b>). Unbegrenzt möglich.</div><div className="dim sm">Bisher gekaufte Zusatzpunkte: {c.bonusPoints}</div></div>

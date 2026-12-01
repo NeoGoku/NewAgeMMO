@@ -49,3 +49,9 @@ Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch T
 - Miras Signalgeschichte verzweigt nach der örtlichen Vermessung in eine Kampf- oder Sammelmission. Die Wahl bleibt gespeichert. Klassenprüfungen prüfen die zugehörige Klasse.
 - Drei weitere Eroberungspunkte befinden sich in den bestehenden PvP-Gebieten. Fundorte speichern ihre Abklingzeit pro Figur. Ruinen-EXP verwenden den regulären Aufstieg. Seltene Resonanzrisse sind fünfzehn Minuten geöffnet. Verborgene Werkstoffkisten erscheinen innerhalb von 120 m.
 - Weitere Abnahme: Geräteprüfung, TTK- und Belohnungsbalance über alle Stufen, räumliche Verbindung mehrerer Dungeon-Kammern auf einer durchgehenden Karte, tieferer Ausbau von Gildenräumen und weiteren Verknüpfungen zwischen Berufen, Ausrüstung und Begleitern.
+
+## Gameplay-Ausbau Phase 3
+
+- Gänge verbinden die bestehenden Dungeon-Kammern auf einer durchgehenden Karte. Die Minikarte deckt Kammern beim Betreten auf. Rast aktiviert einen Prüfpunkt innerhalb der laufenden Instanz. Hinter einer Wandplatte steht je Dungeon ein optionaler Wächter. Truhen, Wächter und Hauptbosse begrenzen ihre Belohnungen je Schwierigkeit auf einen Anspruch pro Tag.
+- Je Klasse vier Pfadtalente und drei speicherbare Fertigkeitsleisten. Talentwechsel und Rücksetzung erfolgen außerhalb von Kampfszenen. PvP verwendet die Grundwirkung und Grundkosten der Fertigkeiten.
+- Antippbare Treppen, Möbelaktionen und Werkstattmaterial aus der Haustruhe. Gildenhauptquartiere erhalten je nach Ausbaustufe Gildenkasse, Schmiede, Atelier und Versorgungsküche.

@@ -1,10 +1,10 @@
-import { DUNGEON_LAYOUT, DIFFS, RUNS, ITEMS } from '@nam/game-data';
+import { DUNGEON_LAYOUT, dungeonX, dungeonRoomAt, DIFFS, RUNS, ITEMS } from '@nam/game-data';
 import { H } from './handlers';
 import { sys, rnd, clamp, dist, type Player, type DungeonState } from './state';
 import { publishProgress } from './character-save';
 import { invAdd, recalc } from './chars';
 import { heal, damagePlayer } from './game';
-import { enterRoom, rewardMult } from './dungeon-run';
+import { enterRoom, revealDungeonGuard, rewardMult } from './dungeon-run';
 const S = (v: any, n = 64) => (typeof v === 'string' ? v.slice(0, n) : '');
 const run = (p: Player): DungeonState | null => (p.dungeon?.dungeon.run ? p.dungeon.dungeon : null);
 const guard = (p: Player) => { const d = run(p); return !d ? 'Du bist in keinem Dungeon-Lauf' : p.dead ? 'Du bist tot' : d; };
@@ -16,32 +16,53 @@ H.dungeonDiff = (p, m) => {
 H.dungeonNext = (p) => {
   const d = guard(p); if (typeof d === 'string') return d; const r = d.run!, def = RUNS[d.id], room = def.rooms[r.room];
   if (r.done) return 'Der Dungeon ist bereits bezwungen – verlasse ihn über „Zur Karte“';
+  if (r.secret === 'fighting') return 'Besiege zuerst den verborgenen Wächter';
   if (!r.cleared) return room.kind === 'trap' ? 'Löse zuerst die Falle' : 'Besiege zuerst alle Gegner';
   if (r.room + 1 >= def.rooms.length) return 'Letzter Raum';
-  if (dist(p, DUNGEON_LAYOUT.door) > 5) return 'Geh zuerst zur Tür';
-  r.room++; enterRoom(d);
+  if (dist(p, { ...DUNGEON_LAYOUT.door, x: dungeonX(r.room, DUNGEON_LAYOUT.door.x) }) > 5) return 'Geh zuerst zur Tür';
+  r.room++;
+  enterRoom(d);
+  p.dx = dungeonX(r.room, DUNGEON_LAYOUT.entry.x);
+  p.dy = DUNGEON_LAYOUT.entry.y;
 };
 /** Falle: entschärfen (INT/DEX), ausweichen (AGI/DEX) oder aushalten (VIT/STA). Der Wurf gilt für die ganze Gruppe. */
 H.dungeonTrap = (p, m) => {
   const d = guard(p); if (typeof d === 'string') return d; const r = d.run!, room = RUNS[d.id].rooms[r.room];
-  if (room.kind !== 'trap' || !room.trap) return 'Hier ist keine Falle'; if (r.trapDone) return 'Die Falle ist bereits gelöst';
+  if (dungeonRoomAt(p.x) !== r.room || room.kind !== 'trap' || !room.trap) return 'Hier ist keine Falle'; if (r.trapDone) return 'Die Falle ist bereits gelöst';
   const mode = S(m.mode, 8); const a = p.c.attrs;
   const stat = mode === 'disarm' ? a.int + a.dex : mode === 'evade' ? a.agi + a.dex : mode === 'endure' ? a.vit + a.sta : -1; if (stat < 0) return 'Unbekannte Vorgehensweise';
-  if (dist(p, DUNGEON_LAYOUT.fixture) > 8) return 'Geh zuerst zur Falle';
+  if (dist(p, { ...DUNGEON_LAYOUT.fixture, x: dungeonX(dungeonRoomAt(p.x), DUNGEON_LAYOUT.fixture.x) }) > 8) return 'Geh zuerst zur Falle';
   const need = 20 + p.c.level * 2.4; const chance = clamp(.3 + .6 * stat / need, mode === 'endure' ? .45 : .25, .93);
   const ok = Math.random() < chance; r.trapDone = true; r.cleared = true;
   for (const q of d.players) {
+    if (dungeonRoomAt(q.x) !== r.room || q.dead) continue;
     if (ok) { const g = Math.round(q.c.level * 30 * rewardMult(d)); q.c.gold += g; q.dirty = true; sys(q, `${room.trap.name}: ${mode === 'disarm' ? 'entschärft' : mode === 'evade' ? 'ausgewichen' : 'überstanden'} (+${g} Gold)`, 'loot'); }
     else { const dmg = Math.round(q.st.maxHp * room.trap.dmg * (mode === 'endure' ? .5 : 1)); q.c.hp = Math.max(1, q.c.hp - dmg); sys(q, `${room.trap.name} löst aus! −${dmg} Leben`, 'err'); }
   }
   r.trapText = ok ? `Erfolg (${Math.round(chance * 100)} %)` : `Fehlgeschlagen (${Math.round(chance * 100)} %)`;
 };
+H.dungeonSecret = (p) => {
+  const d = guard(p);
+  if (typeof d === 'string') return d;
+  const r = d.run!;
+  if (dungeonRoomAt(p.x) !== r.room || RUNS[d.id].rooms[r.room].kind !== 'treasure') return 'Hier ist keine lose Wandplatte';
+  if (!r.looted.includes(p.id)) return 'Untersuche zuerst die Truhe';
+  if (r.secret) return 'Die Wandplatte wurde bereits geöffnet';
+  const point = { ...DUNGEON_LAYOUT.secret, x: dungeonX(r.room, DUNGEON_LAYOUT.secret.x) };
+  if (dist(p, point) > 8) return 'Geh zur losen Wandplatte';
+  const name = revealDungeonGuard(d);
+  sys(p, `${name} tritt aus der Nische hervor.`, 'boss');
+};
 H.dungeonLoot = (p) => {
   const d = guard(p); if (typeof d === 'string') return d; const r = d.run!, def = RUNS[d.id];
-  if (def.rooms[r.room].kind !== 'treasure') return 'Hier ist keine Truhe'; if (r.looted.includes(p.id)) return 'Du hast die Truhe bereits geleert';
-  if (dist(p, DUNGEON_LAYOUT.fixture) > 8) return 'Geh zuerst zur Truhe';
+  if (def.rooms[dungeonRoomAt(p.x)]?.kind !== 'treasure') return 'Hier ist keine Truhe'; if (r.looted.includes(p.id)) return 'Du hast die Truhe bereits geleert';
+  if (dist(p, { ...DUNGEON_LAYOUT.fixture, x: dungeonX(dungeonRoomAt(p.x), DUNGEON_LAYOUT.fixture.x) }) > 8) return 'Geh zuerst zur Truhe';
+  const day = String(Math.floor(Date.now() / 864e5));
+  const key = 'dungeonTreasure:' + d.id + ':' + r.diff;
+  if (p.c.choices[key] === day) return 'Diese Truhe wurde heute bereits geöffnet';
   r.looted.push(p.id); const t = def.tier, rew = rewardMult(d), gold = Math.round(p.c.level * 55 * rew);
   publishProgress(p, () => {
+    p.c.choices[key] = day;
     p.c.gold += gold; invAdd(p.c, `pot_hp_${t}`, 3); invAdd(p.c, `m_gem_${t}`, 2 + Math.floor(rew)); invAdd(p.c, `elx_atk_${t}`, 1);
     if (Math.random() < .08 * rew) invAdd(p.c, 'reset_stone', 1);
     sys(p, `Truhe: +${gold} Gold, Tränke, Edelsteine und ein Elixier.`, 'loot');
@@ -49,8 +70,9 @@ H.dungeonLoot = (p) => {
 };
 H.dungeonRest = (p) => {
   const d = guard(p); if (typeof d === 'string') return d; const r = d.run!;
-  if (RUNS[d.id].rooms[r.room].kind !== 'rest') return 'Hier kannst du nicht rasten'; if (r.rested) return 'Die Rast wurde bereits genutzt';
-  if (dist(p, DUNGEON_LAYOUT.fixture) > 8) return 'Geh zuerst zur Raststelle';
+  if (RUNS[d.id].rooms[dungeonRoomAt(p.x)]?.kind !== 'rest') return 'Hier kannst du nicht rasten'; if (r.rested) return 'Die Rast wurde bereits genutzt';
+  if (dist(p, { ...DUNGEON_LAYOUT.fixture, x: dungeonX(dungeonRoomAt(p.x), DUNGEON_LAYOUT.fixture.x) }) > 8) return 'Geh zuerst zur Raststelle';
+  r.checkpoint = dungeonRoomAt(p.x);
   r.rested = true; for (const q of d.players) { q.c.hp = q.st.maxHp; q.c.res = q.st.maxRes; q.dirty = true; sys(q, 'Du rastest und kommst vollständig zu Kräften.', 'sys'); }
 };
 void heal; void damagePlayer; void rnd; void recalc; void ITEMS;
