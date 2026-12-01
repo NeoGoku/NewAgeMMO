@@ -1,5 +1,5 @@
 /** Erfolge: Fortschritt wird serverseitig aus dem Charakterzustand abgeleitet (keine Zusatzzähler nötig). */
-export type AchMetric = 'kills' | 'elites' | 'bosses' | 'quests' | 'level' | 'prestige' | 'places' | 'pets' | 'gold' | 'prof' | 'streak';
+export type AchMetric = 'kills' | 'elites' | 'bosses' | 'quests' | 'level' | 'prestige' | 'places' | 'pets' | 'gold' | 'prof' | 'streak' | 'species' | 'legend' | 'rare' | 'wave' | 'rush' | 'bonus' | 'enh' | 'petspecies' | 'regional';
 export interface AchDef { id: string; name: string; desc: string; metric: AchMetric; target: number; gold: number; title?: string }
 const A = (id: string, name: string, desc: string, metric: AchMetric, target: number, gold: number, title?: string): AchDef => ({ id, name, desc, metric, target, gold, title });
 export const ACHIEVEMENTS: AchDef[] = [
@@ -27,5 +27,23 @@ export const ACHIEVEMENTS: AchDef[] = [
   A('gold_10k', 'Wohlhabend', 'Besitze 10.000 Gold.', 'gold', 10000, 500),
   A('gold_1m', 'Magnat', 'Besitze 1.000.000 Gold.', 'gold', 1000000, 20000, 'Magnat'),
   A('streak_7', 'Treuer Begleiter', 'Erreiche eine 7-Tage-Anmeldeserie.', 'streak', 7, 1000, 'der Treue'),
+  // Sammlungen und Langzeitziele
+  A('species_15', 'Bestiarium I', 'Besiege 15 verschiedene Gegnerarten.', 'species', 15, 1500, 'Tierkundler'),
+  A('species_35', 'Bestiarium II', 'Besiege 35 verschiedene Gegnerarten.', 'species', 35, 6000, 'Monsterforscher'),
+  A('species_60', 'Bestiarium III', 'Besiege 60 verschiedene Gegnerarten.', 'species', 60, 20000, 'Bestiarium-Meister'),
+  A('rare_5', 'Seltenheitenjäger', 'Besiege 5 seltene Gegner.', 'rare', 5, 2500, 'Seltenheitenjäger'),
+  A('legend_1', 'Legendentöter', 'Besiege einen legendären Gegner.', 'legend', 1, 6000, 'Legendentöter'),
+  A('legend_4', 'Bezwinger der Legenden', 'Besiege 4 legendäre Gegner.', 'legend', 4, 30000, 'der Unbesiegbare'),
+  A('regional_8', 'Gebietskenner', 'Besiege 8 verschiedene regionale Gegnerarten.', 'regional', 8, 8000, 'Gebietskenner'),
+  A('wave_10', 'Turmstürmer', 'Erreiche Welle 10 im Endlosturm.', 'wave', 10, 10000, 'Turmstürmer'),
+  A('wave_30', 'Unaufhaltsam', 'Erreiche Welle 30 im Endlosturm.', 'wave', 30, 60000, 'der Unaufhaltsame'),
+  A('wave_60', 'Jenseits der Grenze', 'Erreiche Welle 60 im Endlosturm.', 'wave', 60, 200000, 'Grenzenloser'),
+  A('rush_4', 'Bossbrecher II', 'Bezwinge 4 Bosse im Bossansturm.', 'rush', 4, 20000, 'Ansturmbrecher'),
+  A('rush_8', 'Herr der Bosse', 'Bezwinge alle 8 Bosse im Bossansturm.', 'rush', 8, 100000, 'Herr der Bosse'),
+  A('bonus_25', 'Trainingsfleiß', 'Kaufe 25 Zusatz-Attributpunkte.', 'bonus', 25, 3000, 'Der Fleißige'),
+  A('bonus_100', 'Grenzgänger', 'Kaufe 100 Zusatz-Attributpunkte.', 'bonus', 100, 40000, 'Grenzgänger'),
+  A('enh_5', 'Schmiedegeselle', 'Verbessere einen Gegenstand auf +5.', 'enh', 5, 2000),
+  A('enh_10', 'Meisterschmied', 'Verbessere einen Gegenstand auf +10.', 'enh', 10, 15000, 'Meisterschmied'),
+  A('petsp_6', 'Tiersammler', 'Besitze 6 verschiedene Pet-Arten.', 'petspecies', 6, 5000, 'Tiersammler'),
 ];
 export const ACH_BY_ID: Record<string, AchDef> = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));

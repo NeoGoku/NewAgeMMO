@@ -69,3 +69,25 @@ Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch T
 - Layout: Das Routenpanel überdeckt auf dem Handy nicht mehr die Kartenbedienelemente (Schließen-Knopf, Auswahl Fortbewegung).
 - Geprüft im Chromium (390 px): Vorschau, Neu berechnen, Start, Pause, Fortsetzen, Abbrechen, Stopp; Restdistanz und Ankunftszeit (1,5 km in 19 Min. = Gehtempo 5 km/h).
 - Offen: Straßenrouting außerhalb des Braunschweiger Gehwegnetzes setzt einen konfigurierten Routendienst (`VALHALLA_URL`) voraus. GPS-Modus und Geräteabnahme nicht betroffen bzw. nicht geprüft.
+
+## Sitzung 6 (Großer Ausbau, Pakete nacheinander)
+
+### Paket 1 + 3 (Monster, Beute, Ausrüstung) – umgesetzt
+- Gegner: +26 normale Gegner (Lücken Stufe 5–98) mit Resistenzen und Schwächen (`MobDef.weak`, `res` negativ = Schwäche, wirkt bereits im Schadensmodell), 7 benannte seltene Gegner, 4 legendäre (streifen kachelweise über die Karte, einzigartige Beute), 8 regionale Gegner (nur im passenden Gelände: Moor, Fels, Wald, Industrie). Neue Gegnerfertigkeiten: Verbrennung (Feuer-DoT), Eisfessel (Verlangsamung), Lebensentzug.
+- Spawns: `geo-spawn.ts` (`pickRare`, `pickRegional`, `pickLegendary`); Wasser/Gelände-Prüfung und Stufenausgleich (jede Stufe 1–100 hat einen normalen Gegner ≤ 7 Stufen Abstand, getestet) bleiben unverändert.
+- Ausrüstung: zufällige Affixe (15 Arten, 1–4 je Seltenheit), Sockel (Selten 1, Episch 2, Legendär 3, zusätzlich bohrbar bis 3), 30 Edelsteine (6 Arten × 5 Güten, 3→1 verschmelzen), 6 Verzauberungen, Affixe neu würfeln, Sperren, Zerlegen (Essenzen, Barren, Edelsteine zurück), 4 legendäre Schmuckstücke und 8 legendäre Klassenwaffen mit Unikat-Effekten. Neue Werte: Durchdringung, Elementarresistenzen (wirken im Kampf).
+- Beute geht bei vollem Inventar per Post zu (Ausrüstung, Edelsteine, Wertgegenstände).
+- UI: Inventar mit Suche, Filter (Selten+, Edelsteine), Sammel-Zerlegen, Vergleich mit getragenem Teil, Schmiede-Bereich am Gegenstand.
+- Server: `apps/server/src/forge.ts`, Test `tests/expansion.ts`. Alte Spielstände bleiben gültig (neue `ItemInst`-Felder sind optional).
+
+### Pakete 2, 4, 5, 6, 9, 12 (Teilumfang) – umgesetzt
+- Kampf: Auto-Farm wählt Ziele nach Nähe, Seltenheit/Elite und laufendem Kampf; Fertigkeitswahl bewertet Heilbedarf, Schwächen/Resistenzen, Flächenziele, laufende DoTs und angekündigte Angriffe (Betäubung). Manuelle Fertigkeiten haben 1,5 s Vorrang (`Player.manualAt`). Neu: Durchdringung und Elementarresistenz (Affixe, Edelsteine, Verzauberungen, Unikat-Effekte), 8 legendäre Klassenwaffen.
+- Quests: Kopfgelder (täglich/wöchentlich) für alle neuen Gegnerarten (überall erfüllbar), Story-Kette „Gerüchte über Fenrir … Aegis und Nyx“ (`k_legend`, 6 Schritte, Stufen 20–90).
+- Endgame (Stufe 100, Levelgrenze bleibt): Endlosturm (Wellen mit wachsender Härte, Beute je Welle, alle 10 Wellen Ausrüstung der höchsten Stufe) und Bossansturm (alle Bosse/Legenden nacheinander, legendäre Klassenwaffen ab Sieg 4). Server `endless.ts`, Panel „Endgame“ im Menü.
+- Pets/Reittiere: 8 neue Pet-Arten (inkl. Eier-Drops je Gegnerfamilie), 5 neue Reittiere (31–120 km/h, drei davon fliegend).
+- Gilde: Forschung „Handel“ (+2 % Gold je Stufe) und „Spurensuche“ (+2 % Beutechance je Stufe) im Gildenfenster.
+- Langzeit: 18 neue Erfolge/Titel (Bestiarium I–III, Seltene/Legendäre, Regionale, Turm-Wellen, Bossansturm, Zusatzpunkte, Verbesserung, Pet-Arten).
+
+### Offen / ehrlich begrenzt
+- Nicht umgesetzt: neue Dungeon-Layouts mit Rätseln, neue Klassen-Story-Zweige mit Dialogbäumen, Berufs-/Rezepterweiterungen, Immobilien-Datenquellen und Möbel, Gildenterritorien-Erweiterung, Kartenstile/3D-Materialien/Luftbilder/Routing-Abdeckung, zusätzliche Mobil-Layouts. Bestehende Funktionen wurden unverändert erhalten; Routing (PR #22) unberührt.
+- Balance der neuen Gegner/Belohnungen beruht auf der zentralen Modellkurve, nicht auf Spielerdaten. Keine Geräteabnahme (iOS/Android).

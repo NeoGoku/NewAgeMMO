@@ -14,7 +14,15 @@ const FAM_WEIGHTS: Record<number, Partial<Record<Fam, number>>> = {
 const DENSITY: Record<number, number> = { [T.forest]: .95, [T.grass]: .65, [T.farm]: .55, [T.residential]: .5, [T.commercial]: .4, [T.industrial]: .75, [T.rock]: .8, [T.wetland]: .6, [T.other]: .45, [T.water]: 0 };
 
 const POOLS = { normal: [] as MobDef[], elite: [] as MobDef[], boss: [] as MobDef[] };
-for (const mob of Object.values(MOBS)) POOLS[mob.role].push(mob);
+const SPECIAL = { rare: [] as MobDef[], legendary: [] as MobDef[], regional: [] as MobDef[] };
+for (const mob of Object.values(MOBS)) { if (mob.tag) SPECIAL[mob.tag].push(mob); else POOLS[mob.role].push(mob); }
+const nearest = (pool: MobDef[], level: number, seed: number) => { const d = Math.min(...pool.map(m => Math.abs(m.lvl - level))); const c = pool.filter(m => Math.abs(m.lvl - level) === d); return c[seed % c.length]; };
+/** Regionale Gegner passen zum Gelände (wetland/rock/forest/industrial), nur wenn ihre Stufe ≤ 12 abweicht. */
+export function pickRegional(terrain: string, level: number, seed: number): MobDef | undefined {
+  const pool = SPECIAL.regional.filter(m => m.region === terrain && Math.abs(m.lvl - level) <= 12); return pool.length ? nearest(pool, level, seed) : undefined;
+}
+export const pickRare = (level: number, seed: number, fam?: Fam) => { const f = SPECIAL.rare.filter(m => !fam || m.fam === fam); const pool = f.some(m => Math.abs(m.lvl - level) <= 14) ? f : SPECIAL.rare; return nearest(pool, level, seed); };
+export const pickLegendary = (level: number, seed: number) => nearest(SPECIAL.legendary, level, seed);
 export function pickMob(role: MobDef['role'], level: number, seed: number, fam?: Fam): MobDef {
   let pool = POOLS[role];
   // Art nur verwenden, wenn sie in Reichweite der Gebietsstufe vorkommt (z. B. gibt es Menschen/Roboter erst ab Stufe 13)
@@ -98,10 +106,16 @@ export function populateCell(cell: { row: number; column: number; width: number 
     const fam = famFor(terrain, region, famRoll);
     if (!fam) continue;
     const special = (seed >>> 7) % 100;
-    if (special < 2) { // selten: stärkerer Elitegegner mit Kennzeichnung
+    if (special < 2) { // selten: benannter seltener Gegner mit eigener Beute (oder verstärkter Elite)
+      const named = pickRare(level, seed, fam);
+      if (named && Math.abs(named.lvl - level) <= 14) { ctx.keep(mobObject(named, lat, lon, `m:${id}:${i}`, { rare: true, ttl: MOB_TTL.elite * 2, terrain: Object.keys(T)[terrain] }, `Selten: ${named.name}`)); continue; }
       const mob = pickMob('elite', level + 6, seed, fam);
       ctx.keep(mobObject(mob, lat, lon, `m:${id}:${i}`, { rare: true, ttl: MOB_TTL.elite * 2, terrain: Object.keys(T)[terrain] }, `Seltener ${mob.name}`));
-    } else if (special < 12) {
+    } else if (special < 8 && terrain !== T.residential) { // regionaler Gegner des Geländes
+      const rg = pickRegional(Object.keys(T)[terrain], level, seed);
+      if (rg) ctx.keep(mobObject(rg, lat, lon, `m:${id}:${i}`, { ttl: MOB_TTL.normal, terrain: Object.keys(T)[terrain], regionalMob: true }));
+      else ctx.keep(mobObject(pickMob('normal', Math.max(1, level), seed, fam), lat, lon, `m:${id}:${i}`, { ttl: MOB_TTL.normal, terrain: Object.keys(T)[terrain] }));
+    } else if (special < 14) {
       const mob = pickMob('elite', level + 3, seed, fam);
       ctx.keep(mobObject(mob, lat, lon, `m:${id}:${i}`, { ttl: MOB_TTL.elite, terrain: Object.keys(T)[terrain] }));
     } else {
@@ -144,6 +158,10 @@ export function tileFeatures(x: number, y: number): GeoObj[] {
       const mob = pickMob('boss', Math.floor((region.lvl[0] + region.lvl[1]) / 2), h);
       out.push(mobObject(mob, at[0], at[1], `b:${key}`, { ttl: MOB_TTL.boss, regional: true, area: region.name, mechanic: mob.phases?.length ? 'phasen' : 'wucht' }, `Weltboss ${mob.name}`));
     }
+  }
+  if (h % 23 === 5) { // umherziehender legendärer Gegner (deterministisch je Kachel, hält sich auf Land auf)
+    const at = spot(x, y, 'lg:' + key, [T.forest, T.grass, T.rock, T.wetland, T.farm]);
+    if (at) { const mob = pickLegendary(Math.floor((region.lvl[0] + region.lvl[1]) / 2), h); out.push(mobObject(mob, at[0], at[1], `g:${key}`, { rare: true, legendary: true, ttl: MOB_TTL.boss, regional: true, area: region.name }, `Legendär: ${mob.name}`)); }
   }
   return out;
 }
