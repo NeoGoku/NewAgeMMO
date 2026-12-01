@@ -134,10 +134,7 @@ export async function createCore(store: Store, opts: { backupEveryMs?: number; p
           await G.store.del('chars', c.id);
           await G.store.flush();
         } catch (error) {
-          const freeSlots = [0, 1, 2].filter(slot => !mine.some(character => character.slot === slot));
-        c.slot = m.slot === undefined ? freeSlots[0] : m.slot;
-        if (!freeSlots.includes(c.slot!)) return R('Dieser Charakterplatz ist nicht verfügbar');
-        G.chars.set(c.id, c);
+          G.chars.set(c.id, c);
           throw error;
         }
         discardPropertyHouse(c);
