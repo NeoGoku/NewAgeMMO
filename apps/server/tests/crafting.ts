@@ -53,7 +53,7 @@ console.log(`Handwerk OK (${ok})`);
 }
 { // Wohnen: Heim-Werkstatt und Komfortbonus
   const h: any = { id: 'h1', kind: 'player', ownerId: c.id, ownerName: 'P', slot: 1, style: 'modern', floors: 1, furniture: [{ id: 'f1', furn: 'furn_loom', x: 0, y: 0, rot: 0, floor: 0 }, { id: 'f2', furn: 'furn_piano', x: 4, y: 0, rot: 0, floor: 0 }, { id: 'f3', furn: 'furn_chest2', x: 8, y: 0, rot: 0, floor: 0 }, { id: 'f4', furn: 'furn_statue', x: 9, y: 4, rot: 0, floor: 0 }], visit: 'private', stash: [], garden: null, created: 0 };
-  G.houses.set(h.id, h); p.houseId = h.id; p.loc = 'lindenhain'; c.prof.tailoring = { lvl: 10, exp: 0 }; p.fx = [];
+  G.houses.set(h.id, h); p.houseId = h.id; (p as any).houseFloor = 0; p.loc = 'lindenhain'; c.prof.tailoring = { lvl: 10, exp: 0 }; p.fx = [];
   assert.ok(!/Werkstatt/.test(String(H.craft(p, { recipe: 'r_i_cloth_0', qty: 1 }))), 'Webstuhl schaltet Schneiderei frei'); pass('Heim-Werkstatt (Webstuhl)');
   c.inventory.push(mkItem('m_fiber_0', 10)); p.houseId = h.id;
   assert.equal(H.houseRest(p, {}), undefined); assert.ok(p.fx.some(f => f.k === 'b_atk'), 'Komfortbonus'); pass('Wohnkomfort-Buff beim Ausruhen');
@@ -71,4 +71,9 @@ console.log(`Handwerk OK (${ok})`);
   const { explorePoi, EXPLORE_KINDS } = await import('../src/exploration'); c.level = 45; p.fx = [];
   for (const k of EXPLORE_KINDS) { const gold = c.gold; explorePoi(p, k); assert.ok(c.gold > gold || k === 'shrine'); }
   assert.equal(c.choices.explored, '4'); pass('Fundorte belohnen und zählen Entdeckungen'); console.log('Erkundung OK');
+}
+{ // Gebietsbonus und neue Story-Zweige
+  const { territoryExpBonus, QUESTS, validateData } = await import('@nam/game-data');
+  assert.equal(territoryExpBonus(2), .06); assert.equal(territoryExpBonus(9), .15); assert.deepEqual(validateData(), []);
+  assert.ok(QUESTS.erbe_rat.branch?.option === 'rat' && QUESTS.erbe_schatten.branch?.option === 'schatten'); pass('Gebietsbonus, Datenvalidierung, Erbe-Zweige'); console.log('Welt OK');
 }

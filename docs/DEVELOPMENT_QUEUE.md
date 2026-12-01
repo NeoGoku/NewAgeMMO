@@ -56,3 +56,4 @@
 - Gameplay-Ausbau (Sitzung 3): Quests (Wochen-/Wiederhol-/Kopfgeld-/Kettenquests, Klassenketten), Dungeon-Läufe (Räume, Fallen, Schatz, Rast, Boss, 3 Schwierigkeiten, exklusive Beute), Ausrüstungsverbesserung +1..+10, Rezeptentdeckung, Fertigkeitsränge, Passive/Setboni, Pet-Eigenschaften/-Fähigkeiten/-Fokustraining, Heim-Werkstätten/Wohnkomfort, Gildenaufträge/-Hauptquartier/-Einkommen, Fundorte und Plünderlager. Tests: `crafting.ts`, `dungeon-run.ts`.
 - Phase 2: Dungeon-Kammern mit Bewegungsgrenzen, Interaktionsreichweiten und Neonkrater-Eingang umgesetzt. Browserabnahme offen.
 - Phase 2: Weitere Dialogketten, differenzierte Klassenpfade, Gildenräume und Weltereignisse bleiben ausbaufähig.
+- Phase 3: Weiterer Ausbau von räumlichen Dungeon-Abzweigungen und Messung der Kampf- und Wirtschaftsprogression offen.

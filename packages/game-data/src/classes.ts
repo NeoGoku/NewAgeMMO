@@ -108,6 +108,20 @@ export const SPECIALIZATIONS = {
   ward: { name: 'Schutz', level: 40 },
 } as const;
 export type Specialization = keyof typeof SPECIALIZATIONS;
+export const PATH_TALENTS = {
+  impact: { path: 'assault', level: 35, name: 'Durchschlagskraft', desc: 'Die Angriffsfertigkeit verursacht 20 % mehr Schaden.', power: 1.2, cooldown: 1, cost: 1 },
+  tempo: { path: 'assault', level: 35, name: 'Schnelle Folge', desc: 'Die Angriffsfertigkeit klingt 25 % schneller ab.', power: 1, cooldown: .75, cost: 1 },
+  resolve: { path: 'ward', level: 55, name: 'Standhaftigkeit', desc: 'Die Schutzfertigkeit heilt oder absorbiert 25 % mehr.', power: 1.25, cooldown: 1, cost: 1 },
+  reserve: { path: 'ward', level: 55, name: 'Kraftreserve', desc: 'Die Schutzfertigkeit verbraucht 30 % weniger Ressource und klingt 15 % schneller ab.', power: 1, cooldown: .85, cost: .7 },
+} as const;
+export type PathTalent = keyof typeof PATH_TALENTS;
+
+export function pathTalent(id: unknown, path: string | undefined, level: number) {
+  if (typeof id !== 'string' || !Object.hasOwn(PATH_TALENTS, id)) return;
+  const talent = PATH_TALENTS[id as PathTalent];
+  if (talent.path === path && level >= talent.level) return talent;
+}
+
 for (const cls of classes) {
   const [attack, defense] = specializationNames[cls.id];
   const element = cls.skills[0].el;

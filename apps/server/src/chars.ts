@@ -1,3 +1,4 @@
+import { territoryExpBonus } from '@nam/game-data'; import { territoriesHeldBy } from './guild-territories';
 import { BAL, setBonusOf, CLASS_BASE, derive, expToNext, gearOf, pvpAttrs, pvpGear, bonusPointCost, RARITY_MULT, type Character, type ClassId, type ItemInst, type Look, type Rarity, type Slot, type Attrs, type Derived } from '@nam/shared';
 import { ITEMS, CLASSES, defaultHotbar, SPECIES } from '@nam/game-data';
 import { START_LOC } from '@nam/game-data';
@@ -49,7 +50,7 @@ export function recalc(p: Player) {
 export const curSt = (p: Player, pvp: boolean): Derived => (pvp && p.pvpSt ? p.pvpSt : p.st);
 export const expNeeded = (c: Character) => c.level >= BAL.maxLevel ? BAL.prestigeExp : expToNext(c.level);
 export function gainExp(p: Player, amount: number) {
-  const c = p.c; amount = Math.floor(amount * (1 + ((G.guilds.get(c.guildId || '')?.skills.exp || 0) * .02))); if (amount <= 0) return;
+  const c = p.c; amount = Math.floor(amount * (1 + ((G.guilds.get(c.guildId || '')?.skills.exp || 0) * .02) + (c.guildId ? territoryExpBonus(territoriesHeldBy(c.guildId)) : 0))); if (amount <= 0) return;
   if (c.level >= BAL.maxLevel) { c.pexp += amount; while (c.pexp >= BAL.prestigeExp) { c.pexp -= BAL.prestigeExp; c.prestige++; c.statPoints++; sys(p, `Prestige-Rang ${c.prestige} erreicht! +1 Attributpunkt, +1 % alle Werte.`, 'sys'); p.evq.push({ k: 'lvl', x: p.x, y: p.y - 10, v: 'Prestige ' + c.prestige }); recalc(p); } return; }
   c.exp += amount; let up = false;
   while (c.level < BAL.maxLevel && c.exp >= expToNext(c.level)) { c.exp -= expToNext(c.level); c.level++; c.statPoints += 1; up = true; }

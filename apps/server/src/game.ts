@@ -1,9 +1,10 @@
+import { pathTalent } from '@nam/game-data';
 import { guildQuestAdd } from './guild-quest';
 import { initRun, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { finishTravel, leaveDungeon } from './world';
 import { publishProgress } from './character-save';
 import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
-import { DUNGEON_LAYOUT, RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, PET_TRAITS, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
+import { DUNGEON_LAYOUT, dungeonRoomAt, dungeonX, RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, PET_TRAITS, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
 import { invAdd, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
 import { questEvent, recordRegionalEvent, recordRegionalHunt } from './quests';
@@ -57,7 +58,7 @@ const fxHas = (fx: Fx[], k: string) => fx.some(f => f.k === k && f.until > now()
 const addFx = (fx: Fx[], k: string, dur: number, v: number, src?: string) => { const t = now(); const e = fx.find(f => f.k === k && f.src === src); if (e) { e.until = t + dur * 1000; e.v = Math.max(e.v, v); } else fx.push({ k, until: t + dur * 1000, v, src, next: t + 1000 }); };
 const locOf = (p: Player) => p.dungeon?.dungeon ?? G.locs.get(p.loc)!;
 const inPvp = (p: Player) => !p.mapEncounter && !!(LOCS[p.loc].pvp || p.duel);
-export const canEngageMob = (p: Player, m: Mob) => p.mapEncounter === m.mapEncounter && p.dungeon?.dungeon === m.dungeon;
+export const canEngageMob = (p: Player, m: Mob) => p.mapEncounter === m.mapEncounter && p.dungeon?.dungeon === m.dungeon && (!m.dungeon?.run || dungeonRoomAt(p.x) === dungeonRoomAt(m.hx));
 const isPrimaryEncounter = (m: Mob) => m.mapEncounter?.target === m.uid;
 function weatherMult(l: LocState, el: string) { return (WEATHER[l.weather]?.el[el] ?? 1) * (isNight() ? (el === 'shadow' ? 1.1 : el === 'light' ? .95 : 1) : 1); }
 // ---------- Schaden ----------
@@ -112,7 +113,7 @@ function killMob(l: LocState, m: Mob) {
   if (m.dungeon && m.def.role === 'boss') m.respawnAt = Infinity;
   const rewarded = new Set<Player>();
   const parts: Player[] = []; const seen = new Set<string>();
-  for (const pid of Object.keys(m.dmg)) { const p = G.players.get(pid); if (p && p.online && l.players.has(p) && !seen.has(p.id)) { seen.add(p.id); parts.push(p); if (p.partyId && !m.mapEncounter && !challenge) for (const mid of G.parties.get(p.partyId)?.members || []) { const q = G.players.get(mid); if (q && q.online && l.players.has(q) && !q.dead && !seen.has(q.id)) { seen.add(q.id); parts.push(q); } } } }
+  for (const pid of Object.keys(m.dmg)) { const p = G.players.get(pid); if (p && p.online && l.players.has(p) && !seen.has(p.id)) { seen.add(p.id); parts.push(p); if (p.partyId && !m.mapEncounter && !challenge) for (const mid of G.parties.get(p.partyId)?.members || []) { const q = G.players.get(mid); if (q && q.online && l.players.has(q) && !q.dead && canEngageMob(q, m) && !seen.has(q.id)) { seen.add(q.id); parts.push(q); } } } }
   const groups = new Map<string, Player[]>(); for (const p of parts) { const k = p.partyId || p.id; (groups.get(k) || groups.set(k, []).get(k)!).push(p); }
   for (const [, g] of groups) {
     const n = g.length; const bonus = 1 + .15 * (n - 1); const party = n > 1 ? G.parties.get(g[0].partyId!) : null; const totLv = g.reduce((s, p) => s + p.c.level, 0);
@@ -120,7 +121,7 @@ function killMob(l: LocState, m: Mob) {
       const share = party?.expMode === 'level' ? p.c.level / totLv : 1 / n; const diff = p.c.level - m.lvl; const lf = diff > 8 ? Math.max(.1, 1 - (diff - 8) * .1) : 1;
       if ((m.dmg[p.id] || 0) < m.maxHp * (m.def.role === 'boss' ? .005 : .0) && (challenge || n === 1)) continue;
       const countsForQuest = !m.add || isPrimaryEncounter(m);
-      const bossReward = m.dungeon && m.def.role === 'boss' && !challenge ? 'dungeonReward:' + m.def.id + (m.dungeon.run ? ':' + m.dungeon.run.diff : '') : undefined;
+      const bossReward = m.dungeon && (m.def.role === 'boss' || m.chamberGuard) && !challenge ? (m.chamberGuard ? 'dungeonGuard:' + m.dungeon.id : 'dungeonReward:' + m.def.id) + (m.dungeon.run ? ':' + m.dungeon.run.diff : '') : undefined;
       const rewardDay = String(Math.floor(now() / 864e5));
       if (bossReward && p.c.choices[bossReward] === rewardDay) {
         sys(p, 'Die Gruppenbelohnung für diesen Boss hast du heute bereits erhalten.');
@@ -136,7 +137,10 @@ function killMob(l: LocState, m: Mob) {
           p.c.geoChallengeRewards = { ...active, [challengeKey]: challenge.endsAt };
           if (challenge.kind === 'event') recordRegionalEvent(p, challenge.point);
         }
-        if (bossReward) p.c.choices[bossReward] = rewardDay;
+        if (bossReward) {
+          p.c.choices[bossReward] = rewardDay;
+          if (m.dungeon?.run) runBossLoot(m.dungeon, p, !!m.chamberGuard);
+        }
         if (isPrimaryEncounter(m) && m.mapEncounter) p.c.loc = m.mapEncounter.origin;
         gainExp(p, m.def.exp * share * bonus * lf * (n > 1 ? n : 1) / (n > 1 ? 1 : 1)); lootFor(p, m, m.add ? .1 : 1); petExpGain(p, m.def.exp * .2);
         gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * (m.add ? .1 : 1) * (1 + petLoot(p))); p.c.gold += gold;
@@ -162,7 +166,6 @@ function killMob(l: LocState, m: Mob) {
     sys(p, `${challenge.title} beendet. Du hast nicht genug zum Kampf beigetragen.`, 'boss');
     leaveDungeon(p);
   }
-  if (m.dungeon?.run && m.def.role === 'boss' && !challenge) runBossLoot(m.dungeon, [...rewarded]);
   if (m.def.role === 'boss' && !challenge) toLoc(l, { t: 'chat', ch: 'boss', from: '', text: `${m.def.name} wurde besiegt!`, at: now() });
   if (m.def.role === 'boss' && !m.dungeon) for (const p of G.players.values()) if (p.online) sys(p, `⚔ ${m.def.name} wurde besiegt!`, 'boss');
   for (const p of l.players) if (p.target === m.uid) { p.target = null; if (p.auto && !p.autoFarm) p.auto = false; }
@@ -192,12 +195,14 @@ export function useSkill(p: Player, skillId: string): string | null {
   if (p.c.level < s0.lvl) return `Benötigt Level ${s0.lvl}`;
   if (p.dead) return 'Du bist tot';
   if (s0.specialization && p.c.choices.specialization !== s0.specialization) return 'Wähle zuerst diesen Pfad im Fertigkeitsbaum';
-  const rk = skillRankMods(p.c.skillRank?.[skillId]);
+  const pvp = inPvp(p);
+  const rk = skillRankMods(pvp ? 1 : p.c.skillRank?.[skillId]);
+  const talent = !pvp && s0.specialization ? pathTalent(p.c.choices.pathTalent, s0.specialization, p.c.level) : undefined;
   const combo = !!s0.specialization && (p.skillChainUntil ?? 0) > t;
-  const s = { ...s0, pow: s0.pow * rk.pow * (combo ? 1.25 : 1), cd: s0.cd * rk.cd, cost: Math.ceil(s0.cost * rk.cost) };
+  const s = { ...s0, pow: s0.pow * rk.pow * (combo ? 1.25 : 1) * (talent?.power ?? 1), cd: s0.cd * rk.cd * (talent?.cooldown ?? 1), cost: Math.ceil(s0.cost * rk.cost * (talent?.cost ?? 1)) };
   if (p.travel) return 'Du reist gerade'; if (p.stunnedUntil > t || fxHas(p.fx, 'stun')) return 'Betäubt'; if ((p.cd[skillId] || 0) > t) return 'Abklingzeit'; if (p.c.res < s.cost) return `Nicht genug ${CLASSES[p.c.cls].resource}`;
   const l = locOf(p); if (l.def.safe && !p.duel) { if (s.target === 'enemy' || s.target === 'aoe') return 'In sicheren Zonen nicht erlaubt'; }
-  const pvp = inPvp(p); const st = curSt(p, pvp); const magic = ['dark_mage', 'light_mage', 'summoner', 'healer'].includes(p.c.cls); let hits = 0;
+  const st = curSt(p, pvp); const magic = ['dark_mage', 'light_mage', 'summoner', 'healer'].includes(p.c.cls); let hits = 0;
   const foe = findFoe(p, l, s); const ally = findAlly(p, l);
   const needFoe = s.target === 'enemy' || s.target === 'aoe'; if (needFoe && !foe) return 'Kein Ziel'; if (foe && needFoe && !inRange(p, foe, s)) { approach(p, foe); return 'Zu weit entfernt'; }
   if (s0.specialization) {
@@ -219,7 +224,7 @@ export function useSkill(p: Player, skillId: string): string | null {
     case 'heal': { const tgt = (s.target === 'self' ? p : ally) || p; if (s.stat === 'cleanse') tgt.fx = tgt.fx.filter(f => !['dot', 'weak', 'vuln', 'stun', 'slow'].includes(f.k)); heal(tgt, Math.round(st.healPow * s.pow * rnd(.95, 1.05))); ev(l, { k: 'fx', x: tgt.x, y: tgt.y, id: 'heal', el: s.el }); break; }
     case 'hot': { const tgt = ally || p; addFx(tgt.fx, 'hot', s.dur || 10, Math.round(st.healPow * s.pow / (s.dur || 10)), p.id); ev(l, { k: 'fx', x: tgt.x, y: tgt.y, id: 'heal', el: s.el }); break; }
     case 'aoeheal': { const grp = partyHere(p); for (const q of grp) { heal(q, Math.round(st.healPow * s.pow)); ev(l, { k: 'fx', x: q.x, y: q.y, id: 'heal', el: s.el }); } break; }
-    case 'shield': { const tgt = (s.target === 'ally' && ally) || p; tgt.shield = Math.round(s.pow * .1 * tgt.st.maxHp + (s.target === 'self' && magic ? st.matk * s.pow * .3 : 0)); addFx(tgt.fx, 'shield', s.dur || 10, 1, p.id); ev(l, { k: 'fx', x: tgt.x, y: tgt.y, id: 'buff', el: s.el }); break; }
+    case 'shield': { const tgt = (s.target === 'ally' && ally) || p; tgt.shield = Math.round(s.pow * .1 * curSt(tgt, inPvp(tgt)).maxHp + (s.target === 'self' && magic ? st.matk * s.pow * .3 : 0)); addFx(tgt.fx, 'shield', s.dur || 10, 1, p.id); ev(l, { k: 'fx', x: tgt.x, y: tgt.y, id: 'buff', el: s.el }); break; }
     case 'buff': case 'debuff': {
       const key = s.stat === 'crit' ? 'b_crit' : s.stat === 'def' ? 'b_def' : s.stat === 'atk' ? 'b_atk' : s.stat === 'dodge' ? 'b_dodge' : s.stat === 'speed' ? 'b_speed' : s.stat!;
       if (s.kind === 'debuff') { addFx(('def' in foe! ? (foe as Mob).fx : (foe as Player).fx), key, s.dur || 10, s.val || .2, p.id); proj(foeXY().x, foeXY().y); hits++; break; }
@@ -240,7 +245,7 @@ function findFoe(p: Player, l: LocState, s: SkillDef): Mob | Player | null {
 function findAlly(p: Player, l: LocState): Player | null { if (!p.target) return null; const q = G.players.get(p.target); return q && l.players.has(q) && q.mapEncounter === p.mapEncounter && !q.dead && (q === p || partyHere(p).includes(q) || !canPvp(p, q)) ? q : null; }
 const range = (p: Player, s?: SkillDef) => (CLASS_BASE[p.c.cls].melee ? 16 : 52) + (s && (s.kind === 'aoe') ? 6 : 0);
 const inRange = (p: Player, t: Mob | Player, s?: SkillDef) => dist(p, t) <= range(p, s);
-function approach(p: Player, t: { x: number; y: number }) { const d = dist(p, t); if (d < 1) return; const stop = CLASS_BASE[p.c.cls].melee ? 9 : 36; const f = Math.max(0, (d - stop) / d); p.dx = clamp(p.x + (t.x - p.x) * f, 3, 97); p.dy = clamp(p.y + (t.y - p.y) * f, Y0, Y1); }
+function approach(p: Player, t: { x: number; y: number }) { const d = dist(p, t); if (d < 1) return; const stop = CLASS_BASE[p.c.cls].melee ? 9 : 36; const f = Math.max(0, (d - stop) / d); p.dx = clamp(p.x + (t.x - p.x) * f, 3, p.dungeon?.dungeon.run ? dungeonX(p.dungeon.dungeon.run.room, 97) : 97); p.dy = clamp(p.y + (t.y - p.y) * f, Y0, Y1); }
 // ---------- Tick ----------
 export function worldTick() {
   const t = now(); const t0 = Date.now(); G.stats.ticks++; const dt = BAL.tickMs / 1000;
@@ -286,16 +291,18 @@ function playerTick(p: Player, l: LocState, t: number, dt: number) {
   const run = p.dungeon?.dungeon.run;
   if (run) {
     const { chamber, corridor, door } = DUNGEON_LAYOUT;
-    const canLeave = run.cleared && !run.done;
-    destination.x = clamp(destination.x, chamber.x, canLeave ? door.x : corridor.x);
-    if (destination.x > corridor.x) destination.y = clamp(destination.y, corridor.y + 1, corridor.y + corridor.h - 1);
-    // Cross the threshold through its opening before turning inside either room.
-    const crosses = (p.x > corridor.x) !== (destination.x > corridor.x);
-    if (crosses && (p.y < corridor.y + 1 || p.y > corridor.y + corridor.h - 1)) {
-      destination = { x: corridor.x, y: door.y };
-    } else if (p.x > corridor.x && destination.x <= corridor.x) {
-      destination.y = clamp(destination.y, corridor.y + 1, corridor.y + corridor.h - 1);
-      destination.x = Math.min(corridor.x - 1, destination.x);
+    const room = dungeonRoomAt(p.x);
+    const start = dungeonX(room, chamber.x);
+    const end = dungeonX(room, corridor.x);
+    const limit = run.cleared && !run.done ? door.x : corridor.x;
+    destination.x = clamp(destination.x, chamber.x, dungeonX(run.room, limit));
+    const crosses = destination.x < start || destination.x > end || p.x < start || p.x > end;
+    if (crosses) {
+      // Align in the corridor before crossing its wall opening.
+      const low = corridor.y + 1;
+      const high = corridor.y + corridor.h - 1;
+      if (p.y < low || p.y > high) destination = { x: p.x, y: door.y };
+      else destination.y = clamp(destination.y, low, high);
     }
   }
   const d = Math.hypot(destination.x - p.x, destination.y - p.y);
@@ -319,7 +326,21 @@ function playerTick(p: Player, l: LocState, t: number, dt: number) {
   // Duell-Timeout
   if (p.duel && t > p.duel.until) { const o = G.players.get(p.duel.opp); p.duel = null; if (o) o.duel = null; sys(p, 'Duell abgebrochen (Zeit).'); }
 }
-function respawn(p: Player) { const fromDungeon = leaveDungeon(p); const l = locOf(p); const rl = LOCS[p.c.choices.respawn || 'aurelia_plaza'] ? (p.c.choices.respawn || 'aurelia_plaza') : 'aurelia_plaza'; const target = LOCS[p.loc].kind === 'arena' ? 'arena' : rl; p.dead = false; p.inScene = false; p.mapEncounter = undefined; if (!fromDungeon) send(p, { t: 'scene', on: false }); recalc(p); p.c.hp = Math.ceil(p.st.maxHp * .5); p.fx = []; p.shield = 0; if (target !== p.loc) { l.players.delete(p); p.loc = target; G.locs.get(target)!.players.add(p); } p.x = p.dx = 50; p.y = p.dy = 80; send(p, { t: 'respawn', loc: p.loc }); send(p, { t: 'char', c: p.c }); }
+function respawn(p: Player) {
+  const run = p.dungeon?.dungeon.run;
+  if (run?.checkpoint) {
+    p.dead = false;
+    p.fx = [];
+    p.shield = 0;
+    p.combatUntil = 0;
+    p.x = p.dx = dungeonX(run.checkpoint, DUNGEON_LAYOUT.entry.x);
+    p.y = p.dy = DUNGEON_LAYOUT.entry.y;
+    p.c.hp = Math.ceil(p.st.maxHp * .5);
+    send(p, { t: 'respawn', loc: p.loc, checkpoint: true });
+    send(p, { t: 'char', c: p.c });
+    return;
+  }
+  const fromDungeon = leaveDungeon(p); const l = locOf(p); const rl = LOCS[p.c.choices.respawn || 'aurelia_plaza'] ? (p.c.choices.respawn || 'aurelia_plaza') : 'aurelia_plaza'; const target = LOCS[p.loc].kind === 'arena' ? 'arena' : rl; p.dead = false; p.inScene = false; p.mapEncounter = undefined; if (!fromDungeon) send(p, { t: 'scene', on: false }); recalc(p); p.c.hp = Math.ceil(p.st.maxHp * .5); p.fx = []; p.shield = 0; if (target !== p.loc) { l.players.delete(p); p.loc = target; G.locs.get(target)!.players.add(p); } p.x = p.dx = 50; p.y = p.dy = 80; send(p, { t: 'respawn', loc: p.loc }); send(p, { t: 'char', c: p.c }); }
 function petTick(p: Player, l: LocState, t: number, tg: Mob | null | undefined) {
   const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.hatchAt) return; const sp = SPECIES[pet.species];
   if (t < p.petAt) return; p.petAt = t + 2400 / sp.spd; if (pet.energy < 100 && t % 3 < 1) pet.energy = Math.min(100, pet.energy + (p.combatUntil > t ? 0 : 1)); if (pet.energy <= 0 || p.combatUntil < t) return;
@@ -340,11 +361,11 @@ function broadcast(l: LocState, t: number) {
     mobsByScene.set(m.mapEncounter, mobs);
   }
   const nv = l.nodes.map(n => ({ uid: n.uid, def: n.def, x: +n.x.toFixed(1), y: +n.y.toFixed(1), ready: n.ready, hp: n.hp }));
-  const run = 'run' in l && (l as DungeonState).run ? runView(l as DungeonState) : undefined;
-  const base = { t: 'state', loc: l.id, run, tm: ph, weather: l.weather, players: pv, nodes: nv, evts };
+  const dungeon = 'run' in l ? l as DungeonState : undefined;
+  const base = { t: 'state', loc: l.id, tm: ph, weather: l.weather, players: pv, nodes: nv, evts };
   for (const p of l.players) {
     if (!p.online) continue; const party = p.partyId ? (G.parties.get(p.partyId)?.members || []).map(id => G.players.get(id)).filter(Boolean).map(q => ({ id: q!.id, name: q!.c.name, hp: Math.round(q!.c.hp), maxHp: q!.st.maxHp, lead: G.parties.get(p.partyId!)?.leader === q!.id, loc: q!.loc })) : [];
-    send(p, { ...base, mobs: mobsByScene.get(p.mapEncounter) || [], me: { hp: Math.round(p.c.hp), maxHp: p.st.maxHp, res: Math.round(p.c.res), maxRes: p.st.maxRes, target: p.target, auto: p.auto, cd: Object.fromEntries(Object.entries(p.cd).filter(([, v]) => v > t).map(([k, v]) => [k, v - t])), fx: p.fx.filter(f => f.until > t).map(f => ({ k: f.k, left: f.until - t })), combat: p.combatUntil > t, autoFarm: p.autoFarm ? p.autoFarm.until - t : 0, shield: Math.round(p.shield), dead: p.dead, deadIn: p.dead ? p.deadUntil - t : 0, gather: p.gather ? { left: p.gather.until - t } : null, pvp: inPvp(p), stun: p.stunnedUntil > t, sum: p.summons.map(s => ({ kind: s.kind, left: s.until - t })) }, party });
+    send(p, { ...base, run: dungeon?.run ? runView(dungeon, p) : undefined, mobs: mobsByScene.get(p.mapEncounter) || [], me: { hp: Math.round(p.c.hp), maxHp: p.st.maxHp, res: Math.round(p.c.res), maxRes: p.st.maxRes, target: p.target, auto: p.auto, cd: Object.fromEntries(Object.entries(p.cd).filter(([, v]) => v > t).map(([k, v]) => [k, v - t])), fx: p.fx.filter(f => f.until > t).map(f => ({ k: f.k, left: f.until - t })), combat: p.combatUntil > t, autoFarm: p.autoFarm ? p.autoFarm.until - t : 0, shield: Math.round(p.shield), dead: p.dead, deadIn: p.dead ? p.deadUntil - t : 0, gather: p.gather ? { left: p.gather.until - t } : null, pvp: inPvp(p), stun: p.stunnedUntil > t, sum: p.summons.map(s => ({ kind: s.kind, left: s.until - t })) }, party });
     p.evq = [];
   }
 }
@@ -360,7 +381,7 @@ export function mobTick(m: Mob, l: LocState, t: number, dt: number) {
   if (tp) tgt = G.players.get(tp[0]);
   else if (!m.mapEncounter && !l.def.safe) { let best = 1e9; for (const q of l.players) if (!q.dead && q.online && (!q.geo?.on || q.inScene) && canEngageMob(q, m)) { const d = dist(m, q); if (d < m.def.aggro && d < best) { best = d; tgt = q; } } }
   m.target = tgt?.id || null;
-  if (!tgt) { const dh = Math.hypot(m.hx - m.x, m.hy - m.y); if (dh > 1) { const k = Math.min(1, m.def.speed * dt / dh); m.x += (m.hx - m.x) * k; m.y += (m.hy - m.y) * k; } if (t > m.lastHit + 8000) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * .05 * dt); else if (Math.random() < .05) { m.hx = clamp(m.hx + rnd(-6, 6), 6, 94); } m.threat = {}; m.dmg = t > m.lastHit + 20000 ? {} : m.dmg; return; }
+  if (!tgt) { const dh = Math.hypot(m.hx - m.x, m.hy - m.y); if (dh > 1) { const k = Math.min(1, m.def.speed * dt / dh); m.x += (m.hx - m.x) * k; m.y += (m.hy - m.y) * k; } if (t > m.lastHit + 8000) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * .05 * dt); else if (Math.random() < .05) { m.hx = clamp(m.hx + rnd(-6, 6), dungeonX(dungeonRoomAt(m.hx), 6), dungeonX(dungeonRoomAt(m.hx), 94)); } m.threat = {}; m.dmg = t > m.lastHit + 20000 ? {} : m.dmg; return; }
   if (m.windup) { // Angekündigte Fertigkeit: Gegner steht still, bis sie ausgelöst wird
     if (t < m.windup.until) return;
     const w = m.windup; m.windup = undefined; m.atkAt = t + 1800;
@@ -391,7 +412,7 @@ function mobSkill(m: Mob, s: Mob['skills'][0], tgt: Player, l: LocState, t: numb
   switch (s.k) {
     case 'heavy': hit(tgt, s.pow); break; case 'aoe': ev(l, { k: 'fx', x: m.x, y: m.y, id: 'mobaoe', el: 'fire' }); for (const q of l.players) if (!q.dead && q.online && dist(q, m) < 50) hit(q, s.pow); break;
     case 'heal': m.hp = Math.min(m.maxHp, m.hp + m.maxHp * s.pow); ev(l, { k: 'heal', x: m.x, y: m.y - 14, v: Math.round(m.maxHp * s.pow) }); break;
-    case 'summon': if (l.mobs.filter(x => x.add && !x.dead && x.mapEncounter === m.mapEncounter).length < 4) for (let i = 0; i < 2; i++) { const a = spawnMob(l, m.def.id === 'voidheart' ? 'void_spawn' : m.def.id === 'alpha_rat' ? 'rat' : 'imp', true, { x: clamp(m.x + rnd(-10, 10), 5, 95), y: clamp(m.y + rnd(-6, 6), Y0, Y1) }); a.def = scaledMobDef(a.def, m.lvl); a.lvl = m.lvl; a.maxHp = a.hp = Math.round(a.def.hp * .15); a.mapEncounter = m.mapEncounter; a.threat[tgt.id] = 1; } break;
+    case 'summon': if (l.mobs.filter(x => x.add && !x.dead && x.mapEncounter === m.mapEncounter).length < 4) for (let i = 0; i < 2; i++) { const a = spawnMob(l, m.def.id === 'voidheart' ? 'void_spawn' : m.def.id === 'alpha_rat' ? 'rat' : 'imp', true, { x: clamp(m.x + rnd(-10, 10), dungeonX(dungeonRoomAt(m.hx), 5), dungeonX(dungeonRoomAt(m.hx), 95)), y: clamp(m.y + rnd(-6, 6), Y0, Y1) }); a.def = scaledMobDef(a.def, m.lvl); a.lvl = m.lvl; a.maxHp = a.hp = Math.round(a.def.hp * .15); a.mapEncounter = m.mapEncounter; a.threat[tgt.id] = 1; } break;
     case 'enrage': m.enrage = Math.min(1.2, m.enrage + s.pow); break;
     case 'stun': hit(tgt, .5); addFx(tgt.fx, 'stun', 1.5, 1); tgt.stunnedUntil = t + 1500; break;
     case 'poison': hit(tgt, .4); addFx(tgt.fx, 'dot', 6, Math.round(base * .15), 'm' + m.uid); break;

@@ -49,3 +49,16 @@ Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch T
 - Miras Signalgeschichte verzweigt nach der örtlichen Vermessung in eine Kampf- oder Sammelmission. Die Wahl bleibt gespeichert. Klassenprüfungen prüfen die zugehörige Klasse.
 - Drei weitere Eroberungspunkte befinden sich in den bestehenden PvP-Gebieten. Fundorte speichern ihre Abklingzeit pro Figur. Ruinen-EXP verwenden den regulären Aufstieg. Seltene Resonanzrisse sind fünfzehn Minuten geöffnet. Verborgene Werkstoffkisten erscheinen innerhalb von 120 m.
 - Weitere Abnahme: Geräteprüfung, TTK- und Belohnungsbalance über alle Stufen, räumliche Verbindung mehrerer Dungeon-Kammern auf einer durchgehenden Karte, tieferer Ausbau von Gildenräumen und weiteren Verknüpfungen zwischen Berufen, Ausrüstung und Begleitern.
+
+## Gameplay-Ausbau Phase 3
+
+- Gänge verbinden die bestehenden Dungeon-Kammern auf einer durchgehenden Karte. Die Minikarte deckt Kammern beim Betreten auf. Rast aktiviert einen Prüfpunkt innerhalb der laufenden Instanz. Hinter einer Wandplatte steht je Dungeon ein optionaler Wächter. Truhen, Wächter und Hauptbosse begrenzen ihre Belohnungen je Schwierigkeit auf einen Anspruch pro Tag.
+- Je Klasse vier Pfadtalente und drei speicherbare Fertigkeitsleisten. Talentwechsel und Rücksetzung erfolgen außerhalb von Kampfszenen. PvP verwendet die Grundwirkung und Grundkosten der Fertigkeiten.
+- Antippbare Treppen, Möbelaktionen und Werkstattmaterial aus der Haustruhe. Gildenhauptquartiere erhalten je nach Ausbaustufe Gildenkasse, Schmiede, Atelier und Versorgungsküche.
+
+## Sitzung 4 (Fortsetzung nach Codex-Limit)
+- Codex-Stand `astra-gameplay-phase3` (PR #20: verbundene Dungeon-Kammern, Pfadtalente, Gildenräume, Haus-Interaktionen) vollständig integriert; veraltete Tests (Etage, Kammer-Reichweite, nicht vorhandene Quests) repariert.
+- Nachgeliefert: Quests `signals_relay`, `signals_echo`, `signals_hold`, `w_beacon` (Wochen-Leuchtfeuer Lv 100) und die verzweigte Kette „Das Erbe des Rates“ (`erbe_1` → `erbe_rat` / `erbe_schatten`); Gebietsquests mit Zielort funktionieren jetzt für jede Quest (`recordRegionalVisit`).
+- Balance 1–100: zentrale Gegnerkurve (`mobHpAt`, `mobAtkAt` in `packages/shared/src/balance.ts`), Leitplanken-Test `tests/balance.ts` (Kampfdauer 0,3–14 s, Überleben 10–200 s, 8–60 Kills je Stufe, alle 8 Klassen, Standardausrüstung, eine Fertigkeit). Gegner sind auf hohen Stufen kürzer, aber gefährlicher.
+- Gilden: Gebietsbonus +3 % EXP je gehaltenem Gebiet (max. +15 %) für alle Mitglieder, sichtbar im Gildenfenster.
+- Weiterhin offen: Geräteabnahme iOS/Android, echtes GPS, Gebäudezugang, Mehrspieler-Hosting (zurückgestellt). Balance beruht auf Modellrechnung, nicht auf Spielerdaten.

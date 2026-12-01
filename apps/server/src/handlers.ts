@@ -1,6 +1,7 @@
-import { SPECIALIZATIONS, type Specialization } from '@nam/game-data';
+import { dungeonX } from '@nam/game-data';
+import { pathTalent, SPECIALIZATIONS, type Specialization } from '@nam/game-data';
 import { BAL, ATTRS, CLASS_BASE, RARITY_MULT, bonusPointCost, type Attr, type Rarity, type Slot, type ItemInst } from '@nam/shared';
-import { placeNear, BENCH_PROFS } from '@nam/game-data';
+import { placeNear, BENCH_PROFS, guildRoomsOnFloor } from '@nam/game-data';
 import { haversine } from '@nam/shared';
 import { ITEMS, LOCS, NPCS, QUESTS, RECIPES, PROFS, SKILLS, CLASSES, SPECIES, MOBS, NODES, petExp } from '@nam/game-data';
 import { G, now, uid, send, sys, dist, clamp, type Player } from './state';
@@ -22,7 +23,8 @@ H.walk = (p, m) => {
   const x = Number(m.x);
   const y = Number(m.y);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return 'Ungültiges Bewegungsziel';
-  p.dx = clamp(x, 3, 97);
+  const run = p.dungeon?.dungeon.run;
+  p.dx = clamp(x, 4, run ? dungeonX(run.room, 97) : 97);
   p.dy = clamp(y, 52, 94);
   p.pending = null;
   p.gather = null;
@@ -39,9 +41,46 @@ H.specialize = (p, m) => {
   if (!Object.hasOwn(SPECIALIZATIONS, path)) return 'Unbekannter Fertigkeitspfad';
   if (p.c.level < SPECIALIZATIONS[path].level) return `Benötigt Level ${SPECIALIZATIONS[path].level}`;
   if (p.inScene || p.duel || p.combatUntil > now()) return 'Nur außerhalb des Kampfes möglich';
+  if (p.c.choices.specialization !== path) delete p.c.choices.pathTalent;
   p.c.choices.specialization = path;
   p.skillChainUntil = undefined;
   p.c.hotbar = p.c.hotbar.map(id => id && SKILLS[id]?.specialization && SKILLS[id].specialization !== path ? null : id);
+  p.dirty = true;
+};
+H.learnPathTalent = (p, m) => {
+  if (p.inScene || p.duel || p.combatUntil > now()) return 'Nur außerhalb des Kampfes möglich';
+  const talent = pathTalent(m.id, p.c.choices.specialization, p.c.level);
+  if (!talent) return 'Dein Pfad oder deine Stufe passt nicht zu diesem Talent';
+  if (p.c.choices.pathTalent) return 'Setze zuerst dein aktives Talent zurück';
+  p.c.choices.pathTalent = m.id;
+  p.dirty = true;
+};
+H.resetPathTalent = p => {
+  if (p.inScene || p.duel || p.combatUntil > now()) return 'Nur außerhalb des Kampfes möglich';
+  delete p.c.choices.pathTalent;
+  p.dirty = true;
+};
+H.skillPreset = (p, m) => {
+  if (p.inScene || p.duel || p.combatUntil > now()) return 'Vorlagen sind außerhalb des Kampfes verfügbar';
+  if (m.slot !== 0 && m.slot !== 1 && m.slot !== 2) return 'Unbekannter Vorlagenplatz';
+  const slot = m.slot as 0 | 1 | 2;
+  const available = (id: string | null) => {
+    if (id === null) return true;
+    const s = SKILLS[id];
+    return !!s && s.cls === p.c.cls && s.lvl <= p.c.level && (!s.specialization || s.specialization === p.c.choices.specialization);
+  };
+  if (m.action === 'save') {
+    p.c.skillPresets ??= {};
+    p.c.skillPresets[slot] = Array.from({ length: 6 }, (_, index) => {
+      const id = p.c.hotbar[index] ?? null;
+      return available(id) ? id : null;
+    });
+  } else if (m.action === 'load') {
+    const saved = p.c.skillPresets?.[slot];
+    if (!saved) return 'Dieser Vorlagenplatz ist leer';
+    if (saved.length !== 6 || !saved.every(available)) return 'Diese Vorlage benötigt andere Fertigkeiten oder einen anderen Pfad';
+    p.c.hotbar = [...saved];
+  } else return 'Unbekannte Vorlagenaktion';
   p.dirty = true;
 };
 H.skill = (p, m) => { const e = useSkill(p, S(m.id)); if (e) return e; };
@@ -87,6 +126,8 @@ const npcHere = (p: Player, id: string) => {
   const [lat, lon] = placeNear(npc.loc, 'npc:' + npc.id);
   return haversine(g.lat, g.lon, lat, lon) <= 260 || regionalNpcNearby(id, g.lat, g.lon, 160) ? npc : null;
 };
+const miraRadio = (p: Player, id: string) => id === 'mira' && p.geo?.on && p.geo.has && !p.inScene && !p.houseId;
+
 function shopList(p: Player, id: string) {
   const n = NPCS[id]; if (!n?.shop) return []; const out: { id: string; price: number }[] = [];
   for (const d of Object.values(ITEMS)) { if (!n.shop.types.includes(d.type) || !n.shop.tiers.includes(d.tier)) continue; if (d.type === 'weapon' && d.cls !== p.c.cls) continue; if (d.id.startsWith('tome_') || d.id.startsWith('elx_') && d.tier > 3 && false) continue; if (d.type === 'mount') continue; out.push({ id: d.id, price: d.price }); }
@@ -94,9 +135,10 @@ function shopList(p: Player, id: string) {
   return out;
 }
 H.npc = (p, m) => {
-  const n = npcHere(p, S(m.id)); if (!n) return 'NPC nicht hier'; questEvent(p, 'talk', n.id); dailyReset(p);
+  const radio = m.radio === true && miraRadio(p, S(m.id));
+  const n = radio ? NPCS.mira : npcHere(p, S(m.id)); if (!n) return 'NPC nicht hier'; questEvent(p, 'talk', n.id); dailyReset(p);
   const avail = availableAt(p, n.id); const ready = readyAt(p, n.id); const active = Object.entries(p.c.quests).filter(([id, s]) => s.state === 'active' && (QUESTS[id].giver === n.id || QUESTS[id].turnin === n.id)).map(([id]) => id);
-  send(p, { t: 'dialog', npc: { id: n.id, name: n.name, title: n.title, greeting: n.greeting, services: n.services, color: n.color, kind: n.kind, prof: n.prof }, avail, ready, active, shop: n.services.includes('shop') ? shopList(p, n.id) : undefined, repair: n.services.includes('repair') ? repairCost(p.c) : undefined });
+  send(p, { t: 'dialog', npc: { id: n.id, name: n.name, title: radio ? 'Feldfunk' : n.title, greeting: radio ? 'Hier spricht Mira. Ich habe Aufträge aus deinem Bezirk.' : n.greeting, services: radio ? [] : n.services, color: n.color, kind: n.kind, prof: n.prof }, avail, ready, active, shop: n.services.includes('shop') ? shopList(p, n.id) : undefined, repair: !radio && n.services.includes('repair') ? repairCost(p.c) : undefined });
 };
 H.shopBuy = (p, m) => { const n = npcHere(p, S(m.npc)); if (!n || !n.services.includes('shop')) return 'Kein Händler'; const row = shopList(p, n.id).find(x => x.id === m.id); if (!row) return 'Nicht im Sortiment'; const q = N(m.qty, 1, 999, 1); const cost = row.price * q; if (p.c.gold < cost) return 'Nicht genug Gold'; const left = invAdd(p.c, row.id, q); if (left === q) return 'Inventar voll'; p.c.gold -= row.price * (q - left); p.dirty = true; };
 H.shopSell = (p, m) => { const n = npcHere(p, S(m.npc)); if (!n || !n.services.includes('shop') && !n.services.includes('repair')) return 'Kein Händler'; const it = p.c.inventory.find(i => i.uid === S(m.uid)); if (!it) return 'Fehlt'; const d = ITEMS[it.id]; if (d.price <= 0) return 'Unverkäuflich'; const q = N(m.qty, 1, it.qty, 1); const g = Math.max(1, Math.floor(d.price * .25 * RARITY_MULT[it.rar])) * q; takeUid(p.c.inventory, it.uid, q); p.c.gold += g; p.dirty = true; sys(p, `Verkauft für ${g} Gold.`); };
@@ -106,14 +148,23 @@ H.mountBuy = (p, m) => { const n = npcHere(p, S(m.npc)); const d = ITEMS[S(m.id)
 H.heal = (p, m) => { const n = npcHere(p, S(m.npc)); if (!n || !n.services.includes('heal')) return 'Kein Heiler'; const cost = Math.round(p.c.level * 2); if (p.c.gold < cost) return `Benötigt ${cost} Gold`; p.c.gold -= cost; p.c.hp = p.st.maxHp; if (CLASS_BASE[p.c.cls].resRegen) p.c.res = p.st.maxRes; p.dirty = true; sys(p, 'Du fühlst dich erfrischt.'); };
 H.travel = (p, m) => startTravel(p, S(m.to));
 H.teleport = (p, m) => { if (p.geo?.on) return 'Nutze ein Teleportportal auf der Karte'; const n = ['vex', 'hafenmeister', 'rat_magier'].find(i => npcHere(p, i)); if (!n) return 'Kein Teleporter'; const to = S(m.to); const d = LOCS[to]; if (!d || d.tele === undefined || !p.c.discovered.includes(to)) return 'Ziel nicht verfügbar'; if (to === p.loc) return 'Du bist bereits dort'; return teleportTo(p, to, d.tele); };
-H.questAccept = (p, m) => { const q = QUESTS[S(m.id)]; if (!q) return 'Unbekannt'; if (q.giver && !npcHere(p, q.giver)) return 'Falscher Ort'; return acceptQuest(p, q.id); };
-H.questTurnin = (p, m) => { const q = QUESTS[S(m.id)]; if (!q) return 'Unbekannt'; if (!npcHere(p, q.turnin)) return 'Falscher Ort'; return turnIn(p, q.id, S(m.choice, 16)); };
+H.questAccept = (p, m) => { const q = QUESTS[S(m.id)]; if (!q) return 'Unbekannt'; if (q.giver && !npcHere(p, q.giver) && !miraRadio(p, q.giver)) return 'Falscher Ort'; return acceptQuest(p, q.id); };
+H.questTurnin = (p, m) => { const q = QUESTS[S(m.id)]; if (!q) return 'Unbekannt'; if (!npcHere(p, q.turnin) && !miraRadio(p, q.turnin)) return 'Falscher Ort'; return turnIn(p, q.id, S(m.choice, 16)); };
 H.questAbandon = (p, m) => { const id = S(m.id); const q = QUESTS[id]; if (!q || !p.c.quests[id]) return 'Nicht aktiv'; if (q.give) invRemove(p.c, q.give.id, q.give.qty); delete p.c.quests[id]; send(p, { t: 'quests', q: p.c.quests, done: p.c.questsDone }); p.dirty = true; };
 H.gather = (p, m) => { const l = locOf(p); const n = l.nodes.find(x => x.uid === S(m.uid)); if (!n) return 'Nicht gefunden'; if (dist(p, n) > 14) { p.dx = clamp(n.x - 4, 3, 97); p.dy = clamp(n.y + 2, 52, 94); p.pending = { kind: 'gather', uid: n.uid }; return; } const e = startGather(p, n, l); if (e) return e; };
 H.stats = () => ({});
 // ---- Handwerk ----
 const benchProfs = BENCH_PROFS;
-export function stationOk(p: Player, prof: string) { if (p.houseId) { const h = G.houses.get(p.houseId); if (h && h.furniture.some(f => benchProfs[f.furn]?.includes(prof))) return 'house'; } return LOCS[p.loc].hotspots.some(h => h.kind === 'station' && h.prof === prof) ? 'station' : ''; }
+export function stationOk(p: Player, prof: string) {
+  if (p.houseId) {
+    const h = G.houses.get(p.houseId);
+    if (!h) return '';
+    if (h.furniture.some(f => f.floor === p.houseFloor && benchProfs[f.furn]?.includes(prof))) return 'house';
+    const guild = h.kind === 'guild' && p.c.guildId === h.ownerId && G.guilds.get(h.ownerId);
+    return guild && guild.members[p.id] && guildRoomsOnFloor(guild.hq ?? 0, p.houseFloor).some(room => room.profs.includes(prof)) ? 'house' : '';
+  }
+  return LOCS[p.loc].hotspots.some(h => h.kind === 'station' && h.prof === prof) ? 'station' : '';
+}
 H.craft = (p, m) => {
   const r = RECIPES[S(m.recipe, 80)]; if (!r || (r.hidden && !p.c.known?.includes(r.id))) return 'Unbekanntes Rezept'; const qty = N(m.qty, 1, 20, 1); const st = stationOk(p, r.prof); if (!st) return `Benötigt Werkstatt für ${PROFS.find(x => x.id === r.prof)!.name}`;
   const pr = (p.c.prof[r.prof] ||= { lvl: 1, exp: 0 }); if (pr.lvl < r.lvl) return `Benötigt ${PROFS.find(x => x.id === r.prof)!.name} Level ${r.lvl}`; if (p.c.craftJobs.length >= 5) return 'Warteschlange voll (5)';

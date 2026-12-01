@@ -36,7 +36,7 @@ export function teleportTo(p: Player, to: string, cost: number): string | null {
   if (p.dead || p.duel || p.travel || p.inScene) return 'Teleportieren gerade nicht möglich';
   if (p.combatUntil > now()) return 'Im Kampf nicht möglich'; if (p.c.gold < cost) return 'Nicht genug Gold'; p.c.gold -= cost; joinLoc(p, to); const a = GEO_ANCHORS[to]; if (p.geo?.has && a) { p.geo.lat = a[0]; p.geo.lon = a[1]; } return null;
 }
-export function leaveHouseSilent(p: Player) { if (!p.houseId) return; const occ = G.houseOcc.get(p.houseId); occ?.delete(p); const hid = p.houseId; p.houseId = null; if (occ) for (const q of occ) send(q, { t: 'houseVisitors', id: hid, visitors: [...occ].map(v => ({ id: v.id, name: v.c.name, cls: v.c.cls, look: v.c.look })) }); }
+export function leaveHouseSilent(p: Player) { if (!p.houseId) return; const occ = G.houseOcc.get(p.houseId); occ?.delete(p); const hid = p.houseId; p.houseId = null; if (occ) for (const q of occ) send(q, { t: 'houseVisitors', id: hid, visitors: [...occ].map(v => ({ id: v.id, name: v.c.name, cls: v.c.cls, look: v.c.look, floor: v.houseFloor })) }); }
 /** Ort wechseln ohne Ladebildschirm (Kartenmodus): Zone folgt der realen Position. */
 export function setLocSilent(p: Player, to: string) { if (p.dungeon || p.loc === to || !G.locs.get(to)) return; G.locs.get(p.loc)?.players.delete(p); p.loc = to; p.c.loc = to; G.locs.get(to)!.players.add(p); p.dirty = true; }
 /** Kampf-/Dungeonansicht starten (Szene wird im Client angezeigt). */

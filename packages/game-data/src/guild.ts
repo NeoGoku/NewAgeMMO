@@ -13,3 +13,15 @@ export const guildHqCost = (hq: number) => 15000 * (hq + 1) * (hq + 1);
 export const guildHqPerks = (hq: number) => ({ bank: 100 + 25 * hq, skillCap: hq, income: hq * 150 });
 /** Stündliches Gildeneinkommen je gehaltenem Gebiet. */
 export const TERRITORY_HOURLY_GOLD = 400;
+
+export const GUILD_ROOMS = [
+  { floor: 0, level: 0, label: 'Gildenkasse', service: 'bank', profs: [] },
+  { floor: 0, level: 1, label: 'Gildenschmiede', service: 'craft', profs: ['smithing', 'engineering'] },
+  { floor: 1, level: 3, label: 'Werkatelier', service: 'craft', profs: ['tailoring', 'building'] },
+  { floor: 2, level: 5, label: 'Versorgungsküche', service: 'craft', profs: ['cooking', 'alchemy', 'husbandry'] },
+];
+export const guildRoomsOnFloor = (level: number, floor: number) => GUILD_ROOMS.filter(room => room.level <= level && room.floor === floor);
+export const guildFloorCount = (level: number) => level >= 5 ? 3 : level >= 3 ? 2 : 1;
+
+/** Gebietsbonus: jedes gehaltene Gebiet gibt allen Gildenmitgliedern +3 % EXP (höchstens +15 %). */
+export const territoryExpBonus = (held: number) => Math.min(.15, held * .03);

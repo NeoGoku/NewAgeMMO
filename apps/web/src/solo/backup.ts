@@ -1,5 +1,5 @@
 import { ACC_RE, ATTRS, CLASS_IDS, NAME_RE, validPropertyId, validPropertyLease, validPropertyOwnership, type ClassId } from '@nam/shared';
-import { FURN, ITEMS, LOCS, RECIPES, SPECIES, validGeoTerritoryId } from '@nam/game-data';
+import { FURN, ITEMS, LOCS, RECIPES, SKILLS, SPECIES, validGeoTerritoryId } from '@nam/game-data';
 
 type Doc = Record<string, unknown>;
 export type SoloData = Record<string, Record<string, Doc>>;
@@ -41,6 +41,9 @@ function character(c: unknown, key: string, owners: Set<unknown>) {
     record(c.look) && ['m', 'f'].includes(String(c.look.gender)) && numbers(c.look, ['face', 'body', 'hair', 'tattoo']) &&
     text(c.look.hairColor) && /^#[\da-f]{6}$/i.test(c.look.hairColor) && text(c.look.skin) && /^#[\da-f]{6}$/i.test(c.look.skin) &&
     record(c.attrs) && fields(c.attrs, ATTRS, nonnegativeInt) && items(c.inventory) && items(c.stash) && dict(c.equipment, item) &&
+    (c.skillPresets === undefined || dict(c.skillPresets, (slots, key) =>
+      ['0', '1', '2'].includes(key) && Array.isArray(slots) && slots.length === 6 &&
+      slots.every(value => value === null || (text(value) && Object.hasOwn(SKILLS, value) && SKILLS[value].cls === c.cls)))) &&
     list(c.hotbar, value => value === null || text(value)) && fields(c, ['questsDone', 'friends', 'summons', 'discovered', 'titles'], value => list(value, text)) &&
     dict(c.quests, q => record(q) && ['active', 'done', 'turned'].includes(String(q.state)) && list(q.prog, number) && number(q.started) &&
       (q.region === undefined || (record(q.region) && number(q.region.lat) && Math.abs(q.region.lat) <= 85 &&

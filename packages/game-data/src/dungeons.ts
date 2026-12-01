@@ -49,12 +49,25 @@ R({ loc: 'neonkrater', tier: 3, title: 'Neonkrater', exclusive: ['dx_omega_ring'
   room('rest', 'Wartungsstation', 'Hier kannst du vor der letzten Schleuse rasten.'),
   room('boss', 'Reaktorkammer', 'Omega-Prime fährt seine Waffensysteme hoch.', { mobs: [{ mob: 'omega', n: 1 }] }),
 ] });
+export const DUNGEON_GUARDS: Record<string, { name: string; mob: string }> = {
+  daemonenkluft: { name: 'Wächter der Aschenkammer', mob: 'demon_elite' },
+  neonkrater: { name: 'Prototyp der Nullserie', mob: 'scrap_mech' },
+  himmelsturm: { name: 'Wächter des Reliquiars', mob: 'sky_drake' },
+  voidherz: { name: 'Hüter der Splitter', mob: 'void_titan' },
+};
+export const DUNGEON_ROOM_WIDTH = 100;
+export const dungeonRoomAt = (x: number) => Math.floor(x / DUNGEON_ROOM_WIDTH);
+export const dungeonX = (room: number, x: number) => room * DUNGEON_ROOM_WIDTH + x;
+export const dungeonCamera = (x: number, total: number) => Math.max(0, Math.min(dungeonX(total - 1, 0), x - 50));
+
 export const DUNGEON_LAYOUT = {
   chamber: { x: 4, y: 52, w: 80, h: 42 },
-  corridor: { x: 84, y: 69, w: 13, h: 12 },
+  corridor: { x: 84, y: 69, w: 16, h: 12 },
+  west: { x: 0, y: 69, w: 4, h: 12 },
   entry: { x: 12, y: 75 },
   door: { x: 94, y: 75 },
   fixture: { x: 59, y: 70 },
+  secret: { x: 20, y: 57 },
 } as const;
 
 // Exklusive Beute: je Dungeon zwei Schmuckstücke und eine Klassenwaffe
