@@ -1,4 +1,4 @@
-import { parseColour, pick, PALETTES, ROOF_PALETTES, hash32, rng } from './colors';
+import { parseColour, pick, PALETTES, ROOF_PALETTES, hash32, rng, varyColour } from './colors';
 import { orientedBox } from './shape';
 import type { Arch, Kind, OsmTags, RawBuilding, RoofMat, RoofShape } from './types';
 
@@ -26,9 +26,16 @@ function chooseKind(b: RawBuilding, h: number, aspect: number, r: () => number):
   if (a >= 300 && h <= 15 && r() < 0.3) return 'commercial';
   return 'apartments';
 }
+/** Baujahr aus OSM `start_date` (Jahreszahl), sonst undefined. */
+export const buildYear = (tags: OsmTags | undefined) => { const m = /(\d{4})/.exec(tags?.start_date ?? ''); return m ? parseInt(m[1], 10) : undefined; };
 function chooseMaterial(kind: Kind, tags: OsmTags | undefined, r: () => number): number {
   const t = tags?.['building:material'] ?? tags?.['building:facade:material']; if (t && MATERIAL_TAGS[t] !== undefined) return MATERIAL_TAGS[t];
-  const x = r();
+  const x = r(), year = buildYear(tags);
+  if (year !== undefined && kind !== 'industrial' && kind !== 'church') {
+    if (year < 1920) return kind === 'house' ? (x < 0.45 ? 1 : 0) : (x < 0.6 ? 0 : 1); // Gründerzeit: Putz/Klinker
+    if (year >= 1950 && year < 1990 && kind !== 'house') return x < 0.5 ? 2 : 0; // Nachkriegsmoderne
+    if (year >= 2000 && (kind === 'commercial' || kind === 'highrise')) return x < 0.7 ? 3 : 2;
+  }
   switch (kind) {
     case 'house': return x < 0.5 ? 0 : x < 0.9 ? 1 : 4;
     case 'apartments': return x < 0.45 ? 0 : x < 0.75 ? 1 : 2;
@@ -74,12 +81,12 @@ export function describeBuilding(b: RawBuilding): Arch {
   const material = chooseMaterial(kind, tags, r);
   const tagCol = parseColour(tags?.['building:colour']) ?? parseColour(b.props.colour);
   const base = pick(PALETTES[['plaster', 'brick', 'concrete', 'glass', 'wood', 'metal'][material]], seed >>> 5);
-  const jitter = 0.94 + r() * 0.12; // leichte Helligkeitsabweichung innerhalb der Materialpalette
-  const color = (tagCol ?? base.map(c => Math.min(1, c * jitter))) as [number, number, number];
+  const facadeCol = parseColour(tags?.['building:facade:colour']);
+  const color = (tagCol ?? facadeCol ?? varyColour(base, r)) as [number, number, number];
   let roofMat: RoofMat = shape === 'flat' ? 3 : kind === 'industrial' || kind === 'shed' ? 2 : r() < 0.7 ? 0 : 1;
   if (tags?.['roof:material'] === 'metal' || tags?.['roof:material'] === 'roof_tiles') roofMat = tags['roof:material'] === 'metal' ? 2 : 0;
   const rc = parseColour(tags?.['roof:colour']);
-  const roofColor = (rc ?? pick(ROOF_PALETTES[roofMat === 0 ? 'tile' : roofMat === 1 ? 'slate' : roofMat === 2 ? 'metal' : 'flat'], seed >>> 9)) as [number, number, number];
+  const roofColor = (rc ?? varyColour(pick(ROOF_PALETTES[roofMat === 0 ? 'tile' : roofMat === 1 ? 'slate' : roofMat === 2 ? 'metal' : 'flat'], seed >>> 9), r, 0.05)) as [number, number, number];
   const bayW = kind === 'industrial' ? 6 : kind === 'highrise' ? 2.7 : kind === 'commercial' ? 3.6 : kind === 'church' ? 4.2 : kind === 'apartments' ? 3.2 : 3;
   const winStyle = material === 3 ? 2 : kind === 'industrial' ? 3 : kind === 'commercial' ? (r() < 0.5 ? 2 : 0) : kind === 'apartments' ? (r() < 0.45 ? 1 : 0) : kind === 'church' ? 4 : 0;
   const flat = shape === 'flat';
