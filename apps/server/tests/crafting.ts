@@ -67,3 +67,8 @@ console.log(`Handwerk OK (${ok})`);
   assert.equal(typeof upgradeHq(p), 'object'); assert.equal(g.hq, 1); g.incomeAt = Date.now() - 3 * 36e5; const g2 = g.gold; guildEconomyTick(); assert.ok(g.gold > g2); pass('Hauptquartier-Ausbau und Stundeneinkommen');
   console.log('Gilden OK');
 }
+{ // Erkundung
+  const { explorePoi, EXPLORE_KINDS } = await import('../src/exploration'); c.level = 45; p.fx = [];
+  for (const k of EXPLORE_KINDS) { const gold = c.gold; explorePoi(p, k); assert.ok(c.gold > gold || k === 'shrine'); }
+  assert.equal(c.choices.explored, '4'); pass('Fundorte belohnen und zählen Entdeckungen'); console.log('Erkundung OK');
+}

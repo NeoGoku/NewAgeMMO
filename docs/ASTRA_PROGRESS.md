@@ -27,3 +27,16 @@
 - Weiterhin offen: Geräteabnahme iOS/Android, Gebäudezugang, echtes GPS, ALKIS-Lizenz, Sachsen-Luftbild, Mehrspieler (zurückgestellt).
 - Stand Sitzung 2: main = `3e35ac8` (PR #16), live verifiziert: `version.json` Build-ID `3e35ac84eaa5`, Pages-Workflow erfolgreich, Assets HTTP 200 (`https://neogoku.github.io/NewAgeMMO/`). PR #14 ist inhaltlich enthalten und kann geschlossen werden.
 
+
+## Sitzung 3 (Großer Gameplay-Ausbau)
+Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch Tests abgedeckt (`npm test` grün: Server-Tests inkl. neuer `crafting.ts` und `dungeon-run.ts`, Web-Tests, Build).
+
+| Bereich | Umgesetzt | Offen / ehrlich begrenzt |
+|---|---|---|
+| Klassen & Kampf | Fertigkeitsränge 1–5 (+12 % Stärke, −4 % Abklingzeit, −3 % Kosten je Rang; Kosten Gold + Trainings-EXP, Levelgrenze), je Klasse 4 zusätzliche Passive (Lv 20/40/60/90) inkl. neuer Effekte Lebensraub und Dornen, Ausrüstungs-Setboni (3/5/7 Teile gleicher Stufe), Verbesserung +1..+10 mit Risiko. | Keine neuen aktiven Fertigkeiten oder Klassenmodelle; Balance 1–100 nicht neu vermessen (nur bestehende Skalierung `scaleMobStats` genutzt, kein Zeit-bis-Tod-Test). |
+| Quests | Wochenquests (Montag-Reset), wiederholbare Hilfsaufträge, Kopfgelder für jeden Gegnertyp (täglich, skaliert), 4 Story-Ketten mit NPC-Texten, 24 Klassenprüfungen (3 weitere je Klasse), Wochen-Regionalquests (an jedem Ort der Welt). Kartennavigation über bestehendes Quest-Pin-System. | Keine verzweigten Dialogbäume; Entscheidungen nur wie bisher (`choice`). |
+| Dungeons & Bosse | Raumfolge in Dämonenkluft, Himmelsturm, Void-Herz (6–7 Räume: Kampf, Falle mit 3 Lösungswegen, Schatzkammer, Rast, Boss), Schwierigkeiten Normal/Heroisch/Mythisch (mehr Leben/Schaden, Betäubung/Beschwörung für Bosse, bessere Beute, Levelgrenzen), exklusive Ringe/Amulette/Klassenwaffen, Belohnungslimit je Boss und Schwierigkeit. Solo und Gruppeninstanz (Leiter wählt Stufe). | Neonkrater (Omega-Prime) hat keinen Raumlauf (kein Dungeoneingang). Raumdarstellung ist eine Kartenleiste über der Kampfszene, keine eigene Tilemap. |
+| Berufe | Experimentieren zur Rezeptentdeckung (6 Meisterrezept-Linien × 10 Stufen: Verstärkungsstein/-garn, Meisterelixier, Festmahl, Edelfutter, Großsprengsatz), Verbessern über Schmiede/Schneiderei, Fertigungswarteschlange (bestand). | Sammelberufe ohne neue Mechanik; kein Rezepthandel. |
+| Pets | Erbliche Eigenschaften (Zucht 70 % / Mutation 15 %), Fähigkeiten je Rolle ab Entwicklungsstufe 1, Fokustraining (max. 40 Punkte), Eigenschaft Glückskind/Weise wirken im Kampf. Beschwörer-Kreaturen bleiben getrennt. | Keine zusätzlichen Arten. |
+| Wohnen | Fünf Heim-Werkstätten (Schmiede, Webstuhl, Herd, Tischlerbank, Gehege) schalten Berufe zuhause frei, Obstgarten/mehrere Beete erhöhen den Ertrag, Wohnkomfort (3 Stufen) gibt beim Ausruhen Boni. | Raumgröße bleibt 12×8, keine neue Innenraum-Tilemap. |
+| Gilden & Welt | Täglich rotierende Gildenaufträge (Kills, Ernte, Herstellung, Bosse) mit Gildenbelohnung, Hauptquartier Stufe 1–5 (Lager, Skill-Grenze, Einkommen), Stundeneinkommen je Gebiet, vier Fundort-Arten mit Entdeckertiteln, Plünderlager als zweites dynamisches Weltereignis. | Nur 2 umkämpfbare Gebiete (an PvP-Zonen gebunden). Keine Geräteabnahme (iOS/Android), kein Mehrspieler-Hosting. |

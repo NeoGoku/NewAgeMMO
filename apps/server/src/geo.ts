@@ -1,3 +1,4 @@
+import { explorePoi } from './exploration';
 import { propertyMarket } from './geo-property';
 import { publishProgress } from './character-save';
 import { GEO, GEO_STEER_MODES, geoTravelSpeed, R_EARTH, haversine, quant, rad, wrapLon, type GeoCoord, type GeoPosition, type GeoRoutePreview, type GeoSteerMode, type GeoTravelView } from '@nam/shared';
@@ -591,7 +592,7 @@ H.geoInteract = (p, m) => {
       pauseTrip(p, g);
       return { scene: o.def };
     }
-    case 'poi': { if (o.def === 'osm') return { poi: true, osm: true }; taken(30 * 60e3); p.c.hp = p.st.maxHp; p.c.res = p.st.maxRes; const g2 = 20 + p.c.level * 5; p.c.gold += g2; sys(p, `Magische Quelle: voll erholt, +${g2} Gold`, 'loot'); return { poi: true }; }
+    case 'poi': { if (o.def === 'osm') return { poi: true, osm: true }; taken(30 * 60e3); explorePoi(p, String(o.extra?.kind ?? 'spring')); return { poi: true }; }
     case 'territory': return { territory: o.def };
     case 'house': return o.def === 'property' ? { property: o.id } : { house: o.id.slice(2) };
   }
