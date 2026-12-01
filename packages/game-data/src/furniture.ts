@@ -8,6 +8,7 @@ export const FURNITURE: FurnDef[] = [
   F('garden','Kräuterbeet',3,2,'garden',900,'#4a8f3a','garden'), F('petbed','Tierbett',2,1,'petbed',350,'#d08a5a','petbed'), F('plant','Zimmerpflanze',1,1,'plant',90,'#3fae5a','plant'), F('tree','Zierbaum',2,2,'plant',600,'#2f8f4a','tree'),
   F('rug','Teppich',4,3,'deco',220,'#8a4a6a','rug'), F('tv','Holo-Display',2,1,'deco',900,'#5ad0ff','tv'), F('fish','Aquarium',3,1,'deco',1200,'#3aa0d8','aquarium'), F('statue','Magierstatue',1,2,'deco',2500,'#b8b8c8','statue'),
   F('piano','Klavier',3,2,'deco',3000,'#2a2a30','piano'), F('fire','Kamin',3,1,'light',1100,'#d8602a','fire'), F('desk','Schreibtisch',3,1,'table',320,'#9a7a52','desk'), F('crystal','Mana-Kristall',1,1,'light',1700,'#b05cff','crystal'),
+  F('forge','Heimschmiede',3,2,'bench',3200,'#e0702a','bench'), F('loom','Webstuhl',3,1,'bench',2200,'#c46cff','bench'), F('stove','Küchenherd',3,1,'bench',2000,'#ffb02e','bench'), F('joinery','Tischlerbank',3,1,'bench',1900,'#a67c52','bench'), F('pen','Zuchtgehege',3,2,'petbed',2600,'#ff7aa8','petbed'), F('rack','Werkzeugwand',2,1,'deco',700,'#9aa3ad','shelf'), F('orchard','Obstgarten',4,3,'garden',2400,'#6fbf4a','garden'),
 ];
 export const ROOM_STYLES = [
   { id: 'modern', name: 'Modern', wall: '#d8dde6', floor: '#8a9098', price: 0 }, { id: 'rustic', name: 'Rustikal', wall: '#b88a5a', floor: '#6a4a2a', price: 600 },
@@ -16,3 +17,12 @@ export const ROOM_STYLES = [
 ];
 for (const f of FURNITURE) ITEMS[f.id] = { id: f.id, name: f.name, type: 'furniture', tier: 0, lvl: 1, price: f.price, stack: 20, desc: `Möbel (${f.w}x${f.h}).`, icon: { shape: 'furn_' + f.shape, color: f.color }, tradable: true, furn: { w: f.w, h: f.h, kind: f.kind } };
 export const FURN: Record<string, FurnDef> = Object.fromEntries(FURNITURE.map(f => [f.id, f]));
+
+/** Welche Heim-Möbel schalten welche Berufe zuhause frei (Werkstatt im Haus). */
+export const BENCH_PROFS: Record<string, string[]> = {
+  furn_anvil: ['smithing', 'engineering', 'tailoring', 'building'], furn_alch: ['alchemy', 'cooking', 'husbandry'],
+  furn_forge: ['smithing', 'engineering'], furn_loom: ['tailoring'], furn_stove: ['cooking'], furn_joinery: ['building'], furn_pen: ['husbandry'],
+};
+/** Wohnkomfort: Summe des Möbelwerts (ohne Truhen/Beete); Stufen geben beim Ausruhen Boni. */
+export const COMFORT_TIERS = [{ min: 2000, name: 'Gemütlich', atk: .05, def: 0, speed: 0 }, { min: 6000, name: 'Behaglich', atk: .08, def: .08, speed: 0 }, { min: 15000, name: 'Luxuriös', atk: .12, def: .1, speed: .1 }];
+export const comfortOf = (furn: { furn: string }[]) => furn.reduce((s, f) => { const d = FURN[f.furn]; return s + (d && d.kind !== 'chest' && d.kind !== 'garden' ? d.price : 0); }, 0);

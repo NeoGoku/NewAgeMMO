@@ -1,5 +1,5 @@
 import { BAL, ATTRS, CLASS_BASE, RARITY_MULT, bonusPointCost, type Attr, type Rarity, type Slot, type ItemInst } from '@nam/shared';
-import { placeNear } from '@nam/game-data';
+import { placeNear, BENCH_PROFS } from '@nam/game-data';
 import { haversine } from '@nam/shared';
 import { ITEMS, LOCS, NPCS, QUESTS, RECIPES, PROFS, SKILLS, CLASSES, SPECIES, MOBS, NODES, petExp } from '@nam/game-data';
 import { G, now, uid, send, sys, dist, clamp, type Player } from './state';
@@ -86,7 +86,7 @@ H.questAbandon = (p, m) => { const id = S(m.id); const q = QUESTS[id]; if (!q ||
 H.gather = (p, m) => { const l = locOf(p); const n = l.nodes.find(x => x.uid === S(m.uid)); if (!n) return 'Nicht gefunden'; if (dist(p, n) > 14) { p.dx = clamp(n.x - 4, 3, 97); p.dy = clamp(n.y + 2, 52, 94); p.pending = { kind: 'gather', uid: n.uid }; return; } const e = startGather(p, n, l); if (e) return e; };
 H.stats = () => ({});
 // ---- Handwerk ----
-const benchProfs: Record<string, string[]> = { furn_anvil: ['smithing', 'engineering', 'tailoring', 'building'], furn_alch: ['alchemy', 'cooking', 'husbandry'] };
+const benchProfs = BENCH_PROFS;
 export function stationOk(p: Player, prof: string) { if (p.houseId) { const h = G.houses.get(p.houseId); if (h && h.furniture.some(f => benchProfs[f.furn]?.includes(prof))) return 'house'; } return LOCS[p.loc].hotspots.some(h => h.kind === 'station' && h.prof === prof) ? 'station' : ''; }
 H.craft = (p, m) => {
   const r = RECIPES[S(m.recipe, 80)]; if (!r || (r.hidden && !p.c.known?.includes(r.id))) return 'Unbekanntes Rezept'; const qty = N(m.qty, 1, 20, 1); const st = stationOk(p, r.prof); if (!st) return `Benötigt Werkstatt für ${PROFS.find(x => x.id === r.prof)!.name}`;

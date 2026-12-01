@@ -1,10 +1,10 @@
 import { BAL, VIRTUAL_PLOT, RARITY_MULT, type PetInst, type Rarity } from '@nam/shared';
-import { PET_TRAIT_IDS, ITEMS, SPECIES, FURN, ROOM_STYLES, EVO_LEVELS, LOCS, NPCS, petExp, trainingReward } from '@nam/game-data';
+import { COMFORT_TIERS, comfortOf, PET_TRAIT_IDS, ITEMS, SPECIES, FURN, ROOM_STYLES, EVO_LEVELS, LOCS, NPCS, petExp, trainingReward } from '@nam/game-data';
 import { G, now, uid, send, sys, toLoc, type Player, type House } from './state';
 import { H } from './handlers'; import { anchorHouse, pushGeo } from './geo';
 import { propertyAccess, propertyInteriorAccess, propertyPosition } from './geo-property';
 import { takeUid, giveInst, invAdd, rollRarity, mkItem, recalc } from './chars';
-import { profGain } from './game';
+import { profGain, addFx } from './game';
 import { joinLoc, leaveHouseSilent } from './world';
 const S = (v: any, n = 64) => (typeof v === 'string' ? v.slice(0, n) : '');
 const petOf = (p: Player, id: string) => p.c.pets.find(x => x.uid === id);
@@ -76,7 +76,10 @@ H.houseRent = (p, m) => { const h = myHouse(p); if (!h || h.ownerId !== p.c.id) 
 H.houseRentTake = (p, m) => { const h = G.houses.get(S(m.id)); if (!h || h.propertyId || !h.rent || h.rent.until > now()) return 'Nicht zu mieten'; if (p.c.gold < h.rent.price) return 'Nicht genug Gold'; p.c.gold -= h.rent.price; const o = G.chars.get(h.ownerId); if (o) { o.mail.push({ id: uid('ml'), from: 'Miete', subject: `Miete von ${p.c.name}`, gold: h.rent.price, items: [], t: now() }); } h.rent.tenant = p.c.id; h.rent.tenantName = p.c.name; h.rent.until = now() + 864e5; hsave(h); p.dirty = true; sys(p, 'Haus für 24 h gemietet.'); };
 H.houseStash = (p, m) => { const h = myHouse(p); if (!h || !canEdit(p, h)) return 'Keine Berechtigung'; if (!h.furniture.some(f => FURN[f.furn]?.kind === 'chest')) return 'Stelle eine Lagertruhe auf'; const cap = h.furniture.filter(f => FURN[f.furn]?.kind === 'chest').length * 60; if (m.put) { const it = takeUid(p.c.inventory, S(m.uid), Math.max(1, Number(m.qty) | 0 || 1)); if (!it) return 'Fehlt'; if (!giveInst(p.c, it, h.stash, cap)) { giveInst(p.c, it); return 'Truhe voll'; } } else { const it = takeUid(h.stash, S(m.uid), Math.max(1, Number(m.qty) | 0 || 1)); if (!it) return 'Fehlt'; if (!giveInst(p.c, it)) { giveInst(p.c, it, h.stash, 999); return 'Inventar voll'; } } hsave(h); hsync(h); p.dirty = true; };
 H.houseGarden = (p) => { const h = myHouse(p); if (!h || !canEdit(p, h)) return 'Keine Berechtigung'; if (!h.furniture.some(f => f.furn === 'furn_garden')) return 'Stelle ein Kräuterbeet auf'; if (!h.garden) { h.garden = { plantedAt: now() }; sys(p, 'Kräuter gepflanzt (reif in 10 Min., auch offline).'); } else if (now() - h.garden.plantedAt >= 600e3) { const t = Math.min(9, Math.floor(p.c.level / 10)); const herb = `m_herb_${t}`;
-    const left = invAdd(p.c, herb, 8 + Math.floor(Math.random() * 6));
+    const beds = Math.min(4, h.furniture.filter(f => f.furn === 'furn_garden' || f.furn === 'furn_orchard').length); const left = invAdd(p.c, herb, (8 + Math.floor(Math.random() * 6)) * beds + (h.furniture.some(f => f.furn === 'furn_orchard') ? 6 : 0));
     if (left) p.c.mail.push({ id: uid('ml'), from: 'Garten', subject: 'Deine Kräuterernte', items: [mkItem(herb, left)], gold: 0, t: now() }); h.garden = null; profGain(p, 'herbalism', 20 + t * 10); sys(p, 'Ernte eingebracht!', 'loot'); } else return `Noch ${Math.ceil((600e3 - (now() - h.garden.plantedAt)) / 60e3)} Min.`; hsave(h); hsync(h); p.dirty = true; };
-H.houseRest = (p) => { const h = myHouse(p); if (!h) return 'Nicht zu Hause'; p.c.hp = p.st.maxHp; p.c.res = p.st.maxRes; if (h.furniture.some(f => f.furn === 'furn_petbed')) for (const pt of p.c.pets) pt.energy = 100; sys(p, 'Du ruhst dich aus.'); };
+H.houseRest = (p) => { const h = myHouse(p); if (!h) return 'Nicht zu Hause'; p.c.hp = p.st.maxHp; p.c.res = p.st.maxRes; if (h.furniture.some(f => f.furn === 'furn_petbed' || f.furn === 'furn_pen')) for (const pt of p.c.pets) pt.energy = 100;
+  const comfort = comfortOf(h.furniture), tier = [...COMFORT_TIERS].reverse().find(t => comfort >= t.min); const last = +(p.c.choices.homeRestAt || 0);
+  if (tier && now() - last >= 600e3) { p.c.choices.homeRestAt = String(now()); addFx(p.fx, 'b_atk', 1200, tier.atk); if (tier.def) addFx(p.fx, 'b_def', 1200, tier.def); if (tier.speed) addFx(p.fx, 'b_speed', 1200, tier.speed); sys(p, `Du ruhst dich aus. Wohnkomfort ${comfort} (${tier.name}): Boni für 20 Minuten.`); p.dirty = true; }
+  else sys(p, `Du ruhst dich aus.${tier ? ' Der Komfortbonus ist noch aktiv oder auf Abklingzeit (10 Min.).' : ` Wohnkomfort ${comfort}: ab 2000 gibt es Boni – stelle Möbel auf.`}`); };
 void LOCS; void toLoc; void joinLoc; void mkItem;
