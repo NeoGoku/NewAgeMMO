@@ -86,7 +86,7 @@ try {
 
   const window = Array.from({ length: 6 }, (_, i) => {
     const at = wallClock() + i * 10 * 60e3;
-    const storm = geoObjects(lat, lon, 1200, at).find(o => o.extra?.regionalEvent === 'aetherstorm' && o.extra.endsAt - at > 60e3);
+    const storm = geoObjects(lat, lon, 1200, at, passive.p.c.level).find(o => o.extra?.regionalEvent === 'aetherstorm' && o.extra.endsAt - at > 60e3);
     return storm && { at, storm };
   }).find(Boolean);
   assert(window, 'loaded land contains a timed event');
@@ -101,6 +101,8 @@ try {
   assert.equal(passive.p.c.quests[questId].state, 'active', 'events outside the assigned area do not count');
   assert.equal((await passive.client.request('geoInteract', { id: storm.id })).t, 'ok');
   const target = passive.p.dungeon!.dungeon.mobs[0];
+  assert.equal(target.lvl, storm.lvl);
+  assert.equal(target.maxHp, target.def.hp * 2);
   damageMob(passive.p, target, target.hp, false, 'phys');
   await passive.client.request('ping');
   assert.equal((await store.get('chars', passive.p.id)).quests[questId].state, 'done');

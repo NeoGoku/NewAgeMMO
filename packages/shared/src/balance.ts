@@ -94,9 +94,10 @@ export const pvpGear = (): GearSum => ({ atk: 4 + BAL.pvpNormLevel * 1.9, def: 3
 export function mitig(def: number, attackerLevel: number) { return def / (def + BAL.mitigK + BAL.mitigLv * attackerLevel); }
 
 /** Dynamische Gegnerstufe: Abweichung zur Charakterstufe je Rang, unabhängig vom Ort. Würfe stammen aus der Objekt-ID (stabil, nicht neu würfelbar). */
-export const MOB_TIERS = { normal: [-2, 2], strong: [3, 5], elite: [5, 10] } as const;
+export const MOB_TIERS = { weak: [-3, -1], normal: [-2, 2], strong: [3, 5], elite: [5, 10] } as const;
 export type MobTier = keyof typeof MOB_TIERS;
 export function mobTierFor(role: string, rare: boolean, roll: number): MobTier {
+  if (role === 'weak') return 'weak';
   if (role === 'normal') return 'normal';
   return rare || roll >= .5 ? 'elite' : 'strong';
 }

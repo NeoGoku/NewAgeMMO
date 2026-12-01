@@ -128,23 +128,28 @@ function fillerCandidates(lat: number, lon: number): { id: string; lat: number; 
   return out.sort((a, b) => haversine(lat, lon, a.lat, a.lon) - haversine(lat, lon, b.lat, b.lon));
 }
 
-export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now(), level?: number): GeoObj[] {
+export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now(), level?: number, cooldowns?: Record<string, number>): GeoObj[] {
   const out: GeoObj[] = [];
   const normals: GeoObj[] = [];
   const keep = (object: GeoObj, distance = radius) => {
-    if ((G.geoTaken.get(object.id) || 0) > t) return;
+    if ((G.geoTaken.get(object.id) || 0) > t || (cooldowns?.[object.id] ?? 0) > t) return;
     // Normale und Elite-Monster streifen deterministisch um ihren Heimatpunkt (Bosse und Ereignisgegner bleiben stehen).
-    if (object.k === 'mob' && object.role !== 'boss' && !object.extra?.regionalEvent && !object.extra?.roam) {
+    if (object.k === 'mob' && object.role !== 'boss' && !object.extra?.regionalEvent && !object.extra?.roam && !object.id.startsWith('f:')) {
       const r = roamRadius(object.id), at = roamPos(object.id, object.lat, object.lon, r, t);
       object = { ...object, lat: at.lat, lon: at.lon, extra: { ...object.extra, roam: { lat: object.lat, lon: object.lon, r } } };
     }
-    if (level !== undefined && object.k === 'mob' && object.role !== 'boss' && !object.extra?.regionalEvent) {
+    if (level !== undefined && object.k === 'mob' && object.role !== 'boss') {
       const h = hash32('mt:' + object.id);
-      object = { ...object, lvl: scaledMobLevel(level, object.role ?? 'normal', !!object.extra?.rare, (h % 1000) / 1000, (hash32('ml:' + object.id) % 1000) / 1000) };
+      const role = object.role === 'normal' && !object.id.startsWith('f:') && h % 5 === 0 ? 'weak' : object.role;
+      object = { ...object, role, lvl: scaledMobLevel(level, role ?? 'normal', !!object.extra?.rare, (h % 1000) / 1000, (hash32('ml:' + object.id) % 1000) / 1000) };
+    }
+    if (object.extra?.regionalEvent) {
+      const active = G.dungeons.get('challenge:' + object.id + ':' + object.extra.endsAt)?.challenge;
+      if (active?.level !== undefined) object = { ...object, lvl: active.level };
     }
     if (haversine(lat, lon, object.lat, object.lon) > distance) return;
     if (object.role === 'boss') object = { ...object, extra: { ...object.extra, endsAt: (Math.floor(t / 36e5) + 1) * 36e5 } };
-    (object.role === 'normal' ? normals : out).push(object);
+    ((object.role === 'normal' || object.role === 'weak') ? normals : out).push(object);
   };
   const byDistance = (a: GeoObj, b: GeoObj) => haversine(lat, lon, a.lat, a.lon) - haversine(lat, lon, b.lat, b.lon);
   const bucket = Math.floor(t / GEO.spawnBucketMs);
@@ -193,11 +198,11 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
   for (const property of properties.values()) keep(property);
   for (const poi of osmObjects(lat, lon, radius)) keep(poi);
   if (level !== undefined) {
-    const nearCount = () => normals.filter(o => haversine(lat, lon, o.lat, o.lon) <= NEAR_M).length;
+    const nearCount = () => normals.filter(o => o.role === 'normal' && haversine(lat, lon, o.lat, o.lon) <= NEAR_M).length;
     for (const f of fillerCandidates(lat, lon)) {
       if (nearCount() >= MIN_NEAR) break;
       if (terrainAt(f.lat, f.lon) === T.water) continue;
-      keep(mobObject(pickMob('normal', level, hash32(f.id)), f.lat, f.lon, f.id));
+      keep(mobObject(pickMob('normal', level, hash32(f.id)), f.lat, f.lon, f.id), Math.min(radius, NEAR_M));
     }
   }
   out.push(...normals.sort(byDistance).slice(0, GEO.maxNormalMobsVisible));
