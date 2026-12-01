@@ -2,6 +2,7 @@
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { applyMapPreferences, mapStyle, type MapKind, type MapTheme } from './geo/map-style';
+import { configureBuildings3D } from './geo/buildings3d';
 
 const q = new URLSearchParams(location.search);
 const num = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d);
@@ -14,6 +15,8 @@ const map = new maplibregl.Map({
   style: mapStyle(prefs), attributionControl: false, fadeDuration: 0, canvasContextAttributes: { preserveDrawingBuffer: true }
 } as maplibregl.MapOptions);
 const w = window as unknown as Record<string, unknown>;
+// Laborparameter: ?q=low|medium|high und ?phase=0..1 (Tageszeit des Spiels)
+configureBuildings3D({ quality: () => (q.get('q') ?? 'auto') as never, now: () => q.has('phase') ? Math.floor(Date.now() / 1440000) * 1440000 + Number(q.get('phase')) * 1440000 : Date.now() });
 w.__errors = [] as string[];
 map.on('error', e => (w.__errors as string[]).push(String((e as { error?: Error }).error?.message ?? e)));
 map.on('load', () => {

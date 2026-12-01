@@ -15,7 +15,8 @@ assert.ok(travelled > 150, 'Monster bewegt sich merklich');
 assert.deepEqual(roamPos('m:x', lat, lon, 50, 123456), roamPos('m:x', lat, lon, 50, 123456));
 for (const id of ['a', 'b', 'c', 'm:1:2:3']) assert.ok(roamRadius(id) >= GEO.roamMinM && roamRadius(id) <= GEO.roamMaxM);
 // Serverobjekte: normale Monster tragen Heimatpunkt und streifen um ihn
-const t0 = Date.now(); const a = geoObjects(lat, lon, 900, t0).filter(o => o.k === 'mob' && o.extra?.roam);
+const t0 = Math.floor(Date.now() / GEO.spawnBucketMs) * GEO.spawnBucketMs + 1000; // innerhalb eines Spawn-Zeitfensters, damit IDs gleich bleiben
+ const a = geoObjects(lat, lon, 900, t0).filter(o => o.k === 'mob' && o.extra?.roam);
 assert.ok(a.length > 0, 'streifende Monster vorhanden');
 const b = new Map(geoObjects(lat, lon, 900, t0 + 90_000).map(o => [o.id, o]));
 let moved = 0; for (const o of a) { const n = b.get(o.id); if (n && haversine(o.lat, o.lon, n.lat, n.lon) > 3) moved++; assert.ok(haversine(o.extra.roam.lat, o.extra.roam.lon, o.lat, o.lon) <= o.extra.roam.r + 0.5); }

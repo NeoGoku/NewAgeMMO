@@ -3,7 +3,7 @@ import type { Character, StateMsg } from '@nam/shared';
 import { defaultServer, isSoloServer } from './net';
 import { defaultPropertyFilters, type PropertyFilters } from './geo/property-filter';
 export interface Toast { id: number; text: string; kind: string }
-export interface Settings { master: number; music: number; ambience: number; sfx: number; showDmg: boolean; uiScale: number; quality: 'low' | 'high'; server: string; shake: boolean }
+export interface Settings { master: number; music: number; ambience: number; sfx: number; showDmg: boolean; uiScale: number; quality: 'low' | 'high'; mapQuality: 'auto' | 'low' | 'medium' | 'high'; server: string; shake: boolean }
 export interface S {
   inScene: boolean; geoMode: string; geoWalking: boolean; navPanel: string; hudChat: boolean;
   propertyFilters: PropertyFilters;
@@ -12,7 +12,7 @@ export interface S {
   settings: Settings; conn: 'ok' | 'lost' | 'connecting'; travel: { to: string; ms: number; start: number; from: string } | null; died: { until: number } | null; autoFarm: number; target: any; admin: boolean; selected: any; stationProf: string | null; tracked: string | null; menuOpen: boolean; combatLog: string[]; levelUp: number; fps: number;
 }
 const load = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } };
-const settings = load<Settings>('nam.settings', { master: .8, music: .5, ambience: .25, sfx: .8, showDmg: true, uiScale: 1, quality: 'high', server: defaultServer(), shake: true });
+const settings = load<Settings>('nam.settings', { master: .8, music: .5, ambience: .25, sfx: .8, showDmg: true, uiScale: 1, quality: 'high', mapQuality: 'auto', server: defaultServer(), shake: true });
 const tokenKey = (server: string) => isSoloServer(server) ? 'nam.token.solo' : 'nam.token.online:' + server;
 export function loadToken(server: string) {
   try { return localStorage.getItem(tokenKey(server)) || ''; } catch { return ''; }

@@ -116,3 +116,7 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 - Monster: `roamPos`/`roamRadius` (shared), Anwendung in `geoObjects` (`apps/server/src/geo-world.ts`), Client-Tick in `GeoScreen.tsx`.
 - Fahrzeuge: Dienste `bikes|motos|cars|creatures|hover`, NPCs `radler`, `biker`, `autohaus`, `stallmeister`; Test `apps/server/tests/roaming-vehicles.ts`. Bestehende Reittiere bleiben erhalten; Händler für Reittiere sind jetzt `stallmeister` (Aurelia-Platz), Schwebebretter bei der Ingenieurin.
 - 3D-Fassaden: zurückgenommen (Fenster auf Dächern). 3D City zeigt einfarbige Gebäude nach Höhe.
+
+## Realistische 3D-Gebäude
+- Neu: `apps/web/src/geo/buildings3d/` (types, shape, colors, arch, geometry, tiles, osm-enrich, environment, props-geo, shaders, sun, quality, looks, layer, index). Einstellung `mapQuality` (Kartengrafik) in den Optionen. Test: `apps/web/tests/buildings3d.ts`. Messung im Software-Renderer (Braunschweig Innenstadt, Zoom 17,3, Neigung 60°): Hoch ≈ 56 k Dreiecke / 51 Draw-Calls (2.400 Gebäude), Mittel ≈ 16 k / 24, Niedrig ≈ 4,5 k / 5.
+- Fassadentextur über MapLibre-Extrusion bleibt entfernt; die alte `buildings`-Extrusion dient nur noch als Rückfallebene.
