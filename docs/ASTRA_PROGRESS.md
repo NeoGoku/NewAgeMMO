@@ -25,4 +25,5 @@
 - Mobil: Querformat (667×375): Seitenleiste umbricht in zwei Spalten, Chat-Schaltfläche überdeckt keine Steuerung mehr. Hochformat 375×667: Karte, HUD, fünf Navigationseinträge, Joystick, kein horizontaler Überlauf (Chromium-Emulation, kein Gerät).
 - Geprüft, ohne Änderung nötig: acht Klassen mit je 10 Fertigkeiten, alle 15 Fertigkeitstypen im Kampf behandelt; zehn Berufe mit Rezepten bzw. Ressourcenknoten; Reisegeschwindigkeiten (Gehen 5 km/h, Laufen 10 km/h, Fahrzeuge/Reittiere) samt Migration alter Wege (`normalizeTripSpeed`).
 - Weiterhin offen: Geräteabnahme iOS/Android, Gebäudezugang, echtes GPS, ALKIS-Lizenz, Sachsen-Luftbild, Mehrspieler (zurückgestellt).
+- Stand Sitzung 2: main = `3e35ac8` (PR #16), live verifiziert: `version.json` Build-ID `3e35ac84eaa5`, Pages-Workflow erfolgreich, Assets HTTP 200 (`https://neogoku.github.io/NewAgeMMO/`). PR #14 ist inhaltlich enthalten und kann geschlossen werden.
 
