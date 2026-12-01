@@ -1,9 +1,11 @@
 import { CLASS_IDS } from '@nam/shared';
 import { PROFS } from './professions';
 import { CLASSES } from './classes';
+import { MOBS } from './monsters';
+import { LOCS, NPCS } from './world';
 export interface Goal { k: 'kill'|'collect'|'craft'|'visit'|'talk'|'gather'|'boss'|'dungeon'|'region'|'survey'|'regional_hunt'|'regional_gather'|'regional_event'; t: string; n: number; label?: string }
 export interface Reward { exp?: number; gold?: number; items?: { id: string; qty: number; rar?: number }[]; rep?: Record<string, number>; train?: number; stat?: number }
-export interface QuestDef { id: string; name: string; type: 'main'|'side'|'daily'|'class'|'prof'|'hidden'|'event'; giver: string; turnin: string; lvl: number; prereq?: string; desc: string; offer: string; done: string; goals: Goal[]; reward: Reward; choice?: { text: string; options: { id: string; label: string; rep: Record<string, number> }[] }; autoStart?: string; repeat?: 'daily'; scale?: boolean; give?: { id: string; qty: number } }
+export interface QuestDef { id: string; name: string; type: 'main'|'side'|'daily'|'weekly'|'bounty'|'class'|'prof'|'hidden'|'event'; giver: string; turnin: string; lvl: number; prereq?: string; desc: string; offer: string; done: string; goals: Goal[]; reward: Reward; choice?: { text: string; options: { id: string; label: string; rep: Record<string, number> }[] }; autoStart?: string; repeat?: 'daily'|'weekly'|'repeat'; scale?: boolean; mult?: number; chain?: string; give?: { id: string; qty: number } }
 export const FACTIONS: Record<string, string> = { rat: 'Magierrat', syndikat: 'Schattensyndikat', union: 'Technikerunion' };
 export const QUESTS: Record<string, QuestDef> = {};
 const Q = (q: Omit<QuestDef, 'desc'|'offer'|'done'> & Partial<Pick<QuestDef, 'desc'|'offer'|'done'>>) => { QUESTS[q.id] = { desc: q.offer || '', offer: q.desc || '', done: 'Gut gemacht. Hier ist deine Belohnung.', ...q } as QuestDef; };
@@ -86,4 +88,53 @@ Q({ id: 'd_void', name: 'Täglich: Leerenjagd', type: 'daily', giver: 'leere_seh
 Q({ id: 'h_market', name: 'Der Taschendieb', type: 'hidden', giver: '', turnin: 'petra', lvl: 1, autoStart: 'aurelia_market', desc: 'Ein Fremder hat im Markt etwas verloren. Sprich mit Petra.', goals: [g('talk', 'petra', 1)], reward: { exp: 300, gold: 500, items: [{ id: 'egg_cat', qty: 1 }] } });
 Q({ id: 'h_moor', name: 'Flüstern im Nebel', type: 'hidden', giver: '', turnin: 'moor_hexe', lvl: 42, autoStart: 'schattenmoor', desc: 'Eine Stimme ruft aus dem Moor. Sammle 5 Void-Kristalle? Nein – sprich mit der Moorweisen.', goals: [g('talk', 'moor_hexe', 1)], reward: { exp: 40000, gold: 3000, stat: 1 } });
 Q({ id: 'h_crater', name: 'Der Schaltkreis', type: 'hidden', giver: '', turnin: 'krater_ing', lvl: 26, autoStart: 'neonkrater', desc: 'Sammle 5 Schrottteile für den Forscher.', goals: [g('collect', 'm_scrap', 5)], reward: { exp: 20000, gold: 1500, items: [{ id: 'bomb_2', qty: 5 }] } });
+// ---- Erweiterung: Ketten, Kopfgelder, Wochen- und Wiederholquests ----
+const hubOf = (loc: string) => Object.values(NPCS).find(n => n.loc === loc && n.id !== 'mira' && !n.services.includes('trainer'))?.id;
+const BOUNTY_NPC_FALLBACK = 'orwin';
+for (const loc of Object.values(LOCS)) {
+  if (loc.kind !== 'wild' && loc.kind !== 'boss') continue;
+  const npc = hubOf(loc.id) ?? BOUNTY_NPC_FALLBACK;
+  for (const sp of loc.spawns) {
+    const m = MOBS[sp.mob]; if (!m || m.role === 'boss') continue;
+    const n = m.role === 'elite' ? 1 : 10;
+    Q({ id: `b_${m.id}`, name: `Kopfgeld: ${m.name}`, type: 'bounty', giver: npc, turnin: npc, lvl: Math.max(1, m.lvl - 2), repeat: 'daily', scale: true, chain: 'bounty',
+      desc: m.role === 'elite' ? `${m.name} bedroht ${loc.name}. Besiege die Elite.` : `Die Lage in ${loc.name} ist unsicher. Besiege ${n} ${m.name}.`,
+      done: `Die Region ${loc.name} ist ein Stück sicherer. Das Kopfgeld gehört dir.`, goals: [g('kill', m.id, n)], reward: { train: 20 + m.lvl } });
+  }
+}
+// Wochenquests (Montag-Reset, skalieren mit Level)
+Q({ id: 'w_hunt', name: 'Wöchentlich: Große Jagd', type: 'weekly', giver: 'orwin', turnin: 'orwin', lvl: 5, repeat: 'weekly', scale: true, mult: 5, desc: 'Besiege 150 beliebige Gegner in dieser Woche.', goals: [g('kill', '*', 150)], reward: { train: 400, items: [{ id: 'reset_stone', qty: 1 }] } });
+Q({ id: 'w_gather', name: 'Wöchentlich: Vorratslager', type: 'weekly', giver: 'orwin', turnin: 'orwin', lvl: 5, repeat: 'weekly', scale: true, mult: 4, desc: 'Sammle 80 Ressourcen.', goals: [g('gather', '*', 80)], reward: { train: 400 } });
+Q({ id: 'w_craft', name: 'Wöchentlich: Manufaktur', type: 'weekly', giver: 'orwin', turnin: 'orwin', lvl: 5, repeat: 'weekly', scale: true, mult: 4, desc: 'Stelle 25 Gegenstände her.', goals: [g('craft', '*', 25)], reward: { train: 500 } });
+Q({ id: 'w_dungeon', name: 'Wöchentlich: Kluftbezwinger', type: 'weekly', giver: 'orwin', turnin: 'orwin', lvl: 30, repeat: 'weekly', scale: true, mult: 6, desc: 'Besiege 3 Bosse in Dungeons.', goals: [g('kill', 'azgoroth', 1), g('kill', 'seraph', 1), g('kill', 'voidheart', 1)], reward: { train: 800, stat: 2 } });
+Q({ id: 'w_regional_hunt', name: 'Wöchentlich: Grenzpatrouille', type: 'weekly', giver: 'mira', turnin: 'mira', lvl: 1, repeat: 'weekly', desc: 'Besiege 5 gewöhnliche Gegner im markierten Gebiet deiner Umgebung. Funktioniert an jedem Ort der Welt.', goals: [g('regional_hunt', '*', 5, 'Gegner im Zielgebiet besiegen')], reward: { exp: 400, gold: 350, train: 200 } });
+Q({ id: 'w_regional_gather', name: 'Wöchentlich: Lieferkette', type: 'weekly', giver: 'mira', turnin: 'mira', lvl: 1, repeat: 'weekly', desc: 'Sammle 5 Ressourcen im markierten Gebiet. Funktioniert an jedem Ort der Welt.', goals: [g('regional_gather', '*', 5, 'Ressourcen im Zielgebiet sammeln')], reward: { exp: 350, gold: 300, train: 250 } });
+// Wiederholbare Hilfsaufträge (sofort erneut annehmbar, kleine Belohnung)
+for (const [id, name, npc, item, n] of [['herb', 'Kräuter für die Hexe', 'kraeuterhex', 'm_herb_0', 10], ['ore', 'Erz für den Minenmeister', 'minenmeister', 'm_ore_0', 10], ['wood', 'Holz für den Fäller', 'holzfaeller', 'm_wood_0', 12], ['meat', 'Fleisch für den Koch', 'koch', 'm_meat', 8]] as const)
+  Q({ id: `r_${id}`, name: `Hilfe: ${name}`, type: 'side', giver: npc, turnin: npc, lvl: 1, repeat: 'repeat', scale: true, mult: .4, desc: `Liefere ${n} Stück. Jederzeit wiederholbar.`, goals: [g('collect', item, n)], reward: { train: 25 } });
+// Story-Ketten
+const chain = (cid: string, steps: { name: string; giver: string; turnin: string; lvl: number; offer: string; done: string; goals: Goal[]; reward: Reward }[]) =>
+  steps.forEach((s, i) => Q({ id: `${cid}${i + 1}`, name: s.name, type: 'side', giver: s.giver, turnin: s.turnin, lvl: s.lvl, prereq: i ? `${cid}${i}` : undefined, chain: cid, desc: s.offer, done: s.done, goals: s.goals, reward: s.reward }));
+chain('k_lab', [
+  { name: 'Verlorene Signale', giver: 'techniker', turnin: 'techniker', lvl: 15, offer: 'Rho: „Aus dem alten Forschungslabor kommen seltsame Funksignale. Räum die Drohnen ab, damit ich ungestört messen kann.“', done: 'Rho: „Das Signal wird klarer. Es stammt aus dem Neonkrater.“', goals: [g('kill', 'welder', 8)], reward: { exp: 6000, gold: 900, train: 60 } },
+  { name: 'Der Datenkern', giver: 'techniker', turnin: 'krater_ing', lvl: 26, offer: 'Rho: „Bring 10 Schrottteile zu Dr. Okoye im Neonkrater. Er baut daraus einen Empfänger.“', done: 'Dr. Okoye: „Perfekt! Der Empfänger läuft – und er zeigt eine Warnung.“', goals: [g('collect', 'm_scrap', 10)], reward: { exp: 30000, gold: 2500, rep: { union: 10 } } },
+  { name: 'Die Warnung', giver: 'krater_ing', turnin: 'krater_ing', lvl: 30, offer: 'Dr. Okoye: „Die Warnung gilt den Jäger-Drohnen. Schalte 10 von ihnen ab, bevor sie das Lager finden.“', done: 'Dr. Okoye: „Sie sind weg. Hier, ein Teil des Datenkerns – er gehört dir.“', goals: [g('kill', 'hunter', 10)], reward: { exp: 90000, gold: 4000, stat: 1, items: [{ id: 'kit_1', qty: 3 }] } },
+]);
+chain('k_moor', [
+  { name: 'Nebelrufe', giver: 'moor_hexe', turnin: 'moor_hexe', lvl: 44, offer: 'Brigga: „Die Moorphantome rufen mich beim Namen. Bring sie zum Schweigen – 12 sollten genügen.“', done: 'Brigga: „Still. Endlich. Aber hinter ihnen steht jemand.“', goals: [g('kill', 'moor_wraith', 12)], reward: { exp: 250000, gold: 15000 } },
+  { name: 'Hexenzirkel', giver: 'moor_hexe', turnin: 'moor_hexe', lvl: 46, offer: 'Brigga: „Der Hexenzirkel nutzt die Phantome. Vertreibe 10 Moorhexen.“', done: 'Brigga: „Der Zirkel ist zerschlagen. Nur ihr Lord bleibt.“', goals: [g('kill', 'moor_witch', 10)], reward: { exp: 300000, gold: 18000, rep: { syndikat: 10 } } },
+  { name: 'Schattenlord Mor', giver: 'moor_hexe', turnin: 'moor_hexe', lvl: 50, offer: 'Brigga: „Schattenlord Mor hält das Moor in seiner Hand. Fälle ihn – am besten nicht allein.“', done: 'Brigga: „Das Moor atmet auf. Nimm dies als Dank der Alten.“', goals: [g('kill', 'moor_lord', 1)], reward: { exp: 600000, gold: 40000, stat: 2, items: [{ id: 'reset_stone', qty: 1 }] } },
+]);
+chain('k_hafen', [
+  { name: 'Schmuggelware', giver: 'hafenmeister', turnin: 'syndikat_boss', lvl: 22, offer: 'Dunkan: „Ein Schmugglerring arbeitet im Gebirge. Besiege 8 Schmugglerinnen und bring Raven den Beweis.“', done: 'Raven: „Nicht schlecht. Du verstehst das Geschäft.“', goals: [g('kill', 'smuggler', 8)], reward: { exp: 16000, gold: 3000, rep: { syndikat: 10 } } },
+  { name: 'Eine saubere Lieferung', giver: 'syndikat_boss', turnin: 'hafenmeister', lvl: 24, offer: 'Raven: „Der Hafenmeister soll nichts merken. Sammle 12 Essenzen und liefere sie ihm als „Fundgut“.', done: 'Dunkan: „Merkwürdig sauberes Fundgut. Ich frage nicht weiter.“', goals: [g('collect', 'm_ess_2', 12)], reward: { exp: 22000, gold: 4000 } },
+]);
+chain('k_wald', [
+  { name: 'Das Flüstern der Bäume', giver: 'wanderer', turnin: 'wanderer', lvl: 8, offer: 'Finn: „Die Wurzelwächter sind unruhig. Beruhige 6 von ihnen mit Gewalt.“', done: 'Finn: „Es ist ruhiger. Aber eine Spinne beobachtet uns.“', goals: [g('kill', 'treant', 6)], reward: { exp: 1500, gold: 350, train: 40 } },
+  { name: 'Spinnennetze', giver: 'wanderer', turnin: 'wanderer', lvl: 9, offer: 'Finn: „Sammle 8 Fasern aus den Netzen der Glimmerspinnen. Ich webe ein Amulett.“', done: 'Finn: „Ein schönes Stück. Trag es mit Stolz.“', goals: [g('kill', 'spider', 8)], reward: { exp: 1800, gold: 400, items: [{ id: 'pot_hp_1', qty: 5 }] } },
+]);
+// Klassenketten: je Klasse drei weitere Prüfungen
+const CLASS_TRIALS: [string, string, number, string, number][] = [['wolf', 'Waldwölfe', 14, 'mtn_wolf', 12], ['imp', 'Ruinen-Imps', 28, 'fiend', 14], ['arc_golem', 'Arkane Golems', 45, 'storm_elem', 14]];
+for (const c of CLASS_IDS) CLASS_TRIALS.forEach(([, , lvl, mob, n], i) => Q({ id: `c_${c}_${i + 2}`, name: `${['Aufstieg', 'Meisterprüfung', 'Erbe'][i]}: ${CLASSES[c].name}`, type: 'class', giver: 'orwin', turnin: 'orwin', lvl: [20, 40, 65][i], prereq: i ? `c_${c}_${i + 1}` : `c_${c}`, chain: `c_${c}`,
+  desc: `Orwin: „Als ${CLASSES[c].name} stehst du vor der nächsten Prüfung: besiege ${n} ${MOBS[mob]?.name ?? mob}.“`, done: `Orwin: „Deine Technik hat sich verfeinert, ${CLASSES[c].name}.“`, goals: [g('kill', mob, n)], reward: { exp: [8000, 120000, 1200000][i], gold: [1500, 9000, 60000][i], stat: 1 + i, train: 150 * (i + 1) } }));
 export const questsAt = (npc: string) => Object.values(QUESTS).filter(q => q.giver === npc);
