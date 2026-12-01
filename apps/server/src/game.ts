@@ -4,6 +4,7 @@ import { initRun, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { finishTravel, leaveDungeon } from './world';
 import { publishProgress } from './character-save';
 import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
+import { RARE_MATS } from '@nam/game-data';
 import { DUNGEON_LAYOUT, dungeonRoomAt, dungeonX, RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, PET_TRAITS, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
 import { invAdd, mailOverflow, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
@@ -451,6 +452,7 @@ function finishGather(p: Player, l: LocState) {
   const g = p.gather!; p.gather = null; const n = l.nodes.find(x => x.uid === g.uid); if (!n || !n.ready || dist(p, n) > 16) return; const nd = NODES[n.def]; n.ready = false; n.respawnAt = now() + 60000;
   const pr = p.c.prof[nd.prof] ||= { lvl: 1, exp: 0 }; let qty = rint(1, 2) + (pr.lvl >= 50 && Math.random() < .3 ? 1 : 0) + (pr.lvl >= 100 ? 1 : 0); const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (pet && SPECIES[pet.species].role === 'finder' && Math.random() < .3 + pet.level * .01) qty++;
   invAdd(p.c, nd.yield, qty); guildQuestAdd(p, 'gather', qty); const bonus = Math.random() < .06 + pr.lvl * .001 ? (invAdd(p.c, `m_gem_${nd.tier}`, 1), true) : false;
+  const rareMat = RARE_MATS[nd.kind]; if (rareMat && nd.tier >= 2 && Math.random() < .02 + pr.lvl * .0003) { invAdd(p.c, rareMat.id, 1); sys(p, `Seltener Fund: ${rareMat.name}!`, 'loot'); }
   profGain(p, nd.prof, Math.round((8 + nd.tier * 12) * 1.0)); questEvent(p, 'gather', nd.yield, qty); sys(p, `Gesammelt: ${ITEMS[nd.yield].name} x${qty}${bonus ? ' + Edelstein!' : ''}`, 'loot'); ev(l, { k: 'loot', x: n.x, y: n.y - 10, v: `+${qty} ${ITEMS[nd.yield].name}` }); send(p, { t: 'char', c: p.c }); p.dirty = true;
 }
 // ---------- Auto-Farm ----------

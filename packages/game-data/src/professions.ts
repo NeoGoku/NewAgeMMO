@@ -58,6 +58,22 @@ for (let t = 0; t < 10; t++) {
   H('husbandry', `petfood_fine_${t}`, 3, [[`m_herb_${t}`, 3], ['m_meat', 3], [`m_ess_${t}`, 1]], 8, 1);
   H('engineering', `bomb_big_${t}`, 2, [[`i_ingot_${t}`, 2], [`m_ess_${t}`, 2], ['m_scrap', 4]], 8, 1.2);
 }
+// ---- Spezialisierungen (ab Berufsstufe 25, eine je Beruf; Wechsel gegen Gold) und seltene Materialien ----
+export interface ProfSpec { id: string; name: string; desc: string; dbl?: number; fast?: number; save?: number; rar?: number }
+export const PROF_SPEC_LEVEL = 25; export const PROF_RESPEC_GOLD = 25000;
+export const PROF_SPECS: Record<string, ProfSpec[]> = {
+  smithing: [{ id: 'weapon', name: 'Waffenschmied', desc: 'Hergestellte Ausrüstung hat bessere Seltenheitschancen.', rar: 1 }, { id: 'armor', name: 'Rüstungsschmied', desc: '15 % Chance, Material zu sparen.', save: .15 }],
+  tailoring: [{ id: 'master', name: 'Meisterschneider', desc: 'Hergestellte Ausrüstung hat bessere Seltenheitschancen.', rar: 1 }, { id: 'fast', name: 'Schnellnäher', desc: 'Herstellung 25 % schneller.', fast: .75 }],
+  alchemy: [{ id: 'brew', name: 'Großbrauer', desc: '20 % Chance auf doppelte Ausbeute.', dbl: .2 }, { id: 'thrift', name: 'Sparsamer Alchemist', desc: '20 % Chance, Material zu sparen.', save: .2 }],
+  engineering: [{ id: 'bomb', name: 'Sprengmeister', desc: '20 % Chance auf doppelte Ausbeute.', dbl: .2 }, { id: 'fast', name: 'Schnellmonteur', desc: 'Herstellung 25 % schneller.', fast: .75 }],
+  cooking: [{ id: 'feast', name: 'Festkoch', desc: '20 % Chance auf doppelte Ausbeute.', dbl: .2 }, { id: 'thrift', name: 'Resteverwerter', desc: '20 % Chance, Material zu sparen.', save: .2 }],
+  building: [{ id: 'carp', name: 'Tischlermeister', desc: '20 % Chance auf doppelte Ausbeute.', dbl: .2 }, { id: 'fast', name: 'Schnellbauer', desc: 'Herstellung 25 % schneller.', fast: .75 }],
+  husbandry: [{ id: 'breeder', name: 'Futtermeister', desc: '20 % Chance auf doppelte Ausbeute.', dbl: .2 }, { id: 'fast', name: 'Pflegeprofi', desc: 'Herstellung 25 % schneller.', fast: .75 }],
+};
+export const RARE_MATS: Record<string, { id: string; name: string; color: string }> = {
+  vein: { id: 'm_rare_star', name: 'Sternensplitter', color: '#e8f4ff' }, herb: { id: 'm_rare_moon', name: 'Mondblüte', color: '#c8b0ff' }, tree: { id: 'm_rare_root', name: 'Urwurzel', color: '#ffd34d' } };
+for (const r of Object.values(RARE_MATS)) ITEMS[r.id] = { id: r.id, name: r.name, type: 'material', tier: 5, lvl: 30, stack: 99, price: 900, tradable: true, desc: 'Seltenes Material aus dem Sammeln oder von seltenen Gegnern. Ermöglicht die Meisterfertigung (garantiert Seltenheit „Episch“ bei Ausrüstung, doppelte Ausbeute sonst).', icon: { shape: 'gem', color: r.color } };
+export const MASTER_MAT: Record<string, string> = { smithing: 'm_rare_star', engineering: 'm_rare_star', alchemy: 'm_rare_moon', cooking: 'm_rare_moon', husbandry: 'm_rare_moon', tailoring: 'm_rare_root', building: 'm_rare_root' };
 export interface NodeDef { id: string; prof: string; tier: number; name: string; yield: string; kind: 'vein'|'herb'|'tree'|'crate'; color: string }
 export const NODES: Record<string, NodeDef> = {};
 for (let t = 0; t < 10; t++) {

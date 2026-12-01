@@ -78,7 +78,7 @@ E('void_leviathan','Leerenschlund','magic',96,'titan','#7a30ff',{ shadow: .6, ar
 E('ancient_guardian','Urwächter','robot',98,'mech','#ffd34d',{ fire: .3, ice: .3, arcane: -.5 },[H('heavy',5,2.2),H('stun',12,.8)]);
 // Seltene Gegner (erscheinen mit eigener Kennzeichnung, bessere Beute)
 const R = (id: string, name: string, fam: Family, lvl: number, kind: string, color: string, res: Record<string, number>, skills: MobSkill[], drop: string[], o: Parameters<typeof M>[7] = {}) => {
-  M(id, name, fam, lvl, 'elite', kind, color, { scale: 1.5, hpMul: 1.4, exp: 1.6, ...o, res, skills, drop, tag: 'rare' });
+  M(id, name, fam, lvl, 'elite', kind, color, { scale: 1.5, hpMul: 1.4, exp: 1.6, ...o, res, skills, drop, tag: 'rare' }); MOBS[id].drops.push({ id: ['m_rare_star','m_rare_moon','m_rare_root'][id.length % 3], p: .35 });
   const w = Object.entries(res).find(([, v]) => v < 0); if (w) MOBS[id].weak = w[0];
 };
 R('r_albino_rat','Albinoratte Nagezahn','beast',4,'rat','#ffffff',{ shadow: .3, holy: -.3 },[H('heavy',6,2),H('poison',9,.8)],['pot_hp_0']);
