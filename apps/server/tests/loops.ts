@@ -1,0 +1,85 @@
+// Integrationstest der Kernschleifen: Herstellung, Händler und Quest-Abgabe über die echten Handler.
+import assert from 'node:assert/strict';
+import { BAL } from '@nam/shared';
+import { ITEMS, LOCS, NPCS, QUESTS, RECIPES } from '@nam/game-data';
+import { invCount, mkItem, newChar } from '../src/chars';
+import { H } from '../src/handlers';
+import { G, now, type Player } from '../src/state';
+import { makeStore } from '../src/store-node';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nam-loops-'));
+G.store = makeStore(); await G.store.init();
+
+const look = { gender: 'f', face: 0, hair: 0, body: 0, tattoo: 0, skin: '#eeeeee', hairColor: '#222222' } as const;
+const fresh = (loc: string) => { const c = newChar('loop', 'Probe', 'tank', look); return { c, loc, dirty: false, evq: [], x: 50, y: 70 } as unknown as Player; };
+let ok = 0; const pass = (m: string) => { ok++; console.log('✓', m); };
+
+// ---- Herstellung ----
+{
+  const recipe = Object.values(RECIPES).filter(r => r.lvl <= 1 && !/^(equip|weapon|armor)/.test(ITEMS[r.out.id]?.type ?? '')).find(r => Object.values(LOCS).some(l => l.hotspots.some(h => h.kind === 'station' && h.prof === r.prof)))!;
+  const loc = Object.values(LOCS).find(l => l.hotspots.some(h => h.kind === 'station' && h.prof === recipe.prof))!.id;
+  const p = fresh(loc);
+  assert.match(String(H.craft(p, { recipe: recipe.id, qty: 1 })), /Material fehlt/); pass('Herstellung ohne Material wird abgelehnt');
+  for (const i of recipe.in) for (let k = 0; k < i.n * 2; k++) p.c.inventory.push(mkItem(i.id));
+  const before = Object.fromEntries(recipe.in.map(i => [i.id, invCount(p.c, i.id)]));
+  assert.equal(H.craft(p, { recipe: recipe.id, qty: 1 }), undefined);
+  for (const i of recipe.in) assert.equal(invCount(p.c, i.id), before[i.id] - i.n);
+  assert.equal(p.c.craftJobs.length, 1); pass('Material wird beim Start genau einmal abgezogen');
+  assert.ok(H.craftClaim(p, {})); pass('Unfertige Herstellung kann nicht abgeholt werden');
+  p.c.craftJobs[0].end = now() - 1;
+  const outBefore = invCount(p.c, recipe.out.id);
+  assert.equal(H.craftClaim(p, {}), undefined);
+  assert.ok(invCount(p.c, recipe.out.id) >= outBefore + recipe.out.n);
+  const after = invCount(p.c, recipe.out.id);
+  assert.ok(H.craftClaim(p, {})); assert.equal(invCount(p.c, recipe.out.id), after); assert.equal(p.c.craftJobs.length, 0);
+  pass('Abholen liefert das Ergebnis einmal, Doppelabholung ändert nichts');
+  p.c.craftJobs = Array.from({ length: 5 }, (_, k) => ({ id: 'j' + k, recipe: recipe.id, qty: 1, start: now(), end: now() + 1000 }));
+  assert.match(String(H.craft(p, { recipe: recipe.id, qty: 1 })), /Warteschlange/); pass('Warteschlange ist auf 5 begrenzt');
+  assert.match(String(H.craft(fresh('lindenhain'), { recipe: 'gibt-es-nicht', qty: 1 })), /Unbekannt/); pass('Unbekanntes Rezept wird abgelehnt');
+}
+
+// ---- Händler ----
+{
+  const npc = Object.values(NPCS).find(n => n.services.includes('shop') && n.shop?.types.includes('consumable') && n.shop.tiers.includes(0))!;
+  const p = fresh(npc.loc);
+  const candidates = Object.values(ITEMS).filter(d => d.price > 0 && npc.shop!.types.includes(d.type) && npc.shop!.tiers.includes(d.tier) && d.type !== 'weapon');
+  p.c.gold = 100000; const goldStart = p.c.gold;
+  const row = candidates.find(d => H.shopBuy(p, { npc: npc.id, id: d.id, qty: 1 }) === undefined);
+  assert.ok(row, 'Händler verkauft mindestens einen der erwarteten Artikel');
+  assert.ok(p.c.gold < goldStart); pass('Kauf bucht Gold ab und legt die Ware ins Inventar');
+  const it = p.c.inventory.find(i => i.id === row!.id)!;
+  assert.equal(H.shopSell(p, { npc: npc.id, uid: it.uid, qty: 1 }), undefined);
+  assert.ok(p.c.gold <= goldStart, `Kauf und Verkauf darf keinen Gewinn bringen (${p.c.gold} > ${goldStart})`);
+  pass('Kauf und sofortiger Verkauf erzeugen kein Gold');
+  p.c.gold = 0;
+  assert.ok(H.shopBuy(p, { npc: npc.id, id: row!.id, qty: 5 })); assert.equal(p.c.gold, 0); pass('Kauf ohne Gold wird abgelehnt, Gold bleibt 0');
+  p.c.inventory = Array.from({ length: BAL.invSize }, () => mkItem(Object.values(ITEMS).find(i => i.type === 'weapon')!.id, 1)); p.c.gold = 100000;
+  assert.ok(H.shopBuy(p, { npc: npc.id, id: row!.id, qty: 1 })); assert.equal(p.c.gold, 100000); pass('Kauf bei vollem Inventar bucht kein Gold');
+  assert.ok(H.shopSell(p, { npc: npc.id, uid: 'unbekannt', qty: 1 })); pass('Verkauf eines unbekannten Gegenstands wird abgelehnt');
+}
+
+// ---- Quests ----
+{
+  const q = Object.values(QUESTS).find(x => x.lvl <= 1 && x.giver && x.goals.every(g => g.k === 'talk') && !x.choice)!;
+  const p = fresh(NPCS[q.giver!].loc);
+  assert.equal(H.questAccept(p, { id: q.id }), null);
+  assert.equal(p.c.quests[q.id]?.state, 'active'); pass('Quest annehmen: Zustand aktiv');
+  assert.ok(H.questAccept(p, { id: q.id })); assert.equal(Object.keys(p.c.quests).filter(k => k === q.id).length, 1); pass('Zweites Annehmen derselben Quest wird abgelehnt');
+  assert.match(String(H.questTurnin(fresh(NPCS[q.turnin].loc), { id: q.id })), /./); pass('Abgabe ohne aktive Quest wird abgelehnt');
+  p.c.quests[q.id].state = 'done'; p.loc = NPCS[q.turnin].loc;
+  const gold0 = p.c.gold, doneN = p.c.questsDone.length;
+  assert.equal(H.questTurnin(p, { id: q.id }), null);
+  assert.equal(p.c.questsDone.length, doneN + 1);
+  const gold1 = p.c.gold; assert.ok(gold1 >= gold0);
+  const second = H.questTurnin(p, { id: q.id }); assert.ok(second); assert.equal(p.c.gold, gold1); assert.equal(p.c.questsDone.filter(x => x === q.id).length, 1);
+  pass('Quest-Belohnung wird genau einmal vergeben');
+  // Überlaufbelohnungen: eindeutige Kennungen
+  const q2 = Object.values(QUESTS).find(x => (x.reward.items?.length ?? 0) >= 2 && x.giver && !x.choice && x.goals.every(g => g.k !== 'collect'))!;
+  const p2 = fresh(NPCS[q2.turnin].loc); p2.c.inventory = Array.from({ length: BAL.invSize }, () => mkItem(Object.values(ITEMS).find(i => i.type === 'weapon')!.id));
+  p2.c.quests[q2.id] = { state: 'done', prog: q2.goals.map(() => 0), started: now() };
+  const r = H.questTurnin(p2, { id: q2.id });
+  assert.equal(r, null); assert.ok(p2.c.mail.length >= 1, 'Überlaufbelohnung kommt per Post');
+  { const uids = p2.c.mail.flatMap(m => m.items.map(i => i.uid)); assert.equal(new Set(uids).size, uids.length); const ids = p2.c.mail.map(m => m.id); assert.equal(new Set(ids).size, ids.length); }
+  pass('Überlaufbelohnungen der Quest erhalten eindeutige Brief- und Item-Kennungen');
+}
+console.log(`Kernschleifen OK (${ok})`); process.exit(0);
