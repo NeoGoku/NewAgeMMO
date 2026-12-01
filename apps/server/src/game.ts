@@ -19,7 +19,11 @@ export function newDungeon(key: string, def: LocState['def'], challenge?: GeoCha
   if (challenge) {
     dungeon.challenge = challenge;
     const target = spawnMob(dungeon, challenge.target, false, { x: 70, y: 70 });
-    if (challenge.kind === 'event') eventProfile(target, challenge.title);
+    if (challenge.kind === 'event') {
+      target.def = scaledMobDef(target.def, challenge.level ?? target.lvl);
+      target.lvl = target.def.lvl;
+      eventProfile(target, challenge.title);
+    }
   } else {
     for (const spawn of def.spawns) for (let i = 0; i < spawn.n; i++) spawnMob(dungeon, spawn.mob, false);
   }

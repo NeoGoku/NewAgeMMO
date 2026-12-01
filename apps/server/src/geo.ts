@@ -481,7 +481,7 @@ export function pushGeo(p: Player) {
   loadOsmPoints(g.lat, g.lon);
   const claims = new Map([...G.houses.values()].filter(house => house.propertyId && !house.rentalInterior)
     .map(house => [house.propertyId, house]));
-  const objs = geoObjects(g.lat, g.lon, GEO.viewM, now(), p.c.level);
+  const objs = geoObjects(g.lat, g.lon, GEO.viewM, now(), p.c.level, p.c.geoMobCooldowns);
   for (const item of objs) {
     if (item.def === 'property') Object.assign(item.extra, propertyMarket(p.c, item.id, item.extra, claims.get(item.id)));
   }
@@ -498,7 +498,7 @@ NO_CHAR.add('geoQuestSurvey');
 const findLocWith = (mob: string) => Object.values(LOCS).filter(l => l.spawns.some(s => s.mob === mob) && !l.safe).sort((a, b) => a.lvl[0] - b.lvl[0])[0]?.id || 'stadtpark';
 H.geoInteract = (p, m) => {
   const g = gs(p); if (!g.on || !g.has) return 'Standort nicht aktiv'; if (g.lockUntil > now()) return 'Standort gesperrt'; if (p.dead || p.travel || p.inScene) return 'Nicht möglich'; if (p.combatUntil > now()) return 'Im Kampf nicht möglich';
-  const o = geoObjects(g.lat, g.lon, GEO.viewM + 200, now(), p.c.level).find(x => x.id === S(m.id)); if (!o) return 'Objekt nicht mehr vorhanden';
+  const o = geoObjects(g.lat, g.lon, GEO.viewM + 200, now(), p.c.level, p.c.geoMobCooldowns).find(x => x.id === S(m.id)); if (!o) return 'Objekt nicht mehr vorhanden';
   const d = haversine(g.lat, g.lon, o.lat, o.lon); if (d > GEO.interactM + (o.r || 0)) return `Zu weit entfernt (${Math.round(d)} m)`;
   const taken = (ttl = Number(o.extra?.ttl) || GEO.spawnBucketMs) => G.geoTaken.set(o.id, now() + ttl);
   switch (o.k) {
@@ -537,7 +537,12 @@ H.geoInteract = (p, m) => {
         pauseTrip(p, g);
         return { scene };
       }
-      taken();
+      const started = now();
+      const until = started + (Number(o.extra?.ttl) || GEO.spawnBucketMs);
+      G.geoTaken.set(o.id, until);
+      p.c.geoMobCooldowns = Object.fromEntries(Object.entries(p.c.geoMobCooldowns ?? {}).filter(([, expiry]) => expiry > started));
+      p.c.geoMobCooldowns[o.id] = until;
+      p.dirty = true;
       g.steer = null;
       pauseTrip(p, g);
       enterScene(p, scene);

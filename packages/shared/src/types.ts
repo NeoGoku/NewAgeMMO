@@ -40,6 +40,7 @@ export interface Character {
   craftJobs: CraftJob[]; mail: MailItem[]; friends: string[]; guildId: string|null; houseId: string|null; geoProperty?: GeoPropertyOwnership; geoLease?: GeoPropertyLease;
   kills: Record<string, number>; discovered: string[]; settings: { autoPotion: boolean; autoLoot: boolean; autoQuest: boolean }; arenaPts: number; honor: number;
   created: number; lastSeen: number; playtime: number; titles: string[];
+  geoMobCooldowns?: Record<string, number>;
   geoChallengeRewards?: Record<string, number>;
   geo?: { consent: boolean; visible: boolean; qlat: number; qlon: number; gpsM: number; dayM: number; day: number; positionSet?: boolean; gpsFix?: { lat: number; lon: number; at: number }; gpsStrikes?: number[]; gpsLockUntil?: number; trip?: SavedGeoTrip };
 }

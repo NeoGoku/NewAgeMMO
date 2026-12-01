@@ -67,7 +67,7 @@ export function enterGeoChallenge(p: Player, marker: GeoObj, locId: string): str
   if ((p.c.geoChallengeRewards?.[key] ?? 0) > now()) return 'Diese Begegnung hast du bereits abgeschlossen';
   const challenge: GeoChallenge = {
     markerId: marker.id, target: marker.def, title: marker.name, kind: marker.role === 'boss' ? 'boss' : 'event', endsAt,
-    point: { lat: marker.lat, lon: marker.lon },
+    level: marker.lvl, point: { lat: marker.lat, lon: marker.lon },
   };
   const dungeon = G.dungeons.get(key) ?? newDungeon(key, LOCS[locId], challenge);
   if (dungeon.challenge?.completed) return 'Diese Begegnung wurde bereits abgeschlossen';

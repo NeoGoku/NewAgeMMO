@@ -828,7 +828,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
       </section>}
       {!markerLegend && o && (
         <div className="pop">
-          <h3>{propertyType ?? o.name}{o.lvl ? ` · Lv ${o.lvl}` : ''}</h3>
+          <h3>{propertyType ?? o.name}{o.role === 'weak' ? ' · Schwach' : ''}{o.lvl ? ` · Lv ${o.lvl}` : ''}</h3>
           {typeof o.extra?.endsAt === 'number' && <p className="dim">Event endet um {new Date(o.extra.endsAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</p>}
           <div className="dim">{markerCategories(o).map(category => MARKER_CATEGORIES[category].label).join(' · ')}{o.fam ? ` · ${o.fam}` : ''}{propertyStatus && ` · ${propertyStatus.label}`}</div>
           {territory && <div>{o.extra?.ownerName ? `Kontrolle: ${o.extra.ownerTag ? `[${o.extra.ownerTag}] ` : ''}${o.extra.ownerName}` : 'Unbesetzt'}</div>}

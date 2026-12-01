@@ -27,7 +27,7 @@ export interface Mob { uid: string; def: MobDef; hp: number; maxHp: number; x: n
 export interface NodeS { uid: string; def: string; x: number; y: number; ready: boolean; respawnAt: number; hp: number }
 export interface LocState { id: string; def: LocDef; players: Set<Player>; mobs: Mob[]; nodes: NodeS[]; weather: string; weatherUntil: number; evts: EvtView[]; bossText: string[] }
 export interface GeoChallenge {
-  markerId: string; target: string; title: string; kind: 'event' | 'boss'; endsAt: number; point: GeoCoord; completed?: true;
+  markerId: string; level?: number; target: string; title: string; kind: 'event' | 'boss'; endsAt: number; point: GeoCoord; completed?: true;
 }
 export interface DungeonState extends LocState { key: string; challenge?: GeoChallenge }
 export interface DungeonVisit { dungeon: DungeonState; origin: string; x: number; y: number }
