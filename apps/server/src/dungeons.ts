@@ -4,7 +4,7 @@ import { sys, rnd, clamp, dist, type Player, type DungeonState } from './state';
 import { publishProgress } from './character-save';
 import { invAdd, recalc } from './chars';
 import { heal, damagePlayer } from './game';
-import { enterRoom, revealDungeonGuard, rewardMult } from './dungeon-run';
+import { enterRoom, revealDungeonGuard, rewardMult, PUZZLE_TRIES } from './dungeon-run';
 const S = (v: any, n = 64) => (typeof v === 'string' ? v.slice(0, n) : '');
 const run = (p: Player): DungeonState | null => (p.dungeon?.dungeon.run ? p.dungeon.dungeon : null);
 const guard = (p: Player) => { const d = run(p); return !d ? 'Du bist in keinem Dungeon-Lauf' : p.dead ? 'Du bist tot' : d; };
@@ -40,6 +40,25 @@ H.dungeonTrap = (p, m) => {
     else { const dmg = Math.round(q.st.maxHp * room.trap.dmg * (mode === 'endure' ? .5 : 1)); q.c.hp = Math.max(1, q.c.hp - dmg); sys(q, `${room.trap.name} löst aus! −${dmg} Leben`, 'err'); }
   }
   r.trapText = ok ? `Erfolg (${Math.round(chance * 100)} %)` : `Fehlgeschlagen (${Math.round(chance * 100)} %)`;
+};
+/** Runenschloss: Code aus 3 von 4 Runen (Wiederholung möglich). Rückmeldung wie bei Mastermind: richtige Rune am richtigen Platz / richtige Rune am falschen Platz. Maximal 6 Versuche, danach löst die Falle aus. */
+H.dungeonPuzzle = (p, m) => {
+  const d = guard(p); if (typeof d === 'string') return d; const r = d.run!, room = RUNS[d.id].rooms[r.room];
+  if (dungeonRoomAt(p.x) !== r.room || room.kind !== 'trap' || !room.trap) return 'Hier ist kein Runenschloss'; if (r.trapDone) return 'Das Schloss ist bereits geöffnet';
+  if (dist(p, { ...DUNGEON_LAYOUT.fixture, x: dungeonX(dungeonRoomAt(p.x), DUNGEON_LAYOUT.fixture.x) }) > 8) return 'Geh zuerst zum Schloss';
+  const g: number[] = Array.isArray(m.guess) ? m.guess.slice(0, 3).map((v: any) => Math.floor(Number(v))) : []; if (g.length !== 3 || g.some(v => !(v >= 0 && v <= 3))) return 'Wähle drei Runen';
+  const pz = (r.puzzle ||= { code: [0, 1, 2].map(() => Math.floor(Math.random() * 4)), hist: [] });
+  const exact = g.filter((v, i) => v === pz.code[i]).length; const rest = pz.code.filter((v, i) => g[i] !== v), left = [...rest]; let near = 0;
+  for (const v of g.filter((v, i) => v !== pz.code[i])) { const k = left.indexOf(v); if (k >= 0) { near++; left.splice(k, 1); } }
+  pz.hist.push({ g, exact, near });
+  if (exact === 3) {
+    r.trapDone = true; r.cleared = true; r.trapText = `Runenschloss geöffnet (${pz.hist.length} Versuche)`;
+    for (const q of d.players) { if (dungeonRoomAt(q.x) !== r.room || q.dead) continue; const gold = Math.round(q.c.level * 45 * rewardMult(d)); q.c.gold += gold; q.dirty = true; sys(q, `Runenschloss geöffnet: +${gold} Gold`, 'loot'); if (Math.random() < .35) { const left2 = invAdd(q.c, `gem_${['ruby', 'sapphire', 'topaz', 'emerald', 'amethyst', 'diamond'][Math.floor(Math.random() * 6)]}_${Math.min(5, 1 + Math.floor(q.c.level / 25))}`, 1); if (left2) sys(q, 'Inventar voll – Edelstein verfallen.', 'err'); } }
+  } else if (pz.hist.length >= PUZZLE_TRIES) {
+    r.trapDone = true; r.cleared = true; r.trapText = 'Runenschloss gescheitert – die Falle löst aus';
+    for (const q of d.players) { if (dungeonRoomAt(q.x) !== r.room || q.dead) continue; const dmg = Math.round(q.st.maxHp * room.trap.dmg); q.c.hp = Math.max(1, q.c.hp - dmg); sys(q, `${room.trap.name} löst aus! −${dmg} Leben`, 'err'); }
+  }
+  return { exact, near };
 };
 H.dungeonSecret = (p) => {
   const d = guard(p);
