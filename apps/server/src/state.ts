@@ -29,7 +29,8 @@ export interface LocState { id: string; def: LocDef; players: Set<Player>; mobs:
 export interface GeoChallenge {
   markerId: string; level?: number; target: string; title: string; kind: 'event' | 'boss'; endsAt: number; point: GeoCoord; completed?: true;
 }
-export interface DungeonState extends LocState { key: string; challenge?: GeoChallenge }
+export interface DungeonRun { diff: string; room: number; cleared: boolean; trapDone: boolean; trapText?: string; looted: string[]; rested: boolean; done: boolean; startedAt: number }
+export interface DungeonState extends LocState { key: string; challenge?: GeoChallenge; run?: DungeonRun }
 export interface DungeonVisit { dungeon: DungeonState; origin: string; x: number; y: number }
 export interface Party { id: string; leader: string; members: string[]; expMode: 'even' | 'level' }
 export interface Guild { id: string; name: string; tag: string; leader: string; created: number; level: number; exp: number; gold: number; members: Record<string, { name: string; rank: number; joined: number; contrib: number }>; bank: ItemInst[]; skills: Record<string, number>; war: { vs: string; vsName: string; until: number; score: number; theirScore: number } | null; houseId: string | null; motd: string; quest: { id: string; prog: number; day: number } }

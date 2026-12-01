@@ -4,7 +4,7 @@ import { state, set, useS, toast } from '../store'; import { view, act, call, lo
 import { GameCanvas } from './GameCanvas'; import { Bar, skillIcon, useTick, fmt, Icon } from './kit';
 import { Inventory, Character, MapPanel, QuestPanel } from './Panels1'; import { CraftPanel, PetsPanel, HousePanel, HousesList } from './Panels2'; import { GuildPanel, SocialPanel, MarketPanel, TradePanel, ProfilePanel, ArenaPanel } from './Panels3'; import { Dialog } from './Dialog';
 import { GeoScreen } from '../geo'; import { geoDo, geoBus } from '../geo/bus'; import { OptionsBody } from './Screens';
-import { isSoloServer, net } from '../net';
+import { isSoloServer, net } from '../net'; import { DungeonRunBar } from './DungeonRun';
 import { GeoPropertyPanel } from './GeoPropertyPanel';
 import { AdminPanel } from './AdminPanel'; import { AchievementPanel } from './Achievements'; import { BestiaryPanel } from './Bestiary';
 
@@ -58,6 +58,7 @@ export function Game() {
         <div className="thin"><i style={{ width: `${Math.min(100, (me?.res ?? char.res) / (me?.maxRes ?? 100) * 100)}%`, background: '#4aa8ff' }} /></div>
         <div className="thin"><i style={{ width: `${Math.min(100, expv / need * 100)}%`, background: '#c46cff' }} /></div>
         <div className="sub"><span>{cb.res} · {fmt(char.gold)} Gold</span><span>{locName}</span></div></div></div>}
+    {inScene && snap?.run && <DungeonRunBar run={snap.run} me={view.me} />}
     {inScene && <div className="scenebar"><div className="pill-btn" style={{ borderColor: '#5ef2ff' }}>{LOCS[state.loc]?.name} · Kampfansicht</div><button className="pill-btn warn" onClick={() => net.send('geoFlee')}>Zur Karte</button></div>}
     {/* Chat: standardmäßig eingeklappt */}
     {chatOpen ? <Chat /> : <button className="pill-btn" style={{ position: 'absolute', right: 'calc(8px + var(--sar))', bottom: 'calc(var(--navh) + 8px + var(--sab))', zIndex: 9, pointerEvents: 'auto' }} onClick={() => set({ hudChat: true })}>Chat</button>}

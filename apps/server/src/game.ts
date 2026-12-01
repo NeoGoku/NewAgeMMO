@@ -1,7 +1,8 @@
+import { initRun, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { finishTravel, leaveDungeon } from './world';
 import { publishProgress } from './character-save';
 import { BAL, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
-import { LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
+import { RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
 import { invAdd, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
 import { questEvent, recordRegionalEvent, recordRegionalHunt } from './quests';
@@ -24,6 +25,8 @@ export function newDungeon(key: string, def: LocState['def'], challenge?: GeoCha
       target.lvl = target.def.lvl;
       eventProfile(target, challenge.title);
     }
+  } else if (RUNS[def.id]) {
+    initRun(dungeon);
   } else {
     for (const spawn of def.spawns) for (let i = 0; i < spawn.n; i++) spawnMob(dungeon, spawn.mob, false);
   }
@@ -98,7 +101,7 @@ export function guildWarKill(k: Player, t: Player) { const gk = k.c.guildId ? G.
 export function endDuel(w: Player, l: Player) { const win = w, lose = l; win.duel = null; lose.duel = null; publishProgress(win, () => { win.c.honor += 10; win.c.arenaPts += 5; win.c.gold += 100; sys(win, `Du hast das Duell gegen ${lose.c.name} gewonnen! +10 Ehre, +100 Gold.`); sys(lose, `Du hast das Duell gegen ${win.c.name} verloren.`); lose.dead = false; lose.c.hp = Math.max(1, Math.floor(lose.st.maxHp * .3)); win.c.hp = Math.max(win.c.hp, 1); send(win, { t: 'duelEnd', won: true }); send(lose, { t: 'duelEnd', won: false }); recalc(win); }); recalc(lose); publishProgress(lose); }
 // ---------- Tod/Beute ----------
 function killMob(l: LocState, m: Mob) {
-  m.dead = true; m.hp = 0; m.respawnAt = now() + m.def.respawn * 1000 * (m.add ? 0 : 1); ev(l, { k: 'die', x: m.x, y: m.y, id: m.uid });
+  m.dead = true; m.hp = 0; runMobDead(l, m); m.respawnAt = now() + m.def.respawn * 1000 * (m.add ? 0 : 1); ev(l, { k: 'die', x: m.x, y: m.y, id: m.uid });
   const challenge = !m.add ? m.dungeon?.challenge : undefined;
   if (challenge) {
     challenge.completed = true;
@@ -115,7 +118,7 @@ function killMob(l: LocState, m: Mob) {
       const share = party?.expMode === 'level' ? p.c.level / totLv : 1 / n; const diff = p.c.level - m.lvl; const lf = diff > 8 ? Math.max(.1, 1 - (diff - 8) * .1) : 1;
       if ((m.dmg[p.id] || 0) < m.maxHp * (m.def.role === 'boss' ? .005 : .0) && (challenge || n === 1)) continue;
       const countsForQuest = !m.add || isPrimaryEncounter(m);
-      const bossReward = m.dungeon && m.def.role === 'boss' && !challenge ? 'dungeonReward:' + m.def.id : undefined;
+      const bossReward = m.dungeon && m.def.role === 'boss' && !challenge ? 'dungeonReward:' + m.def.id + (m.dungeon.run ? ':' + m.dungeon.run.diff : '') : undefined;
       const rewardDay = String(Math.floor(now() / 864e5));
       if (bossReward && p.c.choices[bossReward] === rewardDay) {
         sys(p, 'Die Gruppenbelohnung für diesen Boss hast du heute bereits erhalten.');
@@ -157,6 +160,7 @@ function killMob(l: LocState, m: Mob) {
     sys(p, `${challenge.title} beendet. Du hast nicht genug zum Kampf beigetragen.`, 'boss');
     leaveDungeon(p);
   }
+  if (m.dungeon?.run && m.def.role === 'boss' && !challenge) runBossLoot(m.dungeon, [...rewarded]);
   if (m.def.role === 'boss' && !challenge) toLoc(l, { t: 'chat', ch: 'boss', from: '', text: `${m.def.name} wurde besiegt!`, at: now() });
   if (m.def.role === 'boss' && !m.dungeon) for (const p of G.players.values()) if (p.online) sys(p, `⚔ ${m.def.name} wurde besiegt!`, 'boss');
   for (const p of l.players) if (p.target === m.uid) { p.target = null; if (p.auto && !p.autoFarm) p.auto = false; }
@@ -306,7 +310,8 @@ function broadcast(l: LocState, t: number) {
     mobsByScene.set(m.mapEncounter, mobs);
   }
   const nv = l.nodes.map(n => ({ uid: n.uid, def: n.def, x: +n.x.toFixed(1), y: +n.y.toFixed(1), ready: n.ready, hp: n.hp }));
-  const base = { t: 'state', loc: l.id, tm: ph, weather: l.weather, players: pv, nodes: nv, evts };
+  const run = 'run' in l && (l as DungeonState).run ? runView(l as DungeonState) : undefined;
+  const base = { t: 'state', loc: l.id, run, tm: ph, weather: l.weather, players: pv, nodes: nv, evts };
   for (const p of l.players) {
     if (!p.online) continue; const party = p.partyId ? (G.parties.get(p.partyId)?.members || []).map(id => G.players.get(id)).filter(Boolean).map(q => ({ id: q!.id, name: q!.c.name, hp: Math.round(q!.c.hp), maxHp: q!.st.maxHp, lead: G.parties.get(p.partyId!)?.leader === q!.id, loc: q!.loc })) : [];
     send(p, { ...base, mobs: mobsByScene.get(p.mapEncounter) || [], me: { hp: Math.round(p.c.hp), maxHp: p.st.maxHp, res: Math.round(p.c.res), maxRes: p.st.maxRes, target: p.target, auto: p.auto, cd: Object.fromEntries(Object.entries(p.cd).filter(([, v]) => v > t).map(([k, v]) => [k, v - t])), fx: p.fx.filter(f => f.until > t).map(f => ({ k: f.k, left: f.until - t })), combat: p.combatUntil > t, autoFarm: p.autoFarm ? p.autoFarm.until - t : 0, shield: Math.round(p.shield), dead: p.dead, deadIn: p.dead ? p.deadUntil - t : 0, gather: p.gather ? { left: p.gather.until - t } : null, pvp: inPvp(p), stun: p.stunnedUntil > t, sum: p.summons.map(s => ({ kind: s.kind, left: s.until - t })) }, party });
