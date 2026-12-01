@@ -25,7 +25,7 @@ export interface ItemDef {
 }
 export interface ItemInst { uid: string; id: string; rar: Rarity; qty: number; dur?: number; plus?: number; aff?: [string, number][]; sock?: (string | null)[]; ench?: string; lock?: boolean }
 export interface Look { gender: 'm'|'f'; face: number; body: number; hair: number; hairColor: string; tattoo: number; skin: string }
-export interface PetInst { uid: string; species: string; name: string; level: number; exp: number; rar: Rarity; stage: number; gen: number; energy: number; trainStart?: number; hatchAt?: number; trait?: string; focus?: 'atk' | 'hp' | 'spd'; trained?: number; trainFocus?: 'atk' | 'hp' | 'spd'; stats: { atk: number; hp: number; spd: number } }
+export interface PetInst { uid: string; species: string; name: string; level: number; exp: number; rar: Rarity; stage: number; gen: number; energy: number; trainStart?: number; hatchAt?: number; trait?: string; variant?: 'shiny'; focus?: 'atk' | 'hp' | 'spd'; trained?: number; trainFocus?: 'atk' | 'hp' | 'spd'; stats: { atk: number; hp: number; spd: number } }
 export interface QuestRegion { lat: number; lon: number; radius: number; label: string; virtualOnly: boolean }
 export interface QuestState { state: 'active'|'done'|'turned'; prog: number[]; started: number; region?: QuestRegion }
 export interface FurniturePlacement { id: string; furn: string; x: number; y: number; rot: number; floor: number }

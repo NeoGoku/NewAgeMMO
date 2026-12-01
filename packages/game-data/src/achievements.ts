@@ -1,5 +1,5 @@
 /** Erfolge: Fortschritt wird serverseitig aus dem Charakterzustand abgeleitet (keine Zusatzzähler nötig). */
-export type AchMetric = 'kills' | 'elites' | 'bosses' | 'quests' | 'level' | 'prestige' | 'places' | 'pets' | 'gold' | 'prof' | 'streak' | 'species' | 'legend' | 'rare' | 'wave' | 'rush' | 'bonus' | 'enh' | 'petspecies' | 'regional';
+export type AchMetric = 'kills' | 'elites' | 'bosses' | 'quests' | 'level' | 'prestige' | 'places' | 'pets' | 'gold' | 'prof' | 'streak' | 'species' | 'legend' | 'rare' | 'wave' | 'rush' | 'bonus' | 'enh' | 'petspecies' | 'regional' | 'shiny';
 export interface AchDef { id: string; name: string; desc: string; metric: AchMetric; target: number; gold: number; title?: string }
 const A = (id: string, name: string, desc: string, metric: AchMetric, target: number, gold: number, title?: string): AchDef => ({ id, name, desc, metric, target, gold, title });
 export const ACHIEVEMENTS: AchDef[] = [
@@ -44,6 +44,8 @@ export const ACHIEVEMENTS: AchDef[] = [
   A('bonus_100', 'Grenzgänger', 'Kaufe 100 Zusatz-Attributpunkte.', 'bonus', 100, 40000, 'Grenzgänger'),
   A('enh_5', 'Schmiedegeselle', 'Verbessere einen Gegenstand auf +5.', 'enh', 5, 2000),
   A('enh_10', 'Meisterschmied', 'Verbessere einen Gegenstand auf +10.', 'enh', 10, 15000, 'Meisterschmied'),
+  A('shiny_1', 'Funkelndes Glück', 'Besitze ein schillerndes Pet.', 'shiny', 1, 5000, 'Glückskind'),
+  A('shiny_3', 'Schimmernder Stall', 'Besitze 3 schillernde Pets.', 'shiny', 3, 30000, 'Schillernder Züchter'),
   A('petsp_6', 'Tiersammler', 'Besitze 6 verschiedene Pet-Arten.', 'petspecies', 6, 5000, 'Tiersammler'),
 ];
 export const ACH_BY_ID: Record<string, AchDef> = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));

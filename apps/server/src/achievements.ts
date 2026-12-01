@@ -23,6 +23,7 @@ export function metric(c: Character, m: AchDef['metric']): number {
     case 'rush': return c.endless?.rush || 0;
     case 'bonus': return c.bonusPoints || 0;
     case 'enh': return Math.max(0, ...[...c.inventory, ...Object.values(c.equipment)].map(i => i?.plus || 0));
+    case 'shiny': return c.pets.filter(x => x.variant === 'shiny').length;
     case 'petspecies': return new Set(c.pets.map(x => x.species)).size;
   }
 }
