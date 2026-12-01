@@ -1,3 +1,4 @@
+import { RUNS } from '@nam/game-data';
 import { EXPLORE_KINDS, EXPLORE_NAMES } from './exploration';
 import { territoryObjects } from './guild-territories';
 import { GEO, scaledMobLevel, cellId, hash32, haversine, rad, rng, roamPos, roamRadius, type GeoObj } from '@nam/shared';
@@ -43,7 +44,7 @@ for (const loc of Object.values(LOCS)) {
     const [lat, lon] = placeNear(loc.id, 'boss:' + spawn.mob);
     STATIC.push(mobObject(MOBS[spawn.mob], lat, lon, 'x:boss:' + spawn.mob));
   }
-  if (loc.kind === 'boss' || loc.theme === 'dungeon') {
+  if (RUNS[loc.id] || loc.kind === 'boss' || loc.theme === 'dungeon') {
     const [lat, lon] = placeNear(loc.id, 'dungeon:' + loc.id);
     STATIC.push({ id: 'x:d:' + loc.id, k: 'dungeon', def: loc.id, lat, lon, name: 'Dungeoneingang: ' + loc.name, r: 60 });
   }

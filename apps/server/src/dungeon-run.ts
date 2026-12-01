@@ -1,4 +1,4 @@
-import { DIFFS, RUNS, ITEMS, LOCS, requiredLevel, type DiffDef } from '@nam/game-data';
+import { DUNGEON_LAYOUT, DIFFS, RUNS, ITEMS, LOCS, requiredLevel, type DiffDef } from '@nam/game-data';
 import type { Rarity } from '@nam/shared';
 import { now, rnd, rint, sys, send, uid, type DungeonState, type LocState, type Mob, type Player } from './state';
 import { spawnMob } from './game';
@@ -20,7 +20,13 @@ function scaleMob(m: Mob, df: DiffDef) {
 export function enterRoom(d: DungeonState) {
   const run = d.run!, room = RUNS[d.id].rooms[run.room], df = DIFFS[run.diff];
   d.mobs = []; run.cleared = room.kind === 'treasure' || room.kind === 'rest'; run.trapDone = false; run.trapText = undefined;
-  for (const s of room.mobs ?? []) for (let i = 0; i < s.n; i++) scaleMob(spawnMob(d, s.mob, false), df);
+  for (const player of d.players) {
+    player.x = player.dx = DUNGEON_LAYOUT.entry.x;
+    player.y = player.dy = DUNGEON_LAYOUT.entry.y;
+    player.target = null;
+    player.auto = false;
+  }
+  for (const s of room.mobs ?? []) for (let i = 0; i < s.n; i++) scaleMob(spawnMob(d, s.mob, false, { x: room.kind === 'boss' ? 70 : rint(32, 75), y: room.kind === 'boss' ? 66 : rint(60, 85) }), df);
   tell(d, `Raum ${run.room + 1}/${RUNS[d.id].rooms.length}: ${room.name} – ${room.text}`);
 }
 export function setRunDiff(d: DungeonState, diff: string) { if (d.run && d.run.room === 0 && DIFFS[diff]) { d.run.diff = diff; enterRoom(d); } }

@@ -1,3 +1,4 @@
+import { drawDungeonRoom } from './DungeonRun';
 import React, { useEffect, useRef } from 'react';
 import { LOCS, MOBS, NODES, NPCS, SPECIES, ELEMENT_COLOR } from '@nam/game-data';
 import { drawBackground, drawWeather, drawCharacter, drawMob, drawPet, drawSummon, drawNode, drawHotspot, drawLink, drawFx, drawFloatText, drawBar, drawNameplate } from '../render';
@@ -16,12 +17,13 @@ export function GameCanvas() {
       const X = (x: number) => x / 100 * w, Y = (y: number) => y / 100 * h; hits.current = [];
       ctx.save(); if (shake.current > 0 && state.settings.shake) { shake.current -= dt * 4; ctx.translate((Math.random() - .5) * shake.current * 8, (Math.random() - .5) * shake.current * 8); }
       const tm = snap?.tm ?? .5; const weather = snap?.weather ?? 'clear';
-      drawBackground(ctx, w, h, loc.theme, tm, weather, now, loc.id);
+      if (snap?.run) drawDungeonRoom(ctx, w, h, snap.run);
+      else drawBackground(ctx, w, h, loc.theme, tm, weather, now, loc.id);
       const items: { y: number; draw: () => void }[] = []; const me = snap?.players.find((p: any) => p.id === view.me); const target = snap?.me.target;
       // Hotspots
-      for (const hs of loc.hotspots) { const npc = hs.npc ? NPCS[hs.npc] : null; const hv = hover.current === 'hs:' + hs.id; items.push({ y: hs.y, draw: () => { const r = drawHotspot(ctx, hs.art, X(hs.x), Y(hs.y), (h / 600) * (hs.w || 1), now, hv, hs.label, npc?.color); if (hs.kind !== 'decor') hits.current.push({ k: 'hs', id: hs.id, ...r, data: hs }); const q = npc && state.char ? questMark(npc.id) : ''; if (q) drawFloatText(ctx, q, X(hs.x), r.y - 6 + Math.sin(now / 250) * 3, 0, q === '!' ? '#ffd34d' : '#5ee06a', true); } }); }
+      for (const hs of (snap?.run ? [] : loc.hotspots)) { const npc = hs.npc ? NPCS[hs.npc] : null; const hv = hover.current === 'hs:' + hs.id; items.push({ y: hs.y, draw: () => { const r = drawHotspot(ctx, hs.art, X(hs.x), Y(hs.y), (h / 600) * (hs.w || 1), now, hv, hs.label, npc?.color); if (hs.kind !== 'decor') hits.current.push({ k: 'hs', id: hs.id, ...r, data: hs }); const q = npc && state.char ? questMark(npc.id) : ''; if (q) drawFloatText(ctx, q, X(hs.x), r.y - 6 + Math.sin(now / 250) * 3, 0, q === '!' ? '#ffd34d' : '#5ee06a', true); } }); }
       // Links
-      for (const l of loc.links) { const hv = hover.current === 'ln:' + l.to; const r = drawLink(ctx, X(l.x), Y(l.y), l.label, now, hv); hits.current.push({ k: 'ln', id: l.to, ...r }); }
+      for (const l of (snap?.run ? [] : loc.links)) { const hv = hover.current === 'ln:' + l.to; const r = drawLink(ctx, X(l.x), Y(l.y), l.label, now, hv); hits.current.push({ k: 'ln', id: l.to, ...r }); }
       if (snap) {
         for (const n of snap.nodes) { const nd = NODES[n.def]; items.push({ y: n.y, draw: () => { const s = sc(n.y, h); drawNode(ctx, X(n.x), Y(n.y), s, nd.kind, nd.color, n.ready, now, n.hp); if (n.ready) hits.current.push({ k: 'node', id: n.uid, x: X(n.x) - 28 * s, y: Y(n.y) - 56 * s, w: 56 * s, h: 60 * s }); } }); }
         const seen = new Set<string>();

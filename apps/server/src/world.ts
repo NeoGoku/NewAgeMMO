@@ -1,3 +1,4 @@
+import { RUNS, DUNGEON_LAYOUT } from '@nam/game-data';
 import { ITEMS, LOCS, NPCS } from '@nam/game-data';
 import { CLASS_BASE, type GeoObj } from '@nam/shared';
 import { G, now, send, sys, clamp, toLoc, type DungeonState, type GeoChallenge, type Player } from './state';
@@ -47,7 +48,7 @@ export function enterPartyDungeon(p: Player, locId: string, entranceId?: string)
   const party = p.partyId ? G.parties.get(p.partyId) : undefined;
   if (!party || party.members.length < 2 || !party.members.includes(p.id)) return 'Für die Gruppeninstanz brauchst du eine Gruppe';
   const def = LOCS[locId];
-  if (!def || (def.kind !== 'boss' && def.theme !== 'dungeon')) return 'Keine Gruppeninstanz für dieses Ziel';
+  if (!def || (!RUNS[locId] && def.kind !== 'boss' && def.theme !== 'dungeon')) return 'Keine Gruppeninstanz für dieses Ziel';
   if (instanceBlocked(p)) return 'Gruppeninstanz gerade nicht möglich';
 
   const key = party.id + ':' + locId + (entranceId ? ':' + entranceId : '');
@@ -94,6 +95,7 @@ function joinDungeon(p: Player, dungeon: DungeonState) {
   dungeon.players.add(p);
   p.gather = p.pending = null;
   enterScene(p, dungeon.id);
+  if (dungeon.run) { p.x = p.dx = DUNGEON_LAYOUT.entry.x; p.y = p.dy = DUNGEON_LAYOUT.entry.y; }
 }
 
 export function leaveDungeon(p: Player): boolean {

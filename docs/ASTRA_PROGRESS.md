@@ -40,3 +40,7 @@ Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch T
 | Pets | Erbliche Eigenschaften (Zucht 70 % / Mutation 15 %), Fähigkeiten je Rolle ab Entwicklungsstufe 1, Fokustraining (max. 40 Punkte), Eigenschaft Glückskind/Weise wirken im Kampf. Beschwörer-Kreaturen bleiben getrennt. | Keine zusätzlichen Arten. |
 | Wohnen | Fünf Heim-Werkstätten (Schmiede, Webstuhl, Herd, Tischlerbank, Gehege) schalten Berufe zuhause frei, Obstgarten/mehrere Beete erhöhen den Ertrag, Wohnkomfort (3 Stufen) gibt beim Ausruhen Boni. | Raumgröße bleibt 12×8, keine neue Innenraum-Tilemap. |
 | Gilden & Welt | Täglich rotierende Gildenaufträge (Kills, Ernte, Herstellung, Bosse) mit Gildenbelohnung, Hauptquartier Stufe 1–5 (Lager, Skill-Grenze, Einkommen), Stundeneinkommen je Gebiet, vier Fundort-Arten mit Entdeckertiteln, Plünderlager als zweites dynamisches Weltereignis. | Nur 2 umkämpfbare Gebiete (an PvP-Zonen gebunden). Keine Geräteabnahme (iOS/Android), kein Mehrspieler-Hosting. |
+
+## Gameplay-Ausbau Phase 2
+
+- Dungeon-Instanzen verwenden begehbare Kammern mit Gang und Tür. Fallen, Truhen und Raststellen erfordern Nähe. Neonkrater hat einen Karten-Eingang und einen Lauf bis Omega-Prime. Bestehende Schwierigkeiten sowie Solo- und Gruppeninstanzen werden wiederverwendet.

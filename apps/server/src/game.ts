@@ -3,7 +3,7 @@ import { initRun, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { finishTravel, leaveDungeon } from './world';
 import { publishProgress } from './character-save';
 import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
-import { RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, PET_TRAITS, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
+import { DUNGEON_LAYOUT, RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, PET_TRAITS, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
 import { invAdd, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
 import { questEvent, recordRegionalEvent, recordRegionalHunt } from './quests';
@@ -273,8 +273,24 @@ function playerTick(p: Player, l: LocState, t: number, dt: number) {
   p.fx = p.fx.filter(f => f.until > t); if (p.shield > 0 && !fxHas(p.fx, 'shield')) p.shield = 0;
   // Bewegung
   if (stun) { p.dx = p.x; p.dy = p.y; }
-  const mv = st.speed * dt * (p.c.equipment.mount ? 1.25 : 1) * (1 - fxSum(p.fx, 'slow')); const d = Math.hypot(p.dx - p.x, p.dy - p.y);
-  if (d > .3) { const k = Math.min(1, mv / d); p.x += (p.dx - p.x) * k; p.y += (p.dy - p.y) * k; if (p.gather) { p.gather = null; send(p, { t: 'gatherCancel' }); } }
+  const mv = st.speed * dt * (p.c.equipment.mount ? 1.25 : 1) * (1 - fxSum(p.fx, 'slow')); let destination = { x: p.dx, y: p.dy };
+  const run = p.dungeon?.dungeon.run;
+  if (run) {
+    const { chamber, corridor, door } = DUNGEON_LAYOUT;
+    const canLeave = run.cleared && !run.done;
+    destination.x = clamp(destination.x, chamber.x, canLeave ? door.x : corridor.x);
+    if (destination.x > corridor.x) destination.y = clamp(destination.y, corridor.y + 1, corridor.y + corridor.h - 1);
+    // Cross the threshold through its opening before turning inside either room.
+    const crosses = (p.x > corridor.x) !== (destination.x > corridor.x);
+    if (crosses && (p.y < corridor.y + 1 || p.y > corridor.y + corridor.h - 1)) {
+      destination = { x: corridor.x, y: door.y };
+    } else if (p.x > corridor.x && destination.x <= corridor.x) {
+      destination.y = clamp(destination.y, corridor.y + 1, corridor.y + corridor.h - 1);
+      destination.x = Math.min(corridor.x - 1, destination.x);
+    }
+  }
+  const d = Math.hypot(destination.x - p.x, destination.y - p.y);
+  if (d > .3) { const k = Math.min(1, mv / d); p.x += (destination.x - p.x) * k; p.y += (destination.y - p.y) * k; if (p.gather) { p.gather = null; send(p, { t: 'gatherCancel' }); } }
   // Sammeln
   if (p.pending && d < .5) { const n = l.nodes.find(x => x.uid === p.pending!.uid); if (n && dist(p, n) < 14) { startGather(p, n, l); } p.pending = null; }
   if (p.gather && t >= p.gather.until) finishGather(p, l);

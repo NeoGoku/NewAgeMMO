@@ -1,3 +1,4 @@
+import { RUNS } from '@nam/game-data';
 import { explorePoi } from './exploration';
 import { propertyMarket } from './geo-property';
 import { publishProgress } from './character-save';
@@ -584,7 +585,7 @@ H.geoInteract = (p, m) => {
       if (m.group === true) {
         const error = enterPartyDungeon(p, o.def, o.id);
         if (error) return error;
-      } else if (o.extra?.regional) {
+      } else if (RUNS[o.def] || o.extra?.regional) {
         const error = enterRegionalDungeon(p, o.def, o.id);
         if (error) return error;
       } else enterScene(p, o.def);

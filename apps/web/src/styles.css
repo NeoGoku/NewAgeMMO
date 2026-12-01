@@ -117,3 +117,17 @@ button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
 @media (max-width:820px) and (orientation:landscape){.cc .ccprev{height:min(60vh,240px)}}
 .tutorial{position:absolute;z-index:60;left:50%;transform:translateX(-50%);top:calc(84px + var(--sat));width:min(360px,calc(100% - 16px - var(--sal) - var(--sar)));display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--panel);border:1px solid var(--cy);border-radius:14px;box-shadow:0 8px 30px #000a;pointer-events:auto}
 @media (max-height:480px){.tutorial{top:calc(8px + var(--sat));left:auto;right:calc(8px + var(--sar));transform:none;width:min(320px,50%)}}
+
+.dungeon-fixture {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 8px;
+  border: 1px solid #6be4da;
+  border-radius: 6px;
+  background: #152832;
+  color: #e7fbff;
+  pointer-events: auto;
+  z-index: 8;
+}
