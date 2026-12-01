@@ -1,5 +1,5 @@
 import { territoryObjects } from './guild-territories';
-import { GEO, cellId, hash32, haversine, rad, rng, roamPos, roamRadius, type GeoObj } from '@nam/shared';
+import { GEO, scaledMobLevel, cellId, hash32, haversine, rad, rng, roamPos, roamRadius, type GeoObj } from '@nam/shared';
 import { GEO_ANCHORS, GEO_REGIONAL_NPCS, LOCS, MOBS, NODES, NPCS, placeNear, type MobDef } from '@nam/game-data';
 import { G, now } from './state';
 import { osmObjects } from './geo-osm';
@@ -44,7 +44,7 @@ for (const loc of Object.values(LOCS)) {
   }
   if (loc.kind === 'boss' || loc.theme === 'dungeon') {
     const [lat, lon] = placeNear(loc.id, 'dungeon:' + loc.id);
-    STATIC.push({ id: 'x:d:' + loc.id, k: 'dungeon', def: loc.id, lat, lon, name: 'Dungeoneingang: ' + loc.name, lvl: loc.lvl[0], r: 60 });
+    STATIC.push({ id: 'x:d:' + loc.id, k: 'dungeon', def: loc.id, lat, lon, name: 'Dungeoneingang: ' + loc.name, r: 60 });
   }
 }
 
@@ -111,7 +111,24 @@ function offlineCell(cell: Cell, id: string, seed: number, level: number, bucket
   }
 }
 
-export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now()): GeoObj[] {
+/** Dichte Füll-Gegner: feste ≈ 78-m-Raster, aus denen bei Bedarf immer mindestens GEO.minNearbyNormals normale Gegner im Umkreis von 150 m entstehen. */
+const FILL = .0007;
+const fillLon = (row: number) => FILL / Math.max(.05, Math.cos(rad(row * FILL)));
+const NEAR_M = 150, MIN_NEAR = 5;
+function fillerCandidates(lat: number, lon: number): { id: string; lat: number; lon: number }[] {
+  const out: { id: string; lat: number; lon: number }[] = [];
+  const r0 = Math.floor((lat - NEAR_M / 111000) / FILL), r1 = Math.floor((lat + NEAR_M / 111000) / FILL);
+  for (let row = r0; row <= r1; row++) {
+    const step = fillLon(row), c0 = Math.floor((lon - NEAR_M / (111000 * Math.cos(rad(lat)))) / step), c1 = Math.floor((lon + NEAR_M / (111000 * Math.cos(rad(lat)))) / step);
+    for (let col = c0; col <= c1; col++) {
+      const id = `f:${row}:${col}`, h = hash32(id);
+      out.push({ id, lat: (row + .15 + .7 * ((h % 997) / 997)) * FILL, lon: (col + .15 + .7 * (((h >>> 10) % 991) / 991)) * step });
+    }
+  }
+  return out.sort((a, b) => haversine(lat, lon, a.lat, a.lon) - haversine(lat, lon, b.lat, b.lon));
+}
+
+export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now(), level?: number): GeoObj[] {
   const out: GeoObj[] = [];
   const normals: GeoObj[] = [];
   const keep = (object: GeoObj, distance = radius) => {
@@ -120,6 +137,10 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
     if (object.k === 'mob' && object.role !== 'boss' && !object.extra?.regionalEvent && !object.extra?.roam) {
       const r = roamRadius(object.id), at = roamPos(object.id, object.lat, object.lon, r, t);
       object = { ...object, lat: at.lat, lon: at.lon, extra: { ...object.extra, roam: { lat: object.lat, lon: object.lon, r } } };
+    }
+    if (level !== undefined && object.k === 'mob' && object.role !== 'boss' && !object.extra?.regionalEvent) {
+      const h = hash32('mt:' + object.id);
+      object = { ...object, lvl: scaledMobLevel(level, object.role ?? 'normal', !!object.extra?.rare, (h % 1000) / 1000, (hash32('ml:' + object.id) % 1000) / 1000) };
     }
     if (haversine(lat, lon, object.lat, object.lon) > distance) return;
     if (object.role === 'boss') object = { ...object, extra: { ...object.extra, endsAt: (Math.floor(t / 36e5) + 1) * 36e5 } };
@@ -158,7 +179,7 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
   for (const npc of npcsNear(lat, lon, radius)) keep(npc);
   for (const feature of tileFeaturesNear(lat, lon, radius)) keep(feature);
   for (const [id, a] of anchorList) {
-    keep({ id: 'c:' + id, k: 'city', def: id, lat: a[0], lon: a[1], name: LOCS[id].name, lvl: LOCS[id].lvl[0], r: a[2], extra: { kind: LOCS[id].kind } }, radius + a[2]);
+    keep({ id: 'c:' + id, k: 'city', def: id, lat: a[0], lon: a[1], name: LOCS[id].name, r: a[2], extra: { kind: LOCS[id].kind } }, radius + a[2]);
   }
   const properties = new Map(propertyObjects(lat, lon, radius).map(item => [item.id, item]));
   for (const house of G.houses.values()) {
@@ -171,6 +192,14 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
   }
   for (const property of properties.values()) keep(property);
   for (const poi of osmObjects(lat, lon, radius)) keep(poi);
+  if (level !== undefined) {
+    const nearCount = () => normals.filter(o => haversine(lat, lon, o.lat, o.lon) <= NEAR_M).length;
+    for (const f of fillerCandidates(lat, lon)) {
+      if (nearCount() >= MIN_NEAR) break;
+      if (terrainAt(f.lat, f.lon) === T.water) continue;
+      keep(mobObject(pickMob('normal', level, hash32(f.id)), f.lat, f.lon, f.id));
+    }
+  }
   out.push(...normals.sort(byDistance).slice(0, GEO.maxNormalMobsVisible));
   return out.sort(byDistance);
 }

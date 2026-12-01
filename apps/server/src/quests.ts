@@ -47,17 +47,17 @@ function selectQuestRegion(p: Player, kind: RegionalGoal): QuestRegion | undefin
   const geo = p.geo;
   if (!geo?.on || !geo.has) return;
   if (kind === 'regional_hunt') {
-    const mob = geoObjects(geo.lat, geo.lon, 900).find(point => point.k === 'mob' && point.role === 'normal' &&
+    const mob = geoObjects(geo.lat, geo.lon, 900, now(), p.c.level).find(point => point.k === 'mob' && point.role === 'normal' &&
       (point.lvl ?? 1) <= p.c.level + 4 && haversine(geo.lat, geo.lon, point.lat, point.lon) >= 260);
     return mob && { lat: mob.lat, lon: mob.lon, radius: 145, label: 'Regionales Patrouillengebiet', virtualOnly: false };
   }
   if (kind === 'regional_gather') {
-    const node = geoObjects(geo.lat, geo.lon, 900).find(point => point.k === 'node' &&
+    const node = geoObjects(geo.lat, geo.lon, 900, now(), p.c.level).find(point => point.k === 'node' &&
       NODES[point.def] && !mapNodeBlocked(p, NODES[point.def]));
     return node && { lat: node.lat, lon: node.lon, radius: 160, label: 'Regionales Sammelgebiet', virtualOnly: false };
   }
   if (kind === 'regional_event') {
-    const storm = geoObjects(geo.lat, geo.lon, 900).find(point => point.extra?.regionalEvent === 'aetherstorm' &&
+    const storm = geoObjects(geo.lat, geo.lon, 900, now(), p.c.level).find(point => point.extra?.regionalEvent === 'aetherstorm' &&
       (point.lvl ?? 1) <= p.c.level + 15 && (point.extra.endsAt ?? 0) - now() >= 60e3);
     return storm && { lat: storm.lat, lon: storm.lon, radius: 120, label: 'Äthersturm', virtualOnly: false };
   }

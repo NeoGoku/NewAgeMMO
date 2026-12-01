@@ -1,6 +1,6 @@
 import { finishTravel, leaveDungeon } from './world';
 import { publishProgress } from './character-save';
-import { BAL, mitig, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
+import { BAL, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
 import { LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
 import { invAdd, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
@@ -24,6 +24,16 @@ export function newDungeon(key: string, def: LocState['def'], challenge?: GeoCha
     for (const spawn of def.spawns) for (let i = 0; i < spawn.n; i++) spawnMob(dungeon, spawn.mob, false);
   }
   return dungeon;
+}
+/** Gegner-Definition auf eine Stufe skalieren (Werte, EXP, Gold, Beutestufe). Art, Fertigkeiten und Aussehen bleiben. */
+export function scaledMobDef(base: MobDef, lvl: number): MobDef {
+  const d = scaleMobStats(base, lvl);
+  if (d === base) return { ...base };
+  const ot = Math.min(9, Math.floor(base.lvl / 10)), nt = Math.min(9, Math.floor(lvl / 10));
+  if (ot === nt) return d;
+  const re = new RegExp('_' + ot + '$');
+  return { ...d, drops: d.drops.map(x => x.id.startsWith('@gear:') ? { ...x, id: x.id.replace(/:\d+$/, ':' + nt) }
+    : re.test(x.id) && ITEMS[x.id.replace(re, '_' + nt)] ? { ...x, id: x.id.replace(re, '_' + nt) } : x) };
 }
 export function spawnMob(l: LocState, id: string, add: boolean, at?: { x: number; y: number }): Mob {
   const d = MOBS[id]; const x = at?.x ?? rnd(10, 90), y = at?.y ?? rnd(Y0 + 8, Y1 - 4);
@@ -326,7 +336,7 @@ function mobSkill(m: Mob, s: Mob['skills'][0], tgt: Player, l: LocState, t: numb
   switch (s.k) {
     case 'heavy': hit(tgt, s.pow); break; case 'aoe': ev(l, { k: 'fx', x: m.x, y: m.y, id: 'mobaoe', el: 'fire' }); for (const q of l.players) if (!q.dead && q.online && dist(q, m) < 50) hit(q, s.pow); break;
     case 'heal': m.hp = Math.min(m.maxHp, m.hp + m.maxHp * s.pow); ev(l, { k: 'heal', x: m.x, y: m.y - 14, v: Math.round(m.maxHp * s.pow) }); break;
-    case 'summon': if (l.mobs.filter(x => x.add && !x.dead && x.mapEncounter === m.mapEncounter).length < 4) for (let i = 0; i < 2; i++) { const a = spawnMob(l, m.def.id === 'voidheart' ? 'void_spawn' : m.def.id === 'alpha_rat' ? 'rat' : 'imp', true, { x: clamp(m.x + rnd(-10, 10), 5, 95), y: clamp(m.y + rnd(-6, 6), Y0, Y1) }); a.mapEncounter = m.mapEncounter; a.threat[tgt.id] = 1; } break;
+    case 'summon': if (l.mobs.filter(x => x.add && !x.dead && x.mapEncounter === m.mapEncounter).length < 4) for (let i = 0; i < 2; i++) { const a = spawnMob(l, m.def.id === 'voidheart' ? 'void_spawn' : m.def.id === 'alpha_rat' ? 'rat' : 'imp', true, { x: clamp(m.x + rnd(-10, 10), 5, 95), y: clamp(m.y + rnd(-6, 6), Y0, Y1) }); a.def = scaledMobDef(a.def, m.lvl); a.lvl = m.lvl; a.maxHp = a.hp = Math.round(a.def.hp * .15); a.mapEncounter = m.mapEncounter; a.threat[tgt.id] = 1; } break;
     case 'enrage': m.enrage = Math.min(1.2, m.enrage + s.pow); break;
     case 'stun': hit(tgt, .5); addFx(tgt.fx, 'stun', 1.5, 1); tgt.stunnedUntil = t + 1500; break;
     case 'poison': hit(tgt, .4); addFx(tgt.fx, 'dot', 6, Math.round(base * .15), 'm' + m.uid); break;
