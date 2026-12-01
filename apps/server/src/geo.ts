@@ -1,12 +1,12 @@
 import { propertyMarket } from './geo-property';
 import { publishProgress } from './character-save';
-import { GEO, hash32, scaledMobLevel, scaleMobStats, type GeoObj, GEO_STEER_MODES, geoTravelSpeed, R_EARTH, haversine, quant, rad, wrapLon, type GeoCoord, type GeoPosition, type GeoRoutePreview, type GeoSteerMode, type GeoTravelView } from '@nam/shared';
+import { GEO, GEO_STEER_MODES, geoTravelSpeed, R_EARTH, haversine, quant, rad, wrapLon, type GeoCoord, type GeoPosition, type GeoRoutePreview, type GeoSteerMode, type GeoTravelView } from '@nam/shared';
 import { GEO_ANCHORS, GEO_START, LOCS, MOBS, NODES, ITEMS } from '@nam/game-data';
 import { clamp, deferMessages, G, now, send, sys, uid, type GeoState, type House, type Player } from './state';
 import { H, NO_CHAR } from './handlers';
 import { setLocSilent, enterScene, enterPartyDungeon, enterRegionalDungeon, enterGeoChallenge, exitScene, leaveDungeon, teleportTo } from './world';
 import { mapNodeBlocked, questEvent, recordRegionalGather, recordRegionalSurvey, recordRegionalVisit } from './quests';
-import { spawnMob, profGain, locOf } from './game';
+import { spawnMob, scaledMobDef, profGain, locOf } from './game';
 import { invAdd, addTrainExp } from './chars';
 import { anchorList, geoObjects } from './geo-world';
 import { loadOsmPoints } from './geo-osm';
@@ -481,23 +481,11 @@ export function pushGeo(p: Player) {
   loadOsmPoints(g.lat, g.lon);
   const claims = new Map([...G.houses.values()].filter(house => house.propertyId && !house.rentalInterior)
     .map(house => [house.propertyId, house]));
-  const objs = geoObjects(g.lat, g.lon);
+  const objs = geoObjects(g.lat, g.lon, GEO.viewM, now(), p.c.level);
   for (const item of objs) {
-    if (item.k === 'mob' && item.role !== 'boss' && !item.extra?.regionalEvent) item.lvl = scaledLevelFor(p, item);
     if (item.def === 'property') Object.assign(item.extra, propertyMarket(p.c, item.id, item.extra, claims.get(item.id)));
   }
   send(p, { t: 'geo', me: position, objs, players, rev: t });
-}
-
-/** Gegnerstufe je Charakter: stabil pro Objekt (kein Neuwürfeln), Art/Fertigkeiten/Region bleiben erhalten. */
-const scaledLevelFor = (p: Player, o: GeoObj) => scaledMobLevel(p.c.level, o.role ?? 'normal', (hash32('mt:' + o.id) % 1000) / 1000, (hash32('ml:' + o.id) % 1000) / 1000);
-function scaledDefFor(p: Player, o: GeoObj) {
-  const base = MOBS[o.def]; const lvl = scaledLevelFor(p, o); const d = scaleMobStats(base, lvl);
-  if (d === base) return { ...base };
-  const ot = Math.min(9, Math.floor(base.lvl / 10)), nt = Math.min(9, Math.floor(lvl / 10));
-  const drops = ot === nt ? d.drops : d.drops.map(x => x.id.startsWith('@gear:') ? { ...x, id: x.id.replace(/:\d+$/, ':' + nt) }
-    : ITEMS[x.id.replace(new RegExp('_' + ot + '$'), '_' + nt)] && x.id.endsWith('_' + ot) ? { ...x, id: x.id.replace(new RegExp('_' + ot + '$'), '_' + nt) } : x);
-  return { ...d, drops };
 }
 
 H.geoQuestSurvey = (p, m) => {
@@ -510,7 +498,7 @@ NO_CHAR.add('geoQuestSurvey');
 const findLocWith = (mob: string) => Object.values(LOCS).filter(l => l.spawns.some(s => s.mob === mob) && !l.safe).sort((a, b) => a.lvl[0] - b.lvl[0])[0]?.id || 'stadtpark';
 H.geoInteract = (p, m) => {
   const g = gs(p); if (!g.on || !g.has) return 'Standort nicht aktiv'; if (g.lockUntil > now()) return 'Standort gesperrt'; if (p.dead || p.travel || p.inScene) return 'Nicht möglich'; if (p.combatUntil > now()) return 'Im Kampf nicht möglich';
-  const o = geoObjects(g.lat, g.lon, GEO.viewM + 200).find(x => x.id === S(m.id)); if (!o) return 'Objekt nicht mehr vorhanden';
+  const o = geoObjects(g.lat, g.lon, GEO.viewM + 200, now(), p.c.level).find(x => x.id === S(m.id)); if (!o) return 'Objekt nicht mehr vorhanden';
   const d = haversine(g.lat, g.lon, o.lat, o.lon); if (d > GEO.interactM + (o.r || 0)) return `Zu weit entfernt (${Math.round(d)} m)`;
   const taken = (ttl = Number(o.extra?.ttl) || GEO.spawnBucketMs) => G.geoTaken.set(o.id, now() + ttl);
   switch (o.k) {
@@ -554,7 +542,7 @@ H.geoInteract = (p, m) => {
       pauseTrip(p, g);
       enterScene(p, scene);
       const mob = spawnMob(locOf(p), o.def, true, { x: 70, y: 70 });
-      if (o.role !== 'boss') mob.def = scaledDefFor(p, o);
+      if (o.role !== 'boss' && !o.extra?.regionalEvent) mob.def = scaledMobDef(mobDef, o.lvl ?? mobDef.lvl);
       mob.lvl = mob.def.lvl;
       mob.maxHp = mob.hp = mob.def.hp;
       mob.skills = mobDef.skills;

@@ -48,3 +48,5 @@
 - [implementiert] Realistische Fassaden: CC0-Texturatlas (ambientCG) für Putz/Backstein/Beton/Holz/Metall/Dachziegel/Schiefer, lineare Beleuchtung mit Filmic-Tonemapping, Hemisphärenlicht, AO, Fresnel/Glanz nach Rauheit, Mondlicht (keine schwarzen Fassaden), Fensterlicht nur nachts, Baujahr-/OSM-abhängige Materialien und Farbvarianz. Kartenstile färben nur noch Vegetation/Laternen, nicht Gebäudematerial. Offen: Normal-Maps, Gauben, echte Schattenkarten.
 
 - Dynamische Gegnerstufen (schwach −3..−1, normal ±2, stark +3..+5, Elite +5..+10, 1–100) statt Zonen-Stufensperren; Gefahrenzonen-Karte entfernt. Skalierung: `packages/shared/src/balance.ts` (`scaledMobLevel`/`scaleMobStats`), Anwendung in `apps/server/src/geo.ts`.
+
+- Gegnerskalierung serverweit ortsunabhängig (Normal ±2, stark +3..5, Elite +5..10; ≥5 Gegner in 150 m; Zonen-/Ortsstufen entfernt), identisch für GPS/virtuell; Test `tests/enemy-scaling.ts`.

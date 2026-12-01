@@ -135,7 +135,7 @@ export function tileFeatures(x: number, y: number): GeoObj[] {
   if (h % 8 === 0) {
     const dungeon = DUNGEONS.find(l => l.lvl[1] >= region.lvl[0] + 5) ?? DUNGEONS[DUNGEONS.length - 1];
     const at = spot(x, y, 'dg:' + key, [T.rock, T.forest, T.industrial, T.wetland]);
-    if (at) out.push({ id: `d:${key}`, k: 'dungeon', def: dungeon.id, lat: at[0], lon: at[1], name: `Dungeoneingang: ${dungeon.name}`, lvl: dungeon.lvl[0], r: 60, extra: { regional: true, area: region.name } });
+    if (at) out.push({ id: `d:${key}`, k: 'dungeon', def: dungeon.id, lat: at[0], lon: at[1], name: `Dungeoneingang: ${dungeon.name}`, r: 60, extra: { regional: true, area: region.name } });
   }
   if (h % 7 === 1) {
     const at = spot(x, y, 'bs:' + key, [T.forest, T.rock, T.wetland, T.grass]);

@@ -123,3 +123,5 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 - Fassaden-Paket: Texturatlas `apps/web/public/textures` (ambientCG, CC0; Skript `scripts/build-facade-atlas.py`), geladen von `layer.ts` (Fallback prozedural), Licht/Material in `shaders.ts`, Paletten und Baujahrlogik in `colors.ts`/`arch.ts`. Looks wirken nur auf Vegetation und Laternen. Fensterlicht erst bei `uNight` > 0,6.
 
 - Dynamische Gegnerstufen (schwach −3..−1, normal ±2, stark +3..+5, Elite +5..+10, 1–100) statt Zonen-Stufensperren; Gefahrenzonen-Karte entfernt. Skalierung: `packages/shared/src/balance.ts` (`scaledMobLevel`/`scaleMobStats`), Anwendung in `apps/server/src/geo.ts`.
+
+- Gegnerskalierung serverweit ortsunabhängig (Normal ±2, stark +3..5, Elite +5..10; ≥5 Gegner in 150 m; Zonen-/Ortsstufen entfernt), identisch für GPS/virtuell; Test `tests/enemy-scaling.ts`.
