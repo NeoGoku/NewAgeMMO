@@ -62,8 +62,9 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms)); let fail = 0;
   await restarted.load(queryPoint.lat, queryPoint.lon);
   ok(requestsAfterRestart === 0 && restarted.nearby(queryPoint.lat, queryPoint.lon, 1200)[0]?.id === 'osm:node:1', 'OSM-Import liest gespeicherte Regionen nach Neustart vor dem Netzabruf');
   const { geoObjects } = await import('../src/geo-world');
-  const { ensureTerrain } = await import('../src/geo-terrain');
-  await ensureTerrain(queryPoint.lat, queryPoint.lon, GEO.viewM + 2500); // Gelände (Vektorkacheln); bei Netzausfall gilt Ersatzgelände
+  const { ensureTerrain, configureTerrain } = await import('../src/geo-terrain');
+  configureTerrain(false); // Hermetischer Test: kein Netzabruf von Vektorkacheln (CI-Laufzeiten mit Internet waren unvorhersehbar); es gilt das Ersatzgelände
+  await ensureTerrain(queryPoint.lat, queryPoint.lon, GEO.viewM + 2500);
   const firstArea = geoObjects(queryPoint.lat, queryPoint.lon, GEO.viewM, 1800000000000);
   const overlap = geoObjects(queryPoint.lat + .002, queryPoint.lon, GEO.viewM, 1800000000000);
   const byId = new Map(overlap.map(o => [o.id, o]));

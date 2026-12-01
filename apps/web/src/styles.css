@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer}input,select{font:inherit;user-
 input[type=text],input[type=password],input[type=number],select{background:#0a1022;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:9px 11px;min-height:40px;width:100%;outline:none}input:focus,select:focus{border-color:var(--cy)}
 input[type=range]{width:100%;accent-color:var(--cy)}
 .title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
-.logo{font-size:min(14vw,92px);font-weight:900;letter-spacing:.06em;background:linear-gradient(90deg,#35e0ff,#c46cff 55%,#ffd34d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px #35e0ff66);animation:glow 4s ease-in-out infinite;line-height:1}
+.logo{font-size:min(10.5vw,92px);max-width:100%;white-space:nowrap;font-weight:900;letter-spacing:.04em;background:linear-gradient(90deg,#35e0ff,#c46cff 55%,#ffd34d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px #35e0ff66);animation:glow 4s ease-in-out infinite;line-height:1}
 @keyframes glow{50%{filter:drop-shadow(0 0 34px #c46cffaa)}}.tag{text-shadow:0 0 6px #000,0 0 12px #000;letter-spacing:.5em;color:#c8d4f0;font-size:12px;text-transform:uppercase;margin-bottom:18px}
 .menu{display:flex;flex-direction:column;gap:10px;width:min(320px,86vw)}.menu .btn{font-size:17px;padding:13px;min-height:50px}
 .hud{position:absolute;inset:0;pointer-events:none;padding:calc(6px + var(--sat)) calc(6px + var(--sar)) calc(6px + var(--sab)) calc(6px + var(--sal))}.hud>*{pointer-events:auto}
