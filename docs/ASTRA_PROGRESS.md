@@ -44,3 +44,8 @@ Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch T
 ## Gameplay-Ausbau Phase 2
 
 - Dungeon-Instanzen verwenden begehbare Kammern mit Gang und Tür. Fallen, Truhen und Raststellen erfordern Nähe. Neonkrater hat einen Karten-Eingang und einen Lauf bis Omega-Prime. Bestehende Schwierigkeiten sowie Solo- und Gruppeninstanzen werden wiederverwendet.
+- Alle acht Klassen erhalten eine Angriffs- und eine Schutzfertigkeit. Der Fertigkeitsbaum schaltet die Pfade auf Stufe 20 und 40 frei. Die erste Klassenfertigkeit öffnet ein Kombinationsfenster von sechs Sekunden.
+- Immobilien und Mieträume nutzen größenabhängige Raster. Eigentümer können bis zu drei Anbauten hinzufügen. Der Kartenmarker öffnet bewohnbare eigene und gemietete Immobilien direkt. Gildenhäuser wachsen beim Ausbau des Hauptquartiers.
+- Miras Signalgeschichte verzweigt nach der örtlichen Vermessung in eine Kampf- oder Sammelmission. Die Wahl bleibt gespeichert. Klassenprüfungen prüfen die zugehörige Klasse.
+- Drei weitere Eroberungspunkte befinden sich in den bestehenden PvP-Gebieten. Fundorte speichern ihre Abklingzeit pro Figur. Ruinen-EXP verwenden den regulären Aufstieg.
+- Weitere Abnahme: Geräteprüfung, TTK- und Belohnungsbalance über alle Stufen, räumliche Verbindung mehrerer Dungeon-Kammern auf einer durchgehenden Karte, tieferer Ausbau von Gildenräumen und zusätzlichen Ereignistypen.

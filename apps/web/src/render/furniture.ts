@@ -36,12 +36,12 @@ export function drawFurniture(ctx: Ctx, shape: string, x: number, y: number, w: 
   fn(ctx, w, h, color || '#999', t); ctx.restore();
 }
 export interface RoomGrid { ox: number; oy: number; cw: number; ch: number; cols: number; rows: number }
-export function roomGrid(w: number, h: number): RoomGrid {
-  const cols = 12, rows = 8, wallH = h * .22, cell = Math.max(8, Math.floor(Math.min((w - 16) / cols, (h - wallH - 10) / rows)));
+export function roomGrid(w: number, h: number, cols = 12, rows = 8): RoomGrid {
+  const wallH = h * .22, cell = Math.max(8, Math.floor(Math.min((w - 16) / cols, (h - wallH - 10) / rows)));
   return { ox: Math.round((w - cell * cols) / 2), oy: Math.round(h - cell * rows - 6), cw: cell, ch: cell, cols, rows };
 }
-export function drawRoom(ctx: Ctx, w: number, h: number, wallColor: string, floorColor: string, t: number) {
-  const g = roomGrid(w, h), wy = g.oy;
+export function drawRoom(ctx: Ctx, w: number, h: number, wallColor: string, floorColor: string, t: number, cols = 12, rows = 8) {
+  const g = roomGrid(w, h, cols, rows), wy = g.oy;
   ctx.fillStyle = lg(ctx, 0, 0, 0, wy, 0, shade(wallColor, .12), 1, shade(wallColor, -.2)); ctx.fillRect(0, 0, w, wy + 4);
   ctx.fillStyle = alpha(shade(wallColor, -.4), .22); for (let x = 0; x < w; x += 28) ctx.fillRect(x, 0, 2, wy);
   ctx.fillStyle = shade(wallColor, -.45); ctx.fillRect(0, wy - 8, w, 8); ctx.fillStyle = shade(wallColor, .25); ctx.fillRect(0, wy - 8, w, 2);
@@ -51,6 +51,17 @@ export function drawRoom(ctx: Ctx, w: number, h: number, wallColor: string, floo
   const fl = ctx.createLinearGradient(0, wy, 0, h); fl.addColorStop(0, shade(floorColor, -.2)); fl.addColorStop(1, shade(floorColor, .1)); ctx.fillStyle = fl; ctx.fillRect(0, wy, w, h - wy);
   ctx.strokeStyle = alpha(shade(floorColor, -.5), .55); ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= g.cols; i++) { ctx.moveTo(g.ox + i * g.cw + .5, g.oy); ctx.lineTo(g.ox + i * g.cw + .5, g.oy + g.rows * g.ch); } for (let j = 0; j <= g.rows; j++) { ctx.moveTo(g.ox, g.oy + j * g.ch + .5); ctx.lineTo(g.ox + g.cols * g.cw, g.oy + j * g.ch + .5); } ctx.stroke();
   ctx.fillStyle = alpha(shade(floorColor, .35), .12); for (let j = 0; j < g.rows; j++) for (let i = 0; i < g.cols; i++) if ((i + j) % 2) ctx.fillRect(g.ox + i * g.cw, g.oy + j * g.ch, g.cw, g.ch);
+  // An extended interior has a second room with a central connecting door.
+  if (cols >= 16) {
+    const divider = g.ox + (cols - 5) * g.cw;
+    const opening = g.oy + Math.floor(rows / 2) * g.ch;
+    ctx.fillStyle = shade(wallColor, -.35);
+    ctx.fillRect(divider - 2, g.oy, 4, opening - g.oy);
+    ctx.fillRect(divider - 2, opening + g.ch * 2, 4, g.oy + rows * g.ch - opening - g.ch * 2);
+    ctx.fillStyle = shade(wallColor, .35);
+    ctx.fillRect(divider - 3, opening - 2, 6, 4);
+    ctx.fillRect(divider - 3, opening + g.ch * 2 - 2, 6, 4);
+  }
   const vg = ctx.createRadialGradient(w / 2, h * .6, h * .3, w / 2, h * .6, h); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
   void t; void mix; void rr; void star;
 }

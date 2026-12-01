@@ -1,3 +1,4 @@
+import { hsync } from './pethouse';
 import { saveCharacterDocument } from './character-save';
 import { BAL, type ItemInst } from '@nam/shared';
 import { ITEMS, LOCS } from '@nam/game-data';
@@ -95,4 +96,4 @@ H.duel = (p, m) => { const q = findOn(m.name); if (!q || q === p || locOf(q) !==
 H.duelAccept = (p, m) => { const inv = takeInvite(p, 'duel', S(m.from)); if (!inv) return 'Anfrage abgelaufen'; const o = G.players.get(inv.from); if (!o || !o.online || locOf(o) !== locOf(p) || o.dungeon || p.dungeon || o.duel || p.duel) return 'Nicht möglich'; const until = now() + 5 * 60e3; o.duel = { opp: p.id, until }; p.duel = { opp: o.id, until }; for (const x of [o, p]) { recalc(x); x.c.hp = x.pvpSt!.maxHp; x.c.res = x.pvpSt!.maxRes; x.target = x === o ? p.id : o.id; x.auto = true; sys(x, '⚔ Duell! Werte sind normalisiert. Viel Erfolg!', 'boss'); } };
 void canPvp;
 
-H.guildHq = (p) => { const r = upgradeHq(p); if (typeof r === 'string') return r; const g = gOf(p); if (g) guildSend(g); return r; };
+H.guildHq = (p) => { const r = upgradeHq(p); if (typeof r === 'string') return r; const g = gOf(p); if (g) { guildSend(g); const house = g.houseId && G.houses.get(g.houseId); if (house) hsync(house); } return r; };

@@ -5,6 +5,8 @@ import { newChar, recalc } from '../src/chars';
 import { H } from '../src/handlers';
 import { G, type Player } from '../src/state';
 import { newDungeon, damageMob } from '../src/game';
+import { geoObjects } from '../src/geo-world';
+import { GEO_ANCHORS } from '@nam/game-data';
 import { setRunDiff } from '../src/dungeon-run'; import '../src/dungeons';
 import { makeStore } from '../src/store-node';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
@@ -14,6 +16,9 @@ const look = { gender: 'f', face: 0, hair: 0, body: 0, tattoo: 0, skin: '#eeeeee
 let ok = 0; const pass = (m: string) => { ok++; console.log('✓', m); };
 assert.deepEqual(validateData(), []);
 for (const run of Object.values(RUNS)) { assert.equal(run.rooms.at(-1)!.kind, 'boss'); assert.ok(run.exclusive.every(id => ITEMS[id])); }
+const [neonLat, neonLon] = GEO_ANCHORS.neonkrater;
+assert(geoObjects(neonLat, neonLon).some(marker => marker.id === 'x:d:neonkrater'));
+assert.equal(RUNS.neonkrater.rooms.at(-1)?.mobs?.[0].mob, 'omega');
 pass('Alle Dungeon-Läufe enden mit Boss, exklusive Items existieren');
 const mk = (loc: string, diff: string) => {
   const c = newChar('d', 'Probe', 'tank', look); c.level = 100; c.hp = 1e9;

@@ -23,12 +23,19 @@ H.petRelease = (p, m) => { const pet = petOf(p, S(m.uid)); if (!pet) return 'Feh
 export function offlinePets(p: Player, away: number) { const mins = Math.min(away, BAL.offlineCap) / 60000; for (const pet of p.c.pets) pet.energy = Math.min(100, pet.energy + Math.floor(mins * 6)); }
 // ---- Wohnen ----
 export const capacity = (kind: string) => { const n = [...G.houses.values()].filter(h => h.kind === kind && !h.propertyId).length; return 24 * Math.max(1, Math.ceil((n + 1) / 18)); };
-const COLS = 12, ROWS = 8;
+export function interiorSize(h: House) {
+  const building = propertyPosition(h);
+  const area = building?.unitAreaM2 ?? building?.floorAreaM2 ?? 0;
+  const headquarters = h.kind === 'guild' ? G.guilds.get(h.ownerId)?.hq ?? 0 : 0;
+  const span = Math.min(7, Math.floor(Math.sqrt(Math.max(0, area - 45)) / 3) + headquarters);
+  const additions = Math.max(0, Math.min(3, h.additions ?? 0));
+  return { cols: 12 + span + additions * 2, rows: 8 + Math.floor(span / 2), additions };
+}
 const canEnter = (p: Player, h: House) => { const leaseAccess = propertyInteriorAccess(p, h); if (leaseAccess !== undefined) return leaseAccess; if (h.kind === 'guild') return p.c.guildId === h.ownerId; if (h.ownerId === p.c.id) return true; if (h.rent && h.rent.tenant === p.c.id && h.rent.until > now()) return true; if (h.visit === 'all') return true; if (h.visit === 'friends') return (G.chars.get(h.ownerId)?.friends || []).includes(p.c.id); return false; };
 const canEdit = (p: Player, h: House) => propertyInteriorAccess(p, h) ?? (h.kind === 'guild' ? (p.c.guildId === h.ownerId && (G.guilds.get(h.ownerId)?.members[p.id]?.rank ?? 0) >= 2) : h.ownerId === p.c.id);
-const hview = (h: House, p: Player) => ({ id: h.id, kind: h.kind, owner: h.ownerName, slot: h.slot, propertyId: h.propertyId, rentalInterior: h.rentalInterior, style: h.style, floors: h.floors, furniture: h.furniture, visit: h.visit, edit: canEdit(p, h), stash: canEdit(p, h) ? h.stash : undefined, garden: h.garden, rent: h.rent, cols: COLS, rows: ROWS });
+const hview = (h: House, p: Player) => ({ id: h.id, kind: h.kind, owner: h.ownerName, slot: h.slot, propertyId: h.propertyId, rentalInterior: h.rentalInterior, style: h.style, floors: h.floors, furniture: h.furniture, visit: h.visit, edit: canEdit(p, h), stash: canEdit(p, h) ? h.stash : undefined, garden: h.garden, rent: h.rent, headquarters: h.kind === 'guild' ? G.guilds.get(h.ownerId)?.hq ?? 0 : 0, ...interiorSize(h) });
 const hsave = (h: House) => G.store.put('houses', h.id, h);
-const hsync = (h: House) => { const occ = G.houseOcc.get(h.id); if (!occ) return; const vis = [...occ].map(v => ({ id: v.id, name: v.c.name, cls: v.c.cls, look: v.c.look })); for (const q of occ) send(q, { t: 'house', h: hview(h, q), visitors: vis }); };
+export const hsync = (h: House) => { const occ = G.houseOcc.get(h.id); if (!occ) return; const vis = [...occ].map(v => ({ id: v.id, name: v.c.name, cls: v.c.cls, look: v.c.look })); for (const q of occ) send(q, { t: 'house', h: hview(h, q), visitors: vis }); };
 const myHouse = (p: Player) => (p.houseId ? G.houses.get(p.houseId) : undefined);
 H.houseList = (p) => { const kind = p.loc === 'gildenviertel' ? 'guild' : 'player'; const list = [...G.houses.values()].filter(h => h.kind === kind && !h.propertyId); send(p, { t: 'houses', kind, capacity: capacity(kind), cost: kind === 'guild' ? 20000 : BAL.houseCost, list: list.map(h => ({ id: h.id, slot: h.slot, owner: h.ownerName, style: h.style, floors: h.floors, open: canEnter(p, h), rent: h.rent && h.rent.until < now() ? h.rent.price : undefined })), mine: p.c.houseId }); };
 H.houseBuy = (p) => { if (p.loc !== 'lindenhain') return 'Nur im Wohnviertel'; if (p.c.houseId) return 'Du besitzt bereits ein Haus'; if (!p.c.questsDone.includes('q_home')) return 'Schließe zuerst die Quest „Ein Dach über dem Kopf“ ab'; if (p.c.gold < BAL.houseCost) return `Kostet ${BAL.houseCost} Gold`;
@@ -65,11 +72,24 @@ H.houseEnter = (p, m) => {
   hsync(h);
 };
 H.houseLeave = (p) => { const h = myHouse(p); if (!h) return; leaveHouseSilent(p); const l = G.locs.get(h.propertyId ? p.loc : h.kind === 'guild' ? 'gildenviertel' : 'lindenhain')!; p.loc = l.id; p.c.loc = l.id; l.players.add(p); p.x = p.dx = 50; p.y = p.dy = 82; p.c.hp = p.st.maxHp; p.c.res = p.st.maxRes; send(p, { t: 'enter', loc: l.id, x: p.x, y: p.y }); if (h.propertyId) pushGeo(p); hsync(h); };
-const fits = (h: House, id: string | null, furn: string, x: number, y: number, rot: number, floor: number) => { if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return false; const d = FURN[furn]; const [w, hh] = rot % 2 ? [d.h, d.w] : [d.w, d.h]; if (x < 0 || y < 0 || x + w > COLS || y + hh > ROWS) return false; return !h.furniture.some(f => f.id !== id && f.floor === floor && (() => { const e = FURN[f.furn]; const [fw, fh] = f.rot % 2 ? [e.h, e.w] : [e.w, e.h]; return x < f.x + fw && f.x < x + w && y < f.y + fh && f.y < y + hh; })()); };
+const fits = (h: House, id: string | null, furn: string, x: number, y: number, rot: number, floor: number) => { if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return false; const d = FURN[furn]; const [w, hh] = rot % 2 ? [d.h, d.w] : [d.w, d.h]; const { cols, rows } = interiorSize(h); if (x < 0 || y < 0 || x + w > cols || y + hh > rows) return false; return !h.furniture.some(f => f.id !== id && f.floor === floor && (() => { const e = FURN[f.furn]; const [fw, fh] = f.rot % 2 ? [e.h, e.w] : [e.w, e.h]; return x < f.x + fw && f.x < x + w && y < f.y + fh && f.y < y + hh; })()); };
 H.housePlace = (p, m) => { const h = myHouse(p); if (!h || !canEdit(p, h)) return 'Keine Berechtigung'; const it = p.c.inventory.find(i => i.uid === S(m.uid)); if (!it || !FURN[it.id]) return 'Kein Möbelstück'; const x = Math.floor(Number(m.x)), y = Math.floor(Number(m.y)), rot = (Math.floor(Number(m.rot)) || 0) & 3, floor = Math.max(0, Math.min(h.floors - 1, Math.floor(Number(m.floor)) || 0)); if (h.furniture.length >= 120) return 'Zu viele Möbel'; if (!fits(h, null, it.id, x, y, rot, floor)) return 'Passt dort nicht'; takeUid(p.c.inventory, it.uid, 1); h.furniture.push({ id: uid('f'), furn: it.id, x, y, rot, floor }); hsave(h); hsync(h); p.dirty = true; };
 H.houseMove = (p, m) => { const h = myHouse(p); if (!h || !canEdit(p, h)) return 'Keine Berechtigung'; const f = h.furniture.find(i => i.id === S(m.id)); if (!f) return 'Fehlt'; const x = Math.floor(Number(m.x)), y = Math.floor(Number(m.y)), rot = (Math.floor(Number(m.rot)) || 0) & 3; if (!fits(h, f.id, f.furn, x, y, rot, f.floor)) return 'Passt dort nicht'; f.x = x; f.y = y; f.rot = rot; hsave(h); hsync(h); };
 H.houseRemove = (p, m) => { const h = myHouse(p); if (!h || !canEdit(p, h)) return 'Keine Berechtigung'; const f = h.furniture.find(i => i.id === S(m.id)); if (!f) return 'Fehlt'; if (invAdd(p.c, f.furn, 1)) return 'Inventar voll'; h.furniture = h.furniture.filter(i => i !== f); hsave(h); hsync(h); p.dirty = true; };
 H.houseStyle = (p, m) => { const h = myHouse(p); if (!h || !canEdit(p, h)) return 'Keine Berechtigung'; const st = ROOM_STYLES.find(s => s.id === S(m.style, 12)); if (!st) return 'Unbekannt'; if (st.id !== h.style) { if (h.kind === 'player' && p.c.gold < st.price) return `Kostet ${st.price} Gold`; if (h.kind === 'player') p.c.gold -= st.price; h.style = st.id; } hsave(h); hsync(h); p.dirty = true; };
+H.houseExpand = (p) => {
+  const h = myHouse(p);
+  if (!h || !canEdit(p, h) || h.rentalInterior || h.ownerId !== p.id) return 'Nur der Eigentümer kann anbauen';
+  const { additions } = interiorSize(h);
+  if (additions >= 3) return 'Alle Anbauten fertiggestellt';
+  const cost = BAL.floorCost * (additions + 1);
+  if (p.c.gold < cost) return `Kostet ${cost} Gold`;
+  p.c.gold -= cost;
+  h.additions = additions + 1;
+  p.dirty = true;
+  hsave(h);
+  hsync(h);
+};
 H.houseFloor = (p) => { const h = myHouse(p); if (!h || !canEdit(p, h) || h.kind !== 'player') return 'Keine Berechtigung'; if (h.floors >= 3) return 'Maximal 3 Etagen'; const cost = BAL.floorCost * h.floors; if (p.c.gold < cost) return `Kostet ${cost} Gold`; p.c.gold -= cost; h.floors++; hsave(h); hsync(h); p.dirty = true; };
 H.houseVisit = (p, m) => { const h = myHouse(p); if (!h || h.rentalInterior || h.ownerId !== p.c.id || !canEdit(p, h)) return 'Nur der Besitzer'; const v = S(m.mode, 8); if (!['all', 'friends', 'private'].includes(v)) return 'Ungültig'; h.visit = v as any; hsave(h); hsync(h); };
 H.houseRent = (p, m) => { const h = myHouse(p); if (!h || h.ownerId !== p.c.id) return 'Nur der Besitzer'; if (h.propertyId) return 'Vermietung ist für Parzellen verfügbar'; const price = Math.max(0, Math.min(1e6, Math.floor(Number(m.price)) || 0)); h.rent = price ? { tenant: '', tenantName: '', price, until: 0 } : null; hsave(h); hsync(h); };

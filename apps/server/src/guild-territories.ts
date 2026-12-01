@@ -32,8 +32,9 @@ function ownerAt(id: GeoTerritoryId) {
 }
 
 function coordinates(id: GeoTerritoryId) {
-  const [lat, lon] = GEO_ANCHORS[GEO_TERRITORIES[id].loc];
-  return { lat, lon };
+  const territory = GEO_TERRITORIES[id];
+  const [lat, lon] = GEO_ANCHORS[territory.loc];
+  return { lat, lon: lon + ('offsetLon' in territory ? territory.offsetLon : 0) };
 }
 
 function playerDistance(p: Player, { lat, lon }: { lat: number; lon: number }, time: number) {
