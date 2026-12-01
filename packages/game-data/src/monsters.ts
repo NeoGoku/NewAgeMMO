@@ -1,5 +1,5 @@
 import type { Family } from '@nam/shared';
-import { expToNext } from '@nam/shared';
+import { expToNext, mobHpAt, mobAtkAt } from '@nam/shared';
 export interface MobSkill { k: 'heavy'|'aoe'|'heal'|'summon'|'enrage'|'stun'|'poison'; every: number; pow: number }
 export interface MobDef { id: string; name: string; fam: Family; lvl: number; role: 'normal'|'elite'|'boss'; hp: number; atk: number; def: number; exp: number; gold: [number, number]; art: { kind: string; color: string; scale: number }; skills: MobSkill[]; phases?: { hp: number; skills: MobSkill[]; text: string }[]; res: Record<string, number>; drops: { id: string; p: number; min?: number; max?: number; rar?: number }[]; respawn: number; speed: number; aggro: number }
 export const MOBS: Record<string, MobDef> = {};
@@ -20,7 +20,7 @@ function M(id: string, name: string, fam: Family, lvl: number, role: MobDef['rol
   drops.push({ id: '@egg', p: role === 'normal' ? .01 : role === 'elite' ? .06 : .25 });
   if (role === 'boss') drops.push({ id: 'reset_stone', p: .08 }, { id: `tome_${t}`, p: .6 });
   const kills = 12 + lvl * .3;
-  MOBS[id] = { id, name, fam, lvl, role, hp: Math.round(22 * Math.pow(lvl, 1.3) * r.hp + 20), atk: Math.round((8 + lvl * 1.9) * r.atk), def: Math.round(lvl * 1.3), exp: Math.max(3, Math.round(expToNext(lvl) / kills * r.exp)), gold: [Math.round((2 + lvl * 1.4) * r.gold), Math.round((5 + lvl * 2.4) * r.gold)],
+  MOBS[id] = { id, name, fam, lvl, role, hp: Math.round(mobHpAt(lvl) * r.hp + 20), atk: Math.round(mobAtkAt(lvl) * r.atk), def: Math.round(lvl * 1.3), exp: Math.max(3, Math.round(expToNext(lvl) / kills * r.exp)), gold: [Math.round((2 + lvl * 1.4) * r.gold), Math.round((5 + lvl * 2.4) * r.gold)],
     art: { kind, color, scale: o.scale ?? (role === 'boss' ? 2.2 : role === 'elite' ? 1.35 : 1) }, skills: o.skills || (role === 'normal' ? [] : [{ k: 'heavy', every: 7, pow: 2 }]), phases: o.phases, res: o.res || {}, drops, respawn: role === 'boss' ? 300 : role === 'elite' ? 90 : 25, speed: 8, aggro: o.aggro ?? (role !== 'normal' ? 30 : 15) };
 }
 const H = (k: MobSkill['k'], every: number, pow: number): MobSkill => ({ k, every, pow });

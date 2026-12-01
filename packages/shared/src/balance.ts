@@ -109,10 +109,13 @@ export function scaledMobLevel(playerLevel: number, role: string, rare: boolean,
   return Math.max(1, Math.min(100, playerLevel + a + Math.floor(roll2 * (b - a + 1))));
 }
 /** Werte (HP, Angriff, Verteidigung, EXP, Gold) folgen derselben Formel wie die Basisdaten, bezogen auf die neue Stufe. */
+/** Zentrale Gegnerkurve (Stufe 1–100): Leben ~ Stufe^1.12, Angriff steigt mit Stufe leicht überlinear. Ziel: 3–10 s Kampfdauer, 20–60 s Überlebenszeit. */
+export const mobHpAt = (lvl: number) => 22 * Math.pow(lvl, 1.12);
+export const mobAtkAt = (lvl: number) => (8 + lvl * 1.9) * (1 + lvl / 120);
 export function scaleMobStats<T extends { lvl: number; hp: number; atk: number; def: number; exp: number; gold: [number, number] }>(d: T, lvl: number): T {
   if (lvl === d.lvl) return d;
   const r = lvl / d.lvl;
-  return { ...d, lvl, hp: Math.round((d.hp - 20) * Math.pow(r, 1.3) + 20), atk: Math.round(d.atk * (8 + lvl * 1.9) / (8 + d.lvl * 1.9)),
+  return { ...d, lvl, hp: Math.round((d.hp - 20) * mobHpAt(lvl) / mobHpAt(d.lvl) + 20), atk: Math.round(d.atk * mobAtkAt(lvl) / mobAtkAt(d.lvl)),
     def: Math.round(d.def * r), exp: Math.max(3, Math.round(d.exp * expToNext(lvl) / expToNext(d.lvl))),
     gold: [Math.round(d.gold[0] * (2 + lvl * 1.4) / (2 + d.lvl * 1.4)), Math.round(d.gold[1] * (5 + lvl * 2.4) / (5 + d.lvl * 2.4))] };
 }
