@@ -23,7 +23,7 @@ export interface GeoState {
 }
 export interface Trade { id: string; a: string; b: string; offers: Record<string, { gold: number; uids: string[] }>; ready: Record<string, boolean> }
 export interface MapEncounter { origin: string; target: string; mobPosition: GeoCoord; finish: () => void }
-export interface Mob { uid: string; def: MobDef; hp: number; maxHp: number; x: number; y: number; hx: number; hy: number; threat: Record<string, number>; dmg: Record<string, number>; target: string | null; atkAt: number; tick: number; fx: Fx[]; phase: number; dead: boolean; respawnAt: number; add: boolean; enrage: number; lastHit: number; skills: MobDef['skills']; lvl: number; flashT: number; mapEncounter?: MapEncounter; dungeon?: DungeonState }
+export interface Mob { windup?: { s: MobDef['skills'][0]; until: number; tgt: string }; uid: string; def: MobDef; hp: number; maxHp: number; x: number; y: number; hx: number; hy: number; threat: Record<string, number>; dmg: Record<string, number>; target: string | null; atkAt: number; tick: number; fx: Fx[]; phase: number; dead: boolean; respawnAt: number; add: boolean; enrage: number; lastHit: number; skills: MobDef['skills']; lvl: number; flashT: number; mapEncounter?: MapEncounter; dungeon?: DungeonState }
 export interface NodeS { uid: string; def: string; x: number; y: number; ready: boolean; respawnAt: number; hp: number }
 export interface LocState { id: string; def: LocDef; players: Set<Player>; mobs: Mob[]; nodes: NodeS[]; weather: string; weatherUntil: number; evts: EvtView[]; bossText: string[] }
 export interface GeoChallenge {

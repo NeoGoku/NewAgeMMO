@@ -57,7 +57,7 @@ export function gainExp(p: Player, amount: number) {
 }
 export function trainCost(c: Character) { return bonusPointCost(c.bonusPoints); }
 export function addTrainExp(p: Player, n: number) { p.c.trainExp += Math.floor(n); }
-export function summary(c: Character) { return { id: c.id, name: c.name, cls: c.cls, level: c.level, look: c.look, loc: c.loc, lastSeen: c.lastSeen, prestige: c.prestige, eq: eqView(c) }; }
+export function summary(c: Character) { return { id: c.id, slot: c.slot, name: c.name, cls: c.cls, level: c.level, look: c.look, loc: c.loc, lastSeen: c.lastSeen, prestige: c.prestige, eq: eqView(c) }; }
 export function eqView(c: Character) { const o: Record<string, string> = {}; for (const [k, v] of Object.entries(c.equipment)) if (v) o[k] = v.id; return o; }
 export function repairCost(c: Character): number { let t = 0; for (const it of Object.values(c.equipment)) if (it && it.dur !== undefined && it.dur < 100) t += Math.ceil((100 - it.dur) * (ITEMS[it.id].price * 0.01 * BAL.repairPerPoint + 1)); for (const it of c.inventory) if (it.dur !== undefined && it.dur < 100 && isEquip(it.id)) t += Math.ceil((100 - it.dur) * (ITEMS[it.id].price * 0.01 * BAL.repairPerPoint + 1)); return t; }
 export function repairAll(c: Character) { for (const it of Object.values(c.equipment)) if (it?.dur !== undefined) it.dur = 100; for (const it of c.inventory) if (it.dur !== undefined) it.dur = 100; }
