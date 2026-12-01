@@ -102,6 +102,13 @@ for (const loc of Object.values(LOCS)) {
       done: `Die Region ${loc.name} ist ein Stück sicherer. Das Kopfgeld gehört dir.`, goals: [g('kill', m.id, n)], reward: { train: 20 + m.lvl } });
   }
 }
+// Kopfgelder auch für Gegner ohne festen Ort (neue, seltene, regionale, legendäre Arten) – überall auf der Welt erfüllbar
+for (const m of Object.values(MOBS)) {
+  if (QUESTS[`b_${m.id}`] || m.role === 'boss') continue;
+  const single = m.tag === 'rare' || m.tag === 'legendary'; const n = single ? 1 : m.tag === 'regional' ? 8 : 10;
+  Q({ id: `b_${m.id}`, name: `${m.tag === 'legendary' ? 'Legendenjagd' : m.tag === 'rare' ? 'Seltenheitsjagd' : 'Kopfgeld'}: ${m.name}`, type: 'bounty', giver: BOUNTY_NPC_FALLBACK, turnin: BOUNTY_NPC_FALLBACK, lvl: Math.max(1, m.lvl - 2), repeat: m.tag === 'legendary' ? 'weekly' : 'daily', scale: true, chain: 'bounty',
+    desc: single ? `${m.name} wurde in deiner Umgebung gesichtet (Kartenmarker beachten). Besiege es.` : `Besiege ${n} ${m.name}. Sie tauchen auf der Karte rund um dich auf.`, done: 'Orwin: „Gute Arbeit – der Rat schreibt es in die Chronik.“', goals: [g('kill', m.id, n)], reward: { train: 30 + m.lvl * (single ? 3 : 1), ...(m.tag === 'legendary' ? { items: [{ id: 'tome_' + Math.min(9, Math.floor(m.lvl / 10)), qty: 2 }] } : {}) } });
+}
 // Wochenquests (Montag-Reset, skalieren mit Level)
 Q({ id: 'w_hunt', name: 'Wöchentlich: Große Jagd', type: 'weekly', giver: 'orwin', turnin: 'orwin', lvl: 5, repeat: 'weekly', scale: true, mult: 5, desc: 'Besiege 150 beliebige Gegner in dieser Woche.', goals: [g('kill', '*', 150)], reward: { train: 400, items: [{ id: 'reset_stone', qty: 1 }] } });
 Q({ id: 'w_gather', name: 'Wöchentlich: Vorratslager', type: 'weekly', giver: 'orwin', turnin: 'orwin', lvl: 5, repeat: 'weekly', scale: true, mult: 4, desc: 'Sammle 80 Ressourcen.', goals: [g('gather', '*', 80)], reward: { train: 400 } });
@@ -115,6 +122,14 @@ for (const [id, name, npc, item, n] of [['herb', 'Kräuter für die Hexe', 'krae
 // Story-Ketten
 const chain = (cid: string, steps: { name: string; giver: string; turnin: string; lvl: number; offer: string; done: string; goals: Goal[]; reward: Reward }[]) =>
   steps.forEach((s, i) => Q({ id: `${cid}${i + 1}`, name: s.name, type: 'side', giver: s.giver, turnin: s.turnin, lvl: s.lvl, prereq: i ? `${cid}${i}` : undefined, chain: cid, desc: s.offer, done: s.done, goals: s.goals, reward: s.reward }));
+chain('k_legend', [
+  { name: 'Gerüchte über Fenrir', giver: 'orwin', turnin: 'orwin', lvl: 20, offer: 'Orwin: „Reisende berichten von einem Wolf, der schneller ist als sein Schatten. Besiege 6 Frostfänge, damit sich sein Rudel zeigt.“', done: 'Orwin: „Das Rudel weicht zurück – sein Anführer streift nun offen umher. Halte nach den Legendenmarkern auf der Karte Ausschau.“', goals: [g('kill', 'frost_wolf', 6)], reward: { exp: 20000, gold: 2000, train: 80 } },
+  { name: 'Fenrir, der Schattenjäger', giver: 'orwin', turnin: 'orwin', lvl: 25, offer: 'Orwin: „Stelle Fenrir. Er zeigt sich als legendärer Gegner auf der Karte.“', done: 'Orwin: „Du hast es getan. Seine Fangkette gehört dir, wenn das Glück dir hold war.“', goals: [g('kill', 'g_fenrir', 1)], reward: { exp: 80000, gold: 6000, train: 150, items: [{ id: 'gem_ruby_2', qty: 1 }] } },
+  { name: 'Asche über dem Land', giver: 'orwin', turnin: 'orwin', lvl: 44, offer: 'Orwin: „Funkenteufel häufen sich – ein Zeichen für Ignis. Vertreibe 12 von ihnen.“', done: 'Orwin: „Die Glut weicht. Ignis selbst wird sich zeigen.“', goals: [g('kill', 'flame_imp', 12)], reward: { exp: 400000, gold: 12000, train: 200 } },
+  { name: 'Ignis, der Aschenfürst', giver: 'orwin', turnin: 'orwin', lvl: 50, offer: 'Orwin: „Besiege Ignis. Eis und Wasser schwächen ihn.“', done: 'Orwin: „Ein Aschenfürst weniger. Die Chronik nennt deinen Namen.“', goals: [g('kill', 'g_ignis', 1)], reward: { exp: 1200000, gold: 30000, train: 300, items: [{ id: 'gem_sapphire_3', qty: 1 }] } },
+  { name: 'Das Erwachen des Wächters', giver: 'orwin', turnin: 'orwin', lvl: 70, offer: 'Orwin: „Alte Konstrukte erwachen. Zerstöre 10 Klingenkonstrukte, bevor Aegis erscheint.“', done: 'Orwin: „Aegis ist nun allein – und kennt keinen Frieden.“', goals: [g('kill', 'blade_construct', 10)], reward: { exp: 5000000, gold: 60000, train: 400 } },
+  { name: 'Aegis und Nyx', giver: 'orwin', turnin: 'orwin', lvl: 90, offer: 'Orwin: „Besiege Aegis und Nyx – die letzten der Legenden. Danach steht dir der Endlosturm offen.“', done: 'Orwin: „Die Legenden sind gefallen. Aurelia dankt dir. Doch die Leere ruht nie: Auf Stufe 100 wartet der Endlosturm.“', goals: [g('kill', 'g_aegis', 1), g('kill', 'g_nyx', 1)], reward: { exp: 25000000, gold: 200000, stat: 3, items: [{ id: 'gem_diamond_4', qty: 1 }] } },
+]);
 chain('k_lab', [
   { name: 'Verlorene Signale', giver: 'techniker', turnin: 'techniker', lvl: 15, offer: 'Rho: „Aus dem alten Forschungslabor kommen seltsame Funksignale. Räum die Drohnen ab, damit ich ungestört messen kann.“', done: 'Rho: „Das Signal wird klarer. Es stammt aus dem Neonkrater.“', goals: [g('kill', 'welder', 8)], reward: { exp: 6000, gold: 900, train: 60 } },
   { name: 'Der Datenkern', giver: 'techniker', turnin: 'krater_ing', lvl: 26, offer: 'Rho: „Bring 10 Schrottteile zu Dr. Okoye im Neonkrater. Er baut daraus einen Empfänger.“', done: 'Dr. Okoye: „Perfekt! Der Empfänger läuft – und er zeigt eine Warnung.“', goals: [g('collect', 'm_scrap', 10)], reward: { exp: 30000, gold: 2500, rep: { union: 10 } } },

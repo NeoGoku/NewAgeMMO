@@ -102,9 +102,11 @@ function killPlayer(t: Player, src: Player | Mob | null) {
 import { expToNext as require_exp } from '@nam/shared';
 export function guildWarKill(k: Player, t: Player) { const gk = k.c.guildId ? G.guilds.get(k.c.guildId) : undefined; if (gk?.war && gk.war.until > now() && t.c.guildId === gk.war.vs) { gk.war.score++; const gt = G.guilds.get(gk.war.vs); if (gt?.war) gt.war.theirScore = gk.war.score; } }
 export function endDuel(w: Player, l: Player) { const win = w, lose = l; win.duel = null; lose.duel = null; publishProgress(win, () => { win.c.honor += 10; win.c.arenaPts += 5; win.c.gold += 100; sys(win, `Du hast das Duell gegen ${lose.c.name} gewonnen! +10 Ehre, +100 Gold.`); sys(lose, `Du hast das Duell gegen ${win.c.name} verloren.`); lose.dead = false; lose.c.hp = Math.max(1, Math.floor(lose.st.maxHp * .3)); win.c.hp = Math.max(win.c.hp, 1); send(win, { t: 'duelEnd', won: true }); send(lose, { t: 'duelEnd', won: false }); recalc(win); }); recalc(lose); publishProgress(lose); }
+/** Erweiterungen (z. B. Endlosturm) registrieren sich hier, ohne zyklische Importe. */
+export const mobDeathHooks: ((l: LocState, m: Mob) => void)[] = [];
 // ---------- Tod/Beute ----------
 function killMob(l: LocState, m: Mob) {
-  m.dead = true; m.hp = 0; runMobDead(l, m); m.respawnAt = now() + m.def.respawn * 1000 * (m.add ? 0 : 1); ev(l, { k: 'die', x: m.x, y: m.y, id: m.uid });
+  m.dead = true; m.hp = 0; runMobDead(l, m); for (const h of mobDeathHooks) h(l, m); m.respawnAt = now() + m.def.respawn * 1000 * (m.add ? 0 : 1); ev(l, { k: 'die', x: m.x, y: m.y, id: m.uid });
   const challenge = !m.add ? m.dungeon?.challenge : undefined;
   if (challenge) {
     challenge.completed = true;
@@ -143,7 +145,7 @@ function killMob(l: LocState, m: Mob) {
         }
         if (isPrimaryEncounter(m) && m.mapEncounter) p.c.loc = m.mapEncounter.origin;
         gainExp(p, m.def.exp * share * bonus * lf * (n > 1 ? n : 1) / (n > 1 ? 1 : 1)); lootFor(p, m, m.add ? .1 : 1); petExpGain(p, m.def.exp * .2);
-        gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * (m.add ? .1 : 1) * (1 + petLoot(p))); p.c.gold += gold;
+        gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * (m.add ? .1 : 1) * (1 + petLoot(p) + guildSk(p, 'gold') * .02)); p.c.gold += gold;
         p.c.kills[m.def.id] = (p.c.kills[m.def.id] || 0) + 1; if (countsForQuest) questEvent(p, 'kill', m.def.id, 1, m.def.fam);
         if (m.def.role === 'normal' && isPrimaryEncounter(m) && m.mapEncounter && m.mapEncounter === p.mapEncounter) {
           recordRegionalHunt(p, m.mapEncounter.mobPosition);
@@ -176,10 +178,11 @@ export function petExpGain(p: Player, amt: number) {
   const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.hatchAt) return; pet.exp += Math.floor(amt * (1 + (pet.trait ? PET_TRAITS[pet.trait].exp ?? 0 : 0))); const cap = 60;
   while (pet.level < cap && pet.exp >= petExp(pet.level)) { pet.exp -= petExp(pet.level); pet.level++; sys(p, `${pet.name} erreicht Level ${pet.level}!`); }
 }
+const guildSk = (p: Player, k: string) => (p.c.guildId && G.guilds.get(p.c.guildId)?.skills[k]) || 0;
 function lootFor(p: Player, m: Mob, mult: number) {
   const c = p.c; const gotIt: string[] = [];
   for (const d of m.def.drops) {
-    if (Math.random() > d.p * mult * (1 + petLoot(p) + (c.settings ? 0 : 0))) continue; let id = d.id; let rar: Rarity = (d.rar || 0) as Rarity;
+    if (Math.random() > d.p * mult * (1 + petLoot(p) + guildSk(p, 'loot') * .02)) continue; let id = d.id; let rar: Rarity = (d.rar || 0) as Rarity;
     if (id.startsWith('@gear:')) { const [, slot, t] = id.split(':'); id = pickGear(slot, +t, c.cls); if (!id) continue; rar = rollRarity(m.def.role === 'boss' ? 2.5 : m.def.role === 'elite' ? 1 : 0) as Rarity; if ((d.rar || 0) > rar) rar = d.rar as Rarity; }
     else if (id === '@legw') id = 'lw_' + c.cls;
     else if (id === '@gem') { const kinds = ['ruby', 'sapphire', 'topaz', 'emerald', 'amethyst', 'diamond']; const gr = Math.max(1, Math.min(5, 1 + Math.floor(m.lvl / 22) - (Math.random() < .5 ? 1 : 0) + (m.def.role === 'boss' ? 1 : 0))); id = `gem_${kinds[rint(0, 5)]}_${gr}`; }
@@ -457,10 +460,26 @@ function autoFarm(p: Player, l: LocState, t: number) {
   const pots = p.c.inventory.find(i => ITEMS[i.id].use?.hp && i.id.startsWith('pot_hp')); if (p.c.settings.autoPotion && p.c.hp < p.st.maxHp * .35 && pots) { usePotion(p, pots.id); } else if (p.c.hp < p.st.maxHp * .22 && !pots) return stop('Leben niedrig, keine Tränke');
   const mp = p.c.inventory.find(i => i.id.startsWith('pot_mp')); if (p.c.settings.autoPotion && CLASS_BASE[p.c.cls].resRegen > 0 && p.c.res < p.st.maxRes * .15 && mp) usePotion(p, mp.id);
   let tg = p.target ? l.mobs.find(m => m.uid === p.target && !m.dead && canEngageMob(p, m)) : null;
-  if (!tg) { let best = 1e9; for (const m of l.mobs) { if (m.dead || !canEngageMob(p, m) || m.def.role === 'boss' || m.lvl > p.c.level + 6) continue; const d = Math.hypot(m.x - af.hx, m.y - af.hy); if (d < BAL.autoFarmRadius && dist(m, p) < best) { best = dist(m, p); tg = m; } } if (tg) { p.target = tg.uid; p.auto = true; } else return; }
-  // Skill-Rotation
-  const sk = p.c.hotbar.map(id => id && SKILLS[id]).filter(Boolean) as SkillDef[];
-  for (const s of sk) { if (s.target === 'ally' || s.target === 'party' || s.kind === 'summon' && p.summons.length) continue; if ((p.cd[s.id] || 0) > t || p.c.res < s.cost + (s.cost ? 5 : 0)) continue; if ((s.kind === 'heal' || s.kind === 'shield' || s.kind === 'hot') && p.c.hp > p.st.maxHp * .6) continue; const r = useSkill(p, s.id); if (!r) break; }
+  if (!tg) { let best = 1e9; for (const m of l.mobs) { if (m.dead || !canEngageMob(p, m) || m.def.role === 'boss' || m.lvl > p.c.level + 6) continue; const d = Math.hypot(m.x - af.hx, m.y - af.hy); if (d >= BAL.autoFarmRadius) continue;
+      // Zielwahl: nah, aber seltene/legendäre/Elite-Gegner und bereits kämpfende zuerst; schwache Gegner (Schwäche passt zu meinen Fertigkeiten) leicht bevorzugt
+      const score = dist(m, p) - (m.def.tag ? 25 : m.def.role === 'elite' ? 12 : 0) - (m.threat[p.id] ? 20 : 0) + (m.lvl > p.c.level + 3 ? 10 : 0);
+      if (score < best) { best = score; tg = m; } } if (tg) { p.target = tg.uid; p.auto = true; } else return; }
+  // Manuelle Eingaben haben Vorrang: kurz nach einem eigenen Skill pausiert die Automatik
+  if (Date.now() - (p.manualAt || 0) < 1500) return;
+  autoSkill(p, l, t, tg);
+}
+/** Automatische Fertigkeitswahl: Heilung bei Bedarf, Schwächen nutzen, Flächenschaden bei Gruppen, Betäubung gegen angekündigte Angriffe, keine doppelten DoTs. */
+function autoSkill(p: Player, l: LocState, t: number, tg: Mob | null | undefined) {
+  const sk = p.c.hotbar.map(id => id && SKILLS[id]).filter(Boolean) as SkillDef[]; const foes = l.mobs.filter(m => !m.dead && canEngageMob(p, m) && tg && Math.hypot(m.x - tg.x, m.y - tg.y) < 28).length;
+  const low = p.c.hp < p.st.maxHp * (p.c.settings?.autoPotion ? .5 : .6); let best: SkillDef | null = null, bestScore = -1e9;
+  for (const s of sk) {
+    if (s.target === 'ally' || s.target === 'party' || s.kind === 'summon' && p.summons.length) continue; if ((p.cd[s.id] || 0) > t || p.c.res < s.cost + (s.cost ? 5 : 0)) continue;
+    const defensive = s.kind === 'heal' || s.kind === 'shield' || s.kind === 'hot'; if (defensive && !low) continue;
+    let sc = s.pow * 10; if (defensive) sc = 200 - p.c.hp / p.st.maxHp * 100;
+    if (tg) { const r = tg.def.res[s.el] || 0; sc += r < 0 ? 40 : 0; sc -= r > .3 ? 30 : 0; if (s.kind === 'dot' && tg.fx.some(f => f.k === 'dot' && f.until > t && f.src === p.id)) sc -= 60; if ((s.kind === 'stun' || s.stun) && tg.windup) sc += 70; if (s.kind === 'execute') sc += tg.hp < tg.maxHp * .3 ? 80 : -40; if (s.kind === 'aoe' || s.target === 'aoe') sc += 14 * Math.max(0, foes - 1); }
+    if (sc > bestScore) { bestScore = sc; best = s; }
+  }
+  if (best) useSkill(p, best.id);
 }
 export function usePotion(p: Player, id: string): boolean { const d = ITEMS[id]; if (!d?.use) return false; const it = p.c.inventory.find(i => i.id === id); if (!it) return false; it.qty--; if (it.qty <= 0) p.c.inventory.splice(p.c.inventory.indexOf(it), 1); if (d.use.hp) heal(p, d.use.hp); if (d.use.res) p.c.res = Math.min(p.st.maxRes, p.c.res + d.use.res); p.dirty = true; return true; }
 export function respawnAll() { for (const l of G.locs.values()) for (const m of l.mobs) if (m.dead && !m.add) revive(m); }
@@ -478,3 +497,5 @@ export function worldEvent() {
   const m = spawnMob(l, d.id, false); eventProfile(m, `⚡ ${d.name} (Event)`); (m as any).event = true;
   for (const p of G.players.values()) if (p.online) sys(p, `⚡ Welt-Event: ${d.name} ist in ${l.def.name} erschienen! Dreifache Belohnung.`, 'boss');
 }
+
+export const rollRarityBoost = (b: number) => rollRarity(b);

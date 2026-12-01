@@ -57,3 +57,7 @@
 - Phase 2: Dungeon-Kammern mit Bewegungsgrenzen, Interaktionsreichweiten und Neonkrater-Eingang umgesetzt. Browserabnahme offen.
 - Phase 2: Weitere Dialogketten, differenzierte Klassenpfade, Gildenräume und Weltereignisse bleiben ausbaufähig.
 - Phase 3: Weiterer Ausbau von räumlichen Dungeon-Abzweigungen und Messung der Kampf- und Wirtschaftsprogression offen.
+
+## Sitzung 6 – Stand
+Erledigt: Monster-Vielfalt/Legendäre/Regionale, Schmiede (Affixe, Sockel, Edelsteine, Verzauberung, Zerlegen), Überlaufpost, Auto-Farm-Logik, Endlosturm/Bossansturm, neue Pets/Reittiere, Gildenforschung, Erfolge, Legenden-Questkette.
+Offen: neue Dungeon-Layouts/Rätsel, Klassen-Storyzweige mit Dialogbäumen, Berufsrezepte, Immobiliendaten/Möbel, Karten-/Routing-Erweiterungen, Mobil-Feinschliff (siehe docs/ASTRA_PROGRESS.md).

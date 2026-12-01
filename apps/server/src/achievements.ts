@@ -16,6 +16,14 @@ export function metric(c: Character, m: AchDef['metric']): number {
     case 'gold': return c.gold;
     case 'prof': return Math.max(0, ...Object.values(c.prof).map(v => v.lvl));
     case 'streak': return c.loginStreak || 0;
+    case 'species': return Object.keys(c.kills).filter(id => MOBS[id]).length;
+    case 'legend': case 'rare': { const tag = m === 'legend' ? 'legendary' : 'rare'; return Object.entries(c.kills).reduce((s, [id, n]) => s + (MOBS[id]?.tag === tag ? n : 0), 0); }
+    case 'regional': return Object.keys(c.kills).filter(id => MOBS[id]?.tag === 'regional').length;
+    case 'wave': return c.endless?.best || 0;
+    case 'rush': return c.endless?.rush || 0;
+    case 'bonus': return c.bonusPoints || 0;
+    case 'enh': return Math.max(0, ...[...c.inventory, ...Object.values(c.equipment)].map(i => i?.plus || 0));
+    case 'petspecies': return new Set(c.pets.map(x => x.species)).size;
   }
 }
 export function achView(c: Character) {

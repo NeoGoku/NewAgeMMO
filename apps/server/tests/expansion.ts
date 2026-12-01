@@ -1,9 +1,10 @@
 // Erweiterungstests: Gegnervielfalt, Schmiede (Sockel, Verzauberung, Zerlegen), Überlaufpost.
 import assert from 'node:assert/strict';
+import '../src/core';
 import { ITEMS, MOBS, validateData } from '@nam/game-data';
 import { itemMods } from '@nam/shared';
 import { mkItem, newChar, recalc, mailOverflow } from '../src/chars';
-import { pickMob } from '../src/geo-spawn'; import '../src/forge';
+import { pickMob } from '../src/geo-spawn'; import '../src/forge'; import '../src/endless'; import { initWorld, damageMob } from '../src/game';
 import { H } from '../src/handlers';
 import { G, type Player } from '../src/state';
 import { makeStore } from '../src/store-node';
@@ -41,4 +42,16 @@ assert.ok(Object.values(MOBS).filter(m => m.weak).length >= 20); pass('Schwäche
 }
 // Überlaufpost
 { const p = fresh(); mailOverflow(p.c, 'w_tank_3', 1, 3); assert.equal(p.c.mail.length, 1); assert.ok(p.c.mail[0].items.length === 1); pass('Überlaufbeute geht per Post zu'); }
+// Endlosturm
+{
+  initWorld(); const p = fresh(); p.c.level = 100; p.c.loc = 'aurelia_plaza';
+  assert.equal(H.endlessStart(fresh(), { mode: 'endless' }), 'Nur auf Stufe 100 verfügbar');
+  const r = H.endlessStart(p, { mode: 'endless' }); assert.deepEqual(r, { ok: true }); const d = p.dungeon!.dungeon as any;
+  const w1 = d.mobs.filter((m: any) => !m.dead); assert.ok(w1.length >= 2 && d.endless.wave === 1); const hp1 = w1[0].maxHp;
+  for (const m of w1) damageMob(p, m, 1e13, false, 'phys');
+  assert.equal(d.endless.wave, 2); assert.ok(p.c.endless!.best === 1 && p.c.gold > 0 && p.c.endless!.mark === 1); pass('Endlosturm: Welle gemeistert, Belohnung, nächste Welle');
+  assert.ok(d.mobs.filter((m: any) => !m.dead)[0].maxHp > hp1 * .99); pass('Wellen werden härter');
+  p.dungeon = undefined as any;
+  const q = fresh(); q.c.level = 100; assert.deepEqual(H.endlessStart(q, { mode: 'rush' }), { ok: true }); assert.equal((q.dungeon!.dungeon as any).endless.mode, 'rush'); pass('Bossansturm startet');
+}
 console.log(`${ok} Prüfungen bestanden`);

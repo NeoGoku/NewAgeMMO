@@ -67,6 +67,11 @@ export const MOUNTS: ItemDef[] = [
   add({ id: 'mount_elk', name: 'Arkanhirsch', type: 'mount', slot: 'mount', lvl: 25, price: 24000, use: { speed: .45, vehicle: 'creature' }, desc: 'Reisezeit −45 %. Reisemodus Reittier mit 33 km/h.', icon: { shape: 'mount', color: '#9bd36a' } }),
   add({ id: 'mount_wolf', name: 'Schattenwolf', type: 'mount', slot: 'mount', lvl: 35, price: 40000, use: { speed: .5, vehicle: 'creature' }, desc: 'Reisezeit −50 %.', icon: { shape: 'mount', color: '#7a5cff' } }),
   add({ id: 'mount_drake', name: 'Windwyvern', type: 'mount', slot: 'mount', lvl: 60, price: 150000, use: { speed: .65, vehicle: 'creature' }, desc: 'Reisezeit −65 %. Erlaubt den Reisemodus Fliegen.', icon: { shape: 'mount', color: '#ffb02e' } }),
+  add({ id: 'mount_stag_glow', name: 'Glühhirsch', type: 'mount', slot: 'mount', lvl: 18, price: 16000, use: { speed: .42, vehicle: 'creature' }, desc: 'Reisezeit −42 %. Leuchtet im Dunkeln.', icon: { shape: 'mount', color: '#7fffb0' } }),
+  add({ id: 'mount_boar_war', name: 'Kriegskeiler', type: 'mount', slot: 'mount', lvl: 30, price: 32000, use: { speed: .47, vehicle: 'creature' }, desc: 'Reisezeit −47 %. Robust im Gelände.', icon: { shape: 'mount', color: '#8a5a3a' } }),
+  add({ id: 'mount_gryph', name: 'Greif', type: 'mount', slot: 'mount', lvl: 45, price: 90000, use: { speed: .58, vehicle: 'creature' }, desc: 'Reisezeit −58 %. Erlaubt Fliegen.', icon: { shape: 'mount', color: '#e8c070' } }),
+  add({ id: 'mount_phoenix', name: 'Phönix-Reittier', type: 'mount', slot: 'mount', lvl: 75, price: 320000, use: { speed: .72, vehicle: 'creature' }, desc: 'Reisezeit −72 %. Erlaubt Fliegen.', icon: { shape: 'mount', color: '#ff7a2d' } }),
+  add({ id: 'mount_void', name: 'Leerenschreiter', type: 'mount', slot: 'mount', lvl: 95, price: 900000, use: { speed: .8, vehicle: 'creature' }, desc: 'Reisezeit −80 %. Erlaubt Fliegen. Das schnellste Reittier.', icon: { shape: 'mount', color: '#9a30ff' } }),
   add({ id: 'veh_bike_city', name: 'Stadtrad', type: 'mount', slot: 'mount', lvl: 5, price: 1500, use: { speed: 0.2, vehicle: 'bike' }, desc: 'Zuverlässiges Fahrrad. Reisemodus Fahrrad mit 22 km/h.', icon: { shape: 'mount', color: '#7fd3ff' } }),
   add({ id: 'veh_bike_mtb', name: 'Mountainbike', type: 'mount', slot: 'mount', lvl: 12, price: 6000, use: { speed: 0.3, vehicle: 'bike' }, desc: 'Robustes Gelände-Fahrrad. Reisemodus Fahrrad mit 26 km/h.', icon: { shape: 'mount', color: '#5ee06a' } }),
   add({ id: 'veh_bike_ebike', name: 'E-Bike', type: 'mount', slot: 'mount', lvl: 20, price: 18000, use: { speed: 0.4, vehicle: 'bike' }, desc: 'Elektrisch unterstütztes Fahrrad. Reisemodus Fahrrad mit 32 km/h.', icon: { shape: 'mount', color: '#35e0ff' } }),
@@ -77,5 +82,5 @@ export const MOUNTS: ItemDef[] = [
   add({ id: 'veh_car_sport', name: 'Sportwagen', type: 'mount', slot: 'mount', lvl: 55, price: 250000, use: { speed: 0.65, vehicle: 'car' }, desc: 'Schnelles Coupé. 165 km/h.', icon: { shape: 'mount', color: '#ff4d5e' } }),
   add({ id: 'veh_car_hyper', name: 'Hyperwagen', type: 'mount', slot: 'mount', lvl: 70, price: 600000, use: { speed: 0.7, vehicle: 'car' }, desc: 'Prototyp der Aurelia-Werke. 195 km/h.', icon: { shape: 'mount', color: '#c46cff' } }),
 ];
-export const SPECIES_IDS = ['rat','fox','owl','cat','wolfpup','boarlet','sprite','golemling','drakelet','phoenixling','slime','botling'];
+export const SPECIES_IDS = ['raven','hound','frostcub','emberfox','mossling','crystalite','stormbird','voidling','rat','fox','owl','cat','wolfpup','boarlet','sprite','golemling','drakelet','phoenixling','slime','botling'];
 export const rarName = (r: number) => ['Normal','Ungewöhnlich','Selten','Episch','Legendär'][r];

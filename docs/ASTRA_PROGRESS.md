@@ -79,3 +79,15 @@ Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch T
 - Beute geht bei vollem Inventar per Post zu (Ausrüstung, Edelsteine, Wertgegenstände).
 - UI: Inventar mit Suche, Filter (Selten+, Edelsteine), Sammel-Zerlegen, Vergleich mit getragenem Teil, Schmiede-Bereich am Gegenstand.
 - Server: `apps/server/src/forge.ts`, Test `tests/expansion.ts`. Alte Spielstände bleiben gültig (neue `ItemInst`-Felder sind optional).
+
+### Pakete 2, 4, 5, 6, 9, 12 (Teilumfang) – umgesetzt
+- Kampf: Auto-Farm wählt Ziele nach Nähe, Seltenheit/Elite und laufendem Kampf; Fertigkeitswahl bewertet Heilbedarf, Schwächen/Resistenzen, Flächenziele, laufende DoTs und angekündigte Angriffe (Betäubung). Manuelle Fertigkeiten haben 1,5 s Vorrang (`Player.manualAt`). Neu: Durchdringung und Elementarresistenz (Affixe, Edelsteine, Verzauberungen, Unikat-Effekte), 8 legendäre Klassenwaffen.
+- Quests: Kopfgelder (täglich/wöchentlich) für alle neuen Gegnerarten (überall erfüllbar), Story-Kette „Gerüchte über Fenrir … Aegis und Nyx“ (`k_legend`, 6 Schritte, Stufen 20–90).
+- Endgame (Stufe 100, Levelgrenze bleibt): Endlosturm (Wellen mit wachsender Härte, Beute je Welle, alle 10 Wellen Ausrüstung der höchsten Stufe) und Bossansturm (alle Bosse/Legenden nacheinander, legendäre Klassenwaffen ab Sieg 4). Server `endless.ts`, Panel „Endgame“ im Menü.
+- Pets/Reittiere: 8 neue Pet-Arten (inkl. Eier-Drops je Gegnerfamilie), 5 neue Reittiere (31–120 km/h, drei davon fliegend).
+- Gilde: Forschung „Handel“ (+2 % Gold je Stufe) und „Spurensuche“ (+2 % Beutechance je Stufe) im Gildenfenster.
+- Langzeit: 18 neue Erfolge/Titel (Bestiarium I–III, Seltene/Legendäre, Regionale, Turm-Wellen, Bossansturm, Zusatzpunkte, Verbesserung, Pet-Arten).
+
+### Offen / ehrlich begrenzt
+- Nicht umgesetzt: neue Dungeon-Layouts mit Rätseln, neue Klassen-Story-Zweige mit Dialogbäumen, Berufs-/Rezepterweiterungen, Immobilien-Datenquellen und Möbel, Gildenterritorien-Erweiterung, Kartenstile/3D-Materialien/Luftbilder/Routing-Abdeckung, zusätzliche Mobil-Layouts. Bestehende Funktionen wurden unverändert erhalten; Routing (PR #22) unberührt.
+- Balance der neuen Gegner/Belohnungen beruht auf der zentralen Modellkurve, nicht auf Spielerdaten. Keine Geräteabnahme (iOS/Android).

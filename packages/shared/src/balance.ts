@@ -36,7 +36,8 @@ export const VEHICLES: Record<string, { mode: Exclude<GeoTravelMode, 'walk' | 'r
   veh_moto_street: { mode: 'motorbike', mps: kmh(105) }, veh_moto_tourer: { mode: 'motorbike', mps: kmh(125) }, veh_moto_racer: { mode: 'motorbike', mps: kmh(150) },
   veh_car_compact: { mode: 'car', mps: kmh(135) }, veh_car_sport: { mode: 'car', mps: kmh(165) }, veh_car_hyper: { mode: 'car', mps: kmh(195) },
   mount_pony: { mode: 'mount', mps: kmh(27) }, mount_horse: { mode: 'mount', mps: kmh(30) }, mount_elk: { mode: 'mount', mps: kmh(33) }, mount_wolf: { mode: 'mount', mps: kmh(35) },
-  mount_drake: { mode: 'fly', mps: kmh(40) },
+  mount_drake: { mode: 'fly', mps: kmh(40) }, mount_stag_glow: { mode: 'mount', mps: kmh(31) }, mount_boar_war: { mode: 'mount', mps: kmh(34) },
+  mount_gryph: { mode: 'fly', mps: kmh(60) }, mount_phoenix: { mode: 'fly', mps: kmh(90) }, mount_void: { mode: 'fly', mps: kmh(120) },
 };
 export function geoTravelSpeed(mode: GeoTravelMode, mount?: string) {
   const vehicle = mount ? VEHICLES[mount] : undefined;

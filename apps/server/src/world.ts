@@ -86,8 +86,8 @@ export function enterGeoChallenge(p: Player, marker: GeoObj, locId: string): str
   sys(p, `${marker.name}: Trage zum Kampf bei, um eine Belohnung zu erhalten.`, 'boss');
 }
 
-const instanceBlocked = (p: Player) => p.dungeon || p.mapEncounter || p.dead || p.inScene || p.travel || p.houseId || p.duel || p.trade || p.combatUntil > now();
-function joinDungeon(p: Player, dungeon: DungeonState) {
+export const instanceBlocked = (p: Player) => p.dungeon || p.mapEncounter || p.dead || p.inScene || p.travel || p.houseId || p.duel || p.trade || p.combatUntil > now();
+export function joinDungeon(p: Player, dungeon: DungeonState) {
   G.dungeons.set(dungeon.key, dungeon);
   G.locs.get(p.loc)?.players.delete(p);
   p.dungeon = { dungeon, origin: p.loc, x: p.x, y: p.y };

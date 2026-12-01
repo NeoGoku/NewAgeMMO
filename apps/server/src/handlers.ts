@@ -83,7 +83,7 @@ H.skillPreset = (p, m) => {
   } else return 'Unbekannte Vorlagenaktion';
   p.dirty = true;
 };
-H.skill = (p, m) => { const e = useSkill(p, S(m.id)); if (e) return e; };
+H.skill = (p, m) => { const e = useSkill(p, S(m.id)); if (e) return e; p.manualAt = Date.now(); };
 H.hotbar = (p, m) => { const s = N(m.slot, 0, 5); const id = m.id ? S(m.id) : null; if (id && (!SKILLS[id] || SKILLS[id].cls !== p.c.cls || SKILLS[id].lvl > p.c.level || (SKILLS[id].specialization && SKILLS[id].specialization !== p.c.choices.specialization))) return 'Nicht verfügbar'; p.c.hotbar[s] = id; p.dirty = true; };
 H.emote = (p, m) => { p.emote = { k: S(m.k, 12), until: now() + 4000 }; };
 H.autoFarm = (p, m) => { if (!m.on) { p.autoFarm = null; p.auto = false; p.target = null; return; } if (LOCS[p.loc].safe) return 'In sicheren Zonen nicht möglich'; if (p.dead) return 'Du bist tot'; if (LOCS[p.loc].kind === 'arena') return 'Nicht in der Arena'; p.autoFarm = { until: now() + BAL.autoFarmMaxMs, hx: p.x, hy: p.y }; send(p, { t: 'autoFarm', on: true, ms: BAL.autoFarmMaxMs }); };
