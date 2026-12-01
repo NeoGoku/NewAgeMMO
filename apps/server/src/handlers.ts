@@ -1,7 +1,7 @@
 import { BAL, ATTRS, CLASS_BASE, RARITY_MULT, bonusPointCost, type Attr, type Rarity, type Slot, type ItemInst } from '@nam/shared';
 import { placeNear } from '@nam/game-data';
 import { haversine } from '@nam/shared';
-import { ITEMS, LOCS, NPCS, QUESTS, RECIPES, PROFS, SKILLS, CLASSES, SPECIES, MOBS, NODES } from '@nam/game-data';
+import { ITEMS, LOCS, NPCS, QUESTS, RECIPES, PROFS, SKILLS, CLASSES, SPECIES, MOBS, NODES, petExp } from '@nam/game-data';
 import { G, now, uid, send, sys, dist, clamp, type Player } from './state';
 import { invAdd, invRemove, invCount, takeUid, giveInst, recalc, isEquip, mkItem, repairCost, repairAll, rollRarity, gainExp, trainCost, addTrainExp, summary, eqView } from './chars';
 import { useSkill, usePotion, profGain, startGather, heal, locOf, addFx, ev, canEngageMob } from './game';
@@ -35,7 +35,10 @@ H.useItem = (p, m) => {
   if (u.hp) heal(p, u.hp); if (u.res) p.c.res = Math.min(p.st.maxRes, p.c.res + u.res); if (u.trainExp) addTrainExp(p, u.trainExp); if (u.exp) gainExp(p, u.exp);
   if (u.buff) { const k = ({ atk: 'b_atk', def: 'b_def', crit: 'b_crit', speed: 'b_speed', regen: 'regen' } as any)[u.buff.stat]; addFx(p.fx, k, u.buff.dur, u.buff.stat === 'regen' ? Math.round(p.st.maxHp * .004) : u.buff.val, 'item:' + d.id); }
   if (u.repair) { repairAll(p.c); recalc(p); sys(p, 'Ausrüstung repariert.'); }
-  if (u.petFood) { const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet) return 'Kein aktives Pet'; pet.energy = Math.min(100, pet.energy + 30); pet.exp += u.petFood; sys(p, `${pet.name} frisst genüsslich.`); }
+  if (u.petFood) { const pet = p.c.pets.find(x => x.uid === (m.pet === undefined ? p.c.activePet : S(m.pet))); if (!pet || pet.hatchAt || pet.trainStart) return 'Kein verfügbarer Begleiter'; pet.energy = Math.min(100, pet.energy + 30); pet.exp += u.petFood;
+    while (pet.level < 60 && pet.exp >= petExp(pet.level)) { pet.exp -= petExp(pet.level); pet.level++; }
+    if (pet.uid === p.c.activePet) recalc(p);
+    sys(p, `${pet.name} frisst genüsslich.`); }
   if (u.dmg) { const l = locOf(p); if (l.def.safe) return 'In sicheren Zonen nicht erlaubt'; const t = p.target && l.mobs.find(x => x.uid === p.target && !x.dead && canEngageMob(p, x)); if (!t) return 'Kein Ziel'; for (const mm of l.mobs) if (!mm.dead && canEngageMob(p, mm) && dist(mm, t) < 25) { mm.hp -= 0; import('./game').then(g => g.damageMob(p, mm, u.dmg!, false, 'fire')); } }
   it.qty--; if (it.qty <= 0) p.c.inventory.splice(p.c.inventory.indexOf(it), 1); p.dirty = true;
 };
@@ -101,7 +104,41 @@ export function claimCrafts(p: Player) {
   p.c.craftJobs = p.c.craftJobs.filter(j => j.end > t); p.dirty = true; sys(p, `${done.length} Herstellung(en) abgeschlossen.`, 'loot'); return done.length;
 }
 H.craftClaim = (p) => { if (!claimCrafts(p)) return 'Noch nichts fertig'; };
-H.craftCancel = (p, m) => { const j = p.c.craftJobs.find(x => x.id === S(m.id)); if (!j || j.end <= now()) return 'Nicht möglich'; const r = RECIPES[j.recipe]; for (const i of r.in) invAdd(p.c, i.id, i.n * j.qty); p.c.craftJobs = p.c.craftJobs.filter(x => x !== j); let t = now(); for (const x of p.c.craftJobs) { const len = x.end - x.start; x.start = Math.max(t, x.start > now() ? t : x.start); if (x.end > now()) { x.start = t; x.end = t + len; t = x.end; } } };
-H.mailClaim = (p, m) => { const ml = p.c.mail.find(x => x.id === S(m.id)); if (!ml) return 'Fehlt'; if (ml.items.length && p.c.inventory.length + ml.items.length > BAL.invSize + 0 && !ml.items.every(i => ITEMS[i.id].stack > 1)) return 'Inventar zu voll'; for (const it of ml.items) if (!giveInst(p.c, it)) return 'Inventar voll'; p.c.gold += ml.gold; p.c.mail = p.c.mail.filter(x => x !== ml); p.dirty = true; };
+H.craftCancel = (p, m) => {
+  const time = now();
+  const index = p.c.craftJobs.findIndex(job => job.id === S(m.id));
+  const job = p.c.craftJobs[index];
+  if (!job || job.end <= time) return 'Dieser Auftrag lässt sich nicht mehr abbrechen';
+  const recipe = RECIPES[job.recipe];
+  const returned: ItemInst[] = [];
+  for (const material of recipe.in) {
+    const left = invAdd(p.c, material.id, material.n * job.qty);
+    if (left) returned.push(mkItem(material.id, left));
+  }
+  if (returned.length) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: 'Erstattete Materialien', gold: 0, items: returned, t: time });
+  p.c.craftJobs.splice(index, 1);
+  let nextStart = Math.max(time, p.c.craftJobs[index - 1]?.end ?? time);
+  for (const next of p.c.craftJobs.slice(index)) {
+    const duration = next.end - next.start;
+    next.start = nextStart;
+    next.end = nextStart + duration;
+    nextStart = next.end;
+  }
+  p.dirty = true;
+};
+H.mailClaim = (p, m) => {
+  const letter = p.c.mail.find(entry => entry.id === S(m.id));
+  if (!letter) return 'Nachricht fehlt';
+  const inventory = p.c.inventory.map(item => ({ ...item }));
+  for (const item of letter.items) {
+    if (ITEMS[item.id].stack > 1) {
+      if (invAdd(p.c, item.id, item.qty, item.rar, inventory)) return 'Inventar voll';
+    } else if (!giveInst(p.c, item, inventory)) return 'Inventar voll';
+  }
+  p.c.inventory = inventory;
+  p.c.gold += letter.gold;
+  p.c.mail = p.c.mail.filter(entry => entry !== letter);
+  p.dirty = true;
+};
 H.profile = (p, m) => { const c = [...G.chars.values()].find(x => x.name.toLowerCase() === S(m.name, 16).toLowerCase()); if (!c) return 'Spieler nicht gefunden'; const g = c.guildId ? G.guilds.get(c.guildId) : null; send(p, { t: 'profile', p: { name: c.name, cls: c.cls, level: c.level, prestige: c.prestige, look: c.look, eq: eqView(c), guild: g?.name, kills: Object.values(c.kills).reduce((a, b) => a + b, 0), honor: c.honor, online: !!G.byName.get(c.name.toLowerCase())?.online, loc: G.byName.get(c.name.toLowerCase())?.online ? c.loc : undefined, titles: c.titles } }); };
 H.prestigeInfo = () => ({});

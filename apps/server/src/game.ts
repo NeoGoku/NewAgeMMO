@@ -358,9 +358,14 @@ export function startGather(p: Player, n: NodeS, l: LocState): string | null {
 const PROF_NAME: Record<string, string> = { mining: 'Bergbau', herbalism: 'Kräuterkunde', woodcutting: 'Holzfällen' };
 export function profGain(p: Player, prof: string, exp: number) {
   const pr = (p.c.prof[prof] ||= { lvl: 1, exp: 0 }); pr.exp += exp; addTrainExp(p, exp * .5);
+  const previous = pr.lvl;
   while (pr.lvl < 100 && pr.exp >= profExpFn(pr.lvl)) { pr.exp -= profExpFn(pr.lvl); pr.lvl++; addTrainExp(p, pr.lvl * 20); sys(p, `${PROF_LABEL[prof] || prof} Level ${pr.lvl}!`, 'sys'); send(p, { t: 'profUp', prof, lvl: pr.lvl }); }
+  if (pr.lvl > previous) {
+    const learned = Object.values(RECIPES).filter(recipe => recipe.prof === prof && recipe.lvl > previous && recipe.lvl <= pr.lvl);
+    if (learned.length) sys(p, learned.length === 1 ? `Neues Rezept: ${learned[0].name}` : `${learned.length} neue Rezepte im Handwerksbuch verfügbar.`, 'loot');
+  }
 }
-import { profExp as profExpFn, PROFS } from '@nam/game-data';
+import { profExp as profExpFn, PROFS, RECIPES } from '@nam/game-data';
 const PROF_LABEL: Record<string, string> = Object.fromEntries(PROFS.map(x => [x.id, x.name]));
 function finishGather(p: Player, l: LocState) {
   const g = p.gather!; p.gather = null; const n = l.nodes.find(x => x.uid === g.uid); if (!n || !n.ready || dist(p, n) > 16) return; const nd = NODES[n.def]; n.ready = false; n.respawnAt = now() + 60000;
