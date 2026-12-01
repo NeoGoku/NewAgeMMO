@@ -1,8 +1,9 @@
 // Integrationstest der Kernschleifen: Herstellung, Händler und Quest-Abgabe über die echten Handler.
 import assert from 'node:assert/strict';
 import { BAL } from '@nam/shared';
-import { ITEMS, LOCS, NPCS, QUESTS, RECIPES } from '@nam/game-data';
+import { CLASSES, ITEMS, LOCS, NPCS, QUESTS, RECIPES } from '@nam/game-data';
 import { invCount, mkItem, newChar } from '../src/chars';
+import { canAccept } from '../src/quests';
 import { H } from '../src/handlers';
 import { G, now, type Player } from '../src/state';
 import { makeStore } from '../src/store-node';
@@ -96,5 +97,29 @@ let ok = 0; const pass = (m: string) => { ok++; console.log('✓', m); };
   assert.equal(p.c.bonusPoints, 1); assert.equal(p.c.trainExp, 0); assert.equal(p.c.attrs.str, a0 + 1);
   assert.ok(H.buyBonus(p, { attr: 'str' })); assert.equal(p.c.bonusPoints, 1);
   pass('Trainingspunkte kosten steigend; ohne genug EXP bleibt alles unverändert');
+}
+{
+  const p = fresh('aurelia_plaza');
+  assert(Object.values(CLASSES).every(cls => cls.skills.length === 12 && cls.skills.filter(skill => skill.specialization).length === 2));
+  assert.match(String(H.specialize(p, { path: 'assault' })), /Level 20/);
+  p.c.level = 40;
+  assert.equal(H.specialize(p, { path: 'assault' }), undefined);
+  assert.equal(H.hotbar(p, { slot: 0, id: 'tank_assault' }), undefined);
+  assert.equal(H.specialize(p, { path: 'ward' }), undefined);
+  assert.equal(p.c.hotbar[0], null);
+  assert.match(String(H.hotbar(p, { slot: 0, id: 'tank_assault' })), /verfügbar/);
+  p.inScene = true;
+  assert.match(String(H.specialize(p, { path: 'assault' })), /Kampf/);
+  pass('Klassenzweige prüfen Stufe und Kampfstatus, ein Pfadwechsel räumt gesperrte Fertigkeiten aus');
+}
+{
+  const p = fresh('aurelia_plaza');
+  p.c.questsDone.push('signals_report');
+  p.c.choices.signals_report = 'protect';
+  assert.match(canAccept(p, QUESTS.signals_restore) ?? '', /Handlungszweig/);
+  assert.match(canAccept(p, QUESTS.signals_protect) ?? '', /Kartenposition/);
+  p.c.level = 10;
+  assert.match(canAccept(p, QUESTS.c_archer) ?? '', /Klasse/);
+  pass('Questwahl und Klassenprüfung gelten serverseitig');
 }
 console.log(`Kernschleifen OK (${ok})`); process.exit(0);
