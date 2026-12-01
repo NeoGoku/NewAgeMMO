@@ -1,6 +1,7 @@
 import type { Map as LibreMap, StyleSpecification } from 'maplibre-gl';
 import { hex, type Ctx, type StyleDef } from './styles/kit';
 import { rasterize } from './styles/sprites';
+import { buildings3dActive, syncBuildings3D } from './buildings3d';
 import { underground } from './styles/underground';
 import { metroNoir } from './styles/metro-noir';
 import { westCoast } from './styles/west-coast';
@@ -187,6 +188,7 @@ function removeTheme(map: LibreMap, state?: { images: Set<string> }) {
   state?.images.clear();
 }
 
+const lastPreferences = new WeakMap<LibreMap, MapPreferences>();
 export function applyMapPreferences(map: LibreMap, preferences: MapPreferences) {
   if (!map.getLayer('osm')) return;
   const def = preferences.style ? DEFS[preferences.style] : null;
@@ -212,7 +214,10 @@ export function applyMapPreferences(map: LibreMap, preferences: MapPreferences) 
   const ctx = context(preferences);
   if (map.getLayer('buildings')) {
     const extrusion = def?.extrusion(ctx);
-    map.setLayoutProperty('buildings', 'visibility', visible(preferences.kind === 'buildings'));
+    const want3d = preferences.kind === 'buildings';
+    map.setLayoutProperty('buildings', 'visibility', visible(want3d && !buildings3dActive(map)));
+    lastPreferences.set(map, preferences);
+    void syncBuildings3D(map, { enabled: want3d, look: def?.id ?? null, brightness: preferences.brightness, before, refresh: () => { const p = lastPreferences.get(map); if (p) applyMapPreferences(map, p); } });
     map.setPaintProperty('buildings', 'fill-extrusion-color', extrusion?.color ?? tone('#23687a', brightness));
     map.setPaintProperty('buildings', 'fill-extrusion-opacity', extrusion?.opacity ?? 0.88);
     map.setPaintProperty('buildings', 'fill-extrusion-vertical-gradient', extrusion?.vertical ?? true);

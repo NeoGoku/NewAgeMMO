@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { GEO, haversine, roamPos, type GeoObj, type GeoPlayer, type GeoTravelMode, type GeoTravelView } from '@nam/shared';
-import { set, useS } from '../store';
+import { set, state as gameState, useS } from '../store';
 import { MOBS, QUESTS } from '@nam/game-data';
 import { mobIconUrl, portraitUrl } from '../render';
 import { RoutePlanner, TravelStatus, type RouteLine, type RouteTarget } from './RoutePlanner';
@@ -14,6 +14,7 @@ import { clusterMarkers, drawMarkerIcon, MARKER_CATEGORIES, markerCategories, PR
 import { matchesProperty } from './property-filter';
 import { PropertyFilterFields } from '../ui/PropertyFilterFields';
 import { geoBus } from './bus';
+import { buildings3dRefresh, configureBuildings3D } from './buildings3d';
 import { net } from '../net';
 import { toast } from '../store';
 import { audio } from '../audio';
@@ -650,6 +651,10 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
     return () => { active = false; navigator.geolocation.clearWatch(watch); };
   }, [mode, conn, gpsRetry]);
 
+  // 3D-Gebäude: Spieluhr (Tag-Nacht-Zyklus) und Grafikstufe aus den Einstellungen
+  const mapQuality = useS(s => s.settings.mapQuality);
+  useEffect(() => { configureBuildings3D({ quality: () => gameState.settings.mapQuality ?? 'auto', now: () => Date.now() + serverClockOffset.current }); }, []);
+  useEffect(() => { if (mapRef.current) buildings3dRefresh(mapRef.current); }, [mapQuality]);
   // Streifende Monster: Position aus Heimatpunkt, Laufradius und Serverzeit (identisch zur Serverformel) laufend nachführen.
   useEffect(() => {
     if (hidden) return;

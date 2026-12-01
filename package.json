@@ -1,16 +1,22 @@
 {
   "name": "newagemmo",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "workspaces": ["packages/*", "apps/web", "apps/server"],
+  "workspaces": [
+    "packages/*",
+    "apps/web",
+    "apps/server"
+  ],
   "scripts": {
     "dev:server": "npm run dev -w @nam/server",
     "dev:web": "npm run dev -w @nam/web",
     "build": "npm run build -w @nam/web",
     "typecheck": "tsc -p packages/shared && tsc -p packages/game-data && tsc -p apps/server && tsc -p apps/web",
-    "test": "npm run test -w @nam/server && tsx apps/web/tests/map.ts && tsx apps/web/tests/solo-backup.ts",
+    "test": "npm run test -w @nam/server && tsx apps/web/tests/map.ts && tsx apps/web/tests/buildings3d.ts && tsx apps/web/tests/solo-backup.ts",
     "start": "npm run start -w @nam/server"
   },
-  "devDependencies": { "typescript": "^5.6.3" }
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
 }

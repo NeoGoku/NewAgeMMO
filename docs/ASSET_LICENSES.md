@@ -22,3 +22,6 @@ Immobilienkataloge und Valhalla-Geometrien können auf OpenStreetMap (ODbL) beru
 Der gebündelte Braunschweig-Katalog enthält aus dem Geofabrik-Auszug für Niedersachsen abgeleitete OpenStreetMap-Gebäudeumrisse und ausgewählte als `greenfield` kartierte Flächen unter ODbL 1.0. Daraus entstehen virtuelle Baugrundstücke mit Spielwährung. Datenstand, Lizenz und Herkunft stehen in der GeoJSON-Datei. [Geofabrik](https://download.geofabrik.de/europe/germany/niedersachsen.html) · [OpenStreetMap](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 
 Das Braunschweiger Gehwegenetz beruht auf demselben Geofabrik-Extrakt und wird einschließlich Herkunft und ODbL-Hinweisen ausgeliefert. Zwei Beispielrouten wurden mit den ausgelieferten Geodaten berechnet. Der Datenworkflow prüft zudem eine öffentliche Sentinel-2-Detailkachel für Braunschweig auf JPEG und CORS.
+
+## 3D-Gebäude
+- three.js (MIT), earcut (ISC), @mapbox/vector-tile und pbf (BSD-3-Clause) als npm-Abhängigkeiten. Alle Fassaden-, Dach-, Baum- und Laternenoptik ist prozedural im Code erzeugt; es gibt keine fremden Texturen oder Modelle. Gebäudegrundrisse, Höhen und Vegetation: OpenStreetMap-Mitwirkende (ODbL) über OpenFreeMap/OpenMapTiles; optionale Zusatztags über den öffentlichen Overpass-Dienst. Keine Google-Earth-Daten.
