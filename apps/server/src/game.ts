@@ -189,12 +189,21 @@ function pickGear(slot: string, tier: number, cls: string): string {
 // ---------- Fertigkeiten ----------
 export function useSkill(p: Player, skillId: string): string | null {
   const s0 = SKILLS[skillId]; const t = now(); if (!s0 || s0.cls !== p.c.cls) return 'Unbekannte Fertigkeit';
-  const rk = skillRankMods(p.c.skillRank?.[skillId]); const s = rk.pow === 1 ? s0 : { ...s0, pow: s0.pow * rk.pow, cd: s0.cd * rk.cd, cost: Math.ceil(s0.cost * rk.cost) }; if (p.c.level < s.lvl) return `Benötigt Level ${s.lvl}`; if (p.dead) return 'Du bist tot';
+  if (p.c.level < s0.lvl) return `Benötigt Level ${s0.lvl}`;
+  if (p.dead) return 'Du bist tot';
+  if (s0.specialization && p.c.choices.specialization !== s0.specialization) return 'Wähle zuerst diesen Pfad im Fertigkeitsbaum';
+  const rk = skillRankMods(p.c.skillRank?.[skillId]);
+  const combo = !!s0.specialization && (p.skillChainUntil ?? 0) > t;
+  const s = { ...s0, pow: s0.pow * rk.pow * (combo ? 1.25 : 1), cd: s0.cd * rk.cd, cost: Math.ceil(s0.cost * rk.cost) };
   if (p.travel) return 'Du reist gerade'; if (p.stunnedUntil > t || fxHas(p.fx, 'stun')) return 'Betäubt'; if ((p.cd[skillId] || 0) > t) return 'Abklingzeit'; if (p.c.res < s.cost) return `Nicht genug ${CLASSES[p.c.cls].resource}`;
   const l = locOf(p); if (l.def.safe && !p.duel) { if (s.target === 'enemy' || s.target === 'aoe') return 'In sicheren Zonen nicht erlaubt'; }
   const pvp = inPvp(p); const st = curSt(p, pvp); const magic = ['dark_mage', 'light_mage', 'summoner', 'healer'].includes(p.c.cls); let hits = 0;
   const foe = findFoe(p, l, s); const ally = findAlly(p, l);
   const needFoe = s.target === 'enemy' || s.target === 'aoe'; if (needFoe && !foe) return 'Kein Ziel'; if (foe && needFoe && !inRange(p, foe, s)) { approach(p, foe); return 'Zu weit entfernt'; }
+  if (s0.specialization) {
+    p.skillChainUntil = undefined;
+    if (combo) sys(p, `Kombination: ${s.name}`);
+  } else if (skillId === CLASSES[p.c.cls].skills[0].id) p.skillChainUntil = t + 6000;
   p.c.res -= s.cost; p.cd[skillId] = t + s.cd * 1000 * (1 - fxSum(p.fx, 'b_speed') * .3); p.combatUntil = t + 6000;
   const cast = (target: Mob | Player, pow: number, o: any = {}) => { hits++; return playerHit(p, target, pow, s.el, magic, o); };
   const proj = (tx: number, ty: number) => ev(l, { k: 'proj', x: p.x, y: p.y - 20, to: tx + ',' + (ty - 14), el: s.el, id: s.id, from: p.id });

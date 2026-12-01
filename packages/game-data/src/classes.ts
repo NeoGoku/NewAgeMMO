@@ -1,7 +1,7 @@
 import type { ClassId, Icon } from '@nam/shared';
 export type SkillKind = 'dmg'|'aoe'|'dot'|'drain'|'heal'|'aoeheal'|'hot'|'shield'|'buff'|'debuff'|'stun'|'summon'|'taunt'|'multi'|'execute';
 export type Element = 'shadow'|'light'|'fire'|'ice'|'nature'|'phys'|'arcane'|'holy';
-export interface SkillDef { id: string; cls: ClassId; name: string; lvl: number; cd: number; cost: number; kind: SkillKind; target: 'enemy'|'ally'|'self'|'aoe'|'party'; pow: number; el: Element; desc: string; dur?: number; n?: number; stat?: string; val?: number; stun?: number; summon?: string; icon: Icon }
+export interface SkillDef { id: string; cls: ClassId; specialization?: Specialization; name: string; lvl: number; cd: number; cost: number; kind: SkillKind; target: 'enemy'|'ally'|'self'|'aoe'|'party'; pow: number; el: Element; desc: string; dur?: number; n?: number; stat?: string; val?: number; stun?: number; summon?: string; icon: Icon }
 export interface Passive { lvl: number; name: string; desc: string; mods: { atkPct?: number; defPct?: number; critAdd?: number; hpPct?: number; dodgeAdd?: number; speedPct?: number; lifesteal?: number; thorns?: number } }
 export interface ClassDef { id: ClassId; name: string; role: string; desc: string; color: string; resource: string; skills: SkillDef[]; passives: Passive[]; summons?: Record<string, { name: string; color: string; kind: string }> }
 export const ELEMENT_COLOR: Record<Element, string> = { shadow: '#9a4dff', light: '#fff2a0', fire: '#ff7a2d', ice: '#7fe0ff', nature: '#6fdc5a', phys: '#e8e8f0', arcane: '#ff5de0', holy: '#ffe9a0' };
@@ -93,6 +93,36 @@ const EXTRA: Record<string, Passive[]> = {
   tank: [XP('Kräftiger Wuchs', 20, { hpPct: .06 }, '+6 % Leben'), XP('Dornenpanzer', 40, { thorns: .10 }, 'Reflektiert 10 % erlittenen Schaden'), XP('Unbeugsam', 60, { defPct: .08 }, '+8 % Rüstung'), XP('Titanenherz', 90, { hpPct: .08, thorns: .08 }, '+8 % Leben, +8 % Reflexion')],
 };
 for (const c of classes) { c.passives.push(...(EXTRA[c.id] ?? [])); c.passives.sort((a, b) => a.lvl - b.lvl); }
+const specializationNames: Record<ClassId, [string, string]> = {
+  dark_mage: ['Seelenbruch', 'Schattenschutz'],
+  light_mage: ['Sonnenlanze', 'Prismenschild'],
+  archer: ['Nadelsalve', 'Dornenwall'],
+  shield_sword: ['Schildspalter', 'Eiserne Deckung'],
+  dual_sword: ['Kreuzschnitt', 'Klingenwirbel'],
+  healer: ['Läuterung', 'Lebensquell'],
+  summoner: ['Astraler Biss', 'Ätherischer Schutz'],
+  tank: ['Bebenstoß', 'Letztes Bollwerk'],
+};
+export const SPECIALIZATIONS = {
+  assault: { name: 'Angriff', level: 20 },
+  ward: { name: 'Schutz', level: 40 },
+} as const;
+export type Specialization = keyof typeof SPECIALIZATIONS;
+for (const cls of classes) {
+  const [attack, defense] = specializationNames[cls.id];
+  const element = cls.skills[0].el;
+  const variants = [
+    { path: 'assault', name: attack, kind: 'dmg', target: 'enemy', pow: 2.8, cd: 10, cost: 22 },
+    { path: 'ward', name: defense, kind: cls.id === 'healer' ? 'heal' : 'shield', target: 'self', pow: 2.4, cd: 18, cost: 24 },
+  ] as const;
+  for (const { path, ...variant } of variants) {
+    cls.skills.push({
+      ...variant, id: cls.id + '_' + path, cls: cls.id, lvl: SPECIALIZATIONS[path].level,
+      specialization: path, el: element, desc: 'Nach deiner ersten Klassenfertigkeit: 25 % stärker innerhalb von sechs Sekunden.',
+      icon: { shape: 'sk_' + variant.kind, color: ELEMENT_COLOR[element] },
+    });
+  }
+}
 export const CLASSES: Record<ClassId, ClassDef> = Object.fromEntries(classes.map(c => [c.id, c])) as any;
 export const SKILLS: Record<string, SkillDef> = Object.fromEntries(classes.flatMap(c => c.skills.map(s => [s.id, s])));
 export const defaultHotbar = (cls: ClassId) => { const s = CLASSES[cls].skills; return [s[0].id, s[1].id, s[2].id, null, null, null] as (string|null)[]; };

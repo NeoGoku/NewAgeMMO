@@ -1,11 +1,11 @@
-import { CLASS_IDS } from '@nam/shared';
+import { CLASS_IDS, type ClassId } from '@nam/shared';
 import { PROFS } from './professions';
 import { CLASSES } from './classes';
 import { MOBS } from './monsters';
 import { LOCS, NPCS } from './world';
 export interface Goal { k: 'kill'|'collect'|'craft'|'visit'|'talk'|'gather'|'boss'|'dungeon'|'region'|'survey'|'regional_hunt'|'regional_gather'|'regional_event'; t: string; n: number; label?: string }
 export interface Reward { exp?: number; gold?: number; items?: { id: string; qty: number; rar?: number }[]; rep?: Record<string, number>; train?: number; stat?: number }
-export interface QuestDef { id: string; name: string; type: 'main'|'side'|'daily'|'weekly'|'bounty'|'class'|'prof'|'hidden'|'event'; giver: string; turnin: string; lvl: number; prereq?: string; desc: string; offer: string; done: string; goals: Goal[]; reward: Reward; choice?: { text: string; options: { id: string; label: string; rep: Record<string, number> }[] }; autoStart?: string; repeat?: 'daily'|'weekly'|'repeat'; scale?: boolean; mult?: number; chain?: string; give?: { id: string; qty: number } }
+export interface QuestDef { id: string; name: string; type: 'main'|'side'|'daily'|'weekly'|'bounty'|'class'|'prof'|'hidden'|'event'; giver: string; turnin: string; lvl: number; prereq?: string; cls?: ClassId; branch?: { quest: string; option: string }; desc: string; offer: string; done: string; goals: Goal[]; reward: Reward; choice?: { text: string; options: { id: string; label: string; response?: string; rep: Record<string, number> }[] }; autoStart?: string; repeat?: 'daily'|'weekly'|'repeat'; scale?: boolean; mult?: number; chain?: string; give?: { id: string; qty: number } }
 export const FACTIONS: Record<string, string> = { rat: 'Magierrat', syndikat: 'Schattensyndikat', union: 'Technikerunion' };
 export const QUESTS: Record<string, QuestDef> = {};
 const Q = (q: Omit<QuestDef, 'desc'|'offer'|'done'> & Partial<Pick<QuestDef, 'desc'|'offer'|'done'>>) => { QUESTS[q.id] = { desc: q.offer || '', offer: q.desc || '', done: 'Gut gemacht. Hier ist deine Belohnung.', ...q } as QuestDef; };
@@ -46,7 +46,7 @@ for (const p of PROFS) {
   const trainer = { mining: 'minenmeister', herbalism: 'kraeuterhex', woodcutting: 'holzfaeller', smithing: 'schmied', tailoring: 'schneider', alchemy: 'alchemist', engineering: 'ingenieur', cooking: 'koch', building: 'baumeister', husbandry: 'zuechter' }[p.id] as string;
   Q({ id: `p_${p.id}`, name: `Berufung: ${p.name}`, type: 'prof', giver: trainer, turnin: trainer, lvl: 1, desc: `Beweise dich im Beruf ${p.name}.`, goals: [t0], reward: { exp: 120, gold: 80, train: 150 } });
 }
-for (const c of CLASS_IDS) Q({ id: `c_${c}`, name: `Prüfung: ${CLASSES[c].name}`, type: 'class', giver: 'orwin', turnin: 'orwin', lvl: 10, prereq: 'm2', desc: `Beweise deine Meisterschaft als ${CLASSES[c].name}: besiege 12 Waldwölfe.`, goals: [g('kill', 'wolf', 12)], reward: { exp: 2500, gold: 500, items: [{ id: `w_${c}_1`, qty: 1, rar: 2 }], stat: 1 } });
+for (const c of CLASS_IDS) Q({ id: `c_${c}`, name: `Prüfung: ${CLASSES[c].name}`, type: 'class', cls: c, giver: 'orwin', turnin: 'orwin', lvl: 10, prereq: 'm2', desc: `Beweise deine Meisterschaft als ${CLASSES[c].name}: besiege 12 Waldwölfe.`, goals: [g('kill', 'wolf', 12)], reward: { exp: 2500, gold: 500, items: [{ id: `w_${c}_1`, qty: 1, rar: 2 }], stat: 1 } });
 // Tägliche Quests (skalieren mit Level)
 export const REGIONAL_QUEST_ID = 'd_regional';
 Q({
@@ -135,6 +135,28 @@ chain('k_wald', [
 ]);
 // Klassenketten: je Klasse drei weitere Prüfungen
 const CLASS_TRIALS: [string, string, number, string, number][] = [['wolf', 'Waldwölfe', 14, 'mtn_wolf', 12], ['imp', 'Ruinen-Imps', 28, 'fiend', 14], ['arc_golem', 'Arkane Golems', 45, 'storm_elem', 14]];
-for (const c of CLASS_IDS) CLASS_TRIALS.forEach(([, , lvl, mob, n], i) => Q({ id: `c_${c}_${i + 2}`, name: `${['Aufstieg', 'Meisterprüfung', 'Erbe'][i]}: ${CLASSES[c].name}`, type: 'class', giver: 'orwin', turnin: 'orwin', lvl: [20, 40, 65][i], prereq: i ? `c_${c}_${i + 1}` : `c_${c}`, chain: `c_${c}`,
+for (const c of CLASS_IDS) CLASS_TRIALS.forEach(([, , lvl, mob, n], i) => Q({ id: `c_${c}_${i + 2}`, name: `${['Aufstieg', 'Meisterprüfung', 'Erbe'][i]}: ${CLASSES[c].name}`, type: 'class', cls: c, giver: 'orwin', turnin: 'orwin', lvl: [20, 40, 65][i], prereq: i ? `c_${c}_${i + 1}` : `c_${c}`, chain: `c_${c}`,
   desc: `Orwin: „Als ${CLASSES[c].name} stehst du vor der nächsten Prüfung: besiege ${n} ${MOBS[mob]?.name ?? mob}.“`, done: `Orwin: „Deine Technik hat sich verfeinert, ${CLASSES[c].name}.“`, goals: [g('kill', mob, n)], reward: { exp: [8000, 120000, 1200000][i], gold: [1500, 9000, 60000][i], stat: 1 + i, train: 150 * (i + 1) } }));
 export const questsAt = (npc: string) => Object.values(QUESTS).filter(q => q.giver === npc);
+
+Q({
+  id: 'signals_report', name: 'Ein Signal im Rauschen', type: 'side', giver: 'mira', turnin: 'mira', lvl: 1,
+  offer: 'Mira: „Man hört es schon hier. Zeichne auf der Karte auf, woher der Puls kommt.“',
+  done: 'Mira: „Die Aufzeichnungen reichen. Wen sollen wir mit der Sicherung beauftragen?“',
+  goals: [g('survey', '*', 1, 'Örtliches Signal vermessen')],
+  choice: { text: 'Wähle Miras nächsten Auftrag.', options: [
+    { id: 'protect', label: 'Die Gegend sichern', response: 'Mira: „Dann räumen wir einen Korridor für die Anwohner frei.“', rep: { rat: 5 } },
+    { id: 'restore', label: 'Den Empfänger reparieren', response: 'Mira: „Dann sammle Material. Der Empfänger geht vor.“', rep: { union: 5 } },
+  ] },
+  reward: { exp: 140, gold: 100 },
+});
+Q({ id: 'signals_protect', name: 'Freier Korridor', type: 'side', giver: 'mira', turnin: 'mira', lvl: 1,
+  prereq: 'signals_report', branch: { quest: 'signals_report', option: 'protect' },
+  offer: 'Mira: „Vertreibe die Kreaturen aus dem markierten Gebiet.“', goals: [g('regional_hunt', '*', 3)],
+  reward: { exp: 220, gold: 180, train: 60 },
+});
+Q({ id: 'signals_restore', name: 'Teile für den Empfänger', type: 'prof', giver: 'mira', turnin: 'mira', lvl: 1,
+  prereq: 'signals_report', branch: { quest: 'signals_report', option: 'restore' },
+  offer: 'Mira: „Sammle brauchbare Rohstoffe im markierten Gebiet.“', goals: [g('regional_gather', '*', 3)],
+  reward: { exp: 220, gold: 180, train: 60 },
+});
