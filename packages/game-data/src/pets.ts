@@ -9,3 +9,8 @@ S('drakelet','Drakling','attack',14,34,1.1,'#ff6a3a','drake',['Drakling','Drache
 S('slime','Schleim','buff',4,30,.9,'#6fdc9a','slime',['Schleim','Königsschleim','Arkanschleim']); S('botling','Botling','finder',7,26,1.1,'#35e0ff','bot',['Botling','Servobot','Nexus']);
 export const petExp = (l: number) => Math.floor(40 * Math.pow(l, 1.7));
 export const EVO_LEVELS = [0, 20, 50];
+
+export function trainingReward(start: number, end: number, level: number, rarityMultiplier: number, maxDuration: number) {
+  const minutes = Math.min(maxDuration, Math.max(0, end - start)) / 60000;
+  return Math.floor(minutes * (4 + level * 1.5) * rarityMultiplier);
+}

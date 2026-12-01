@@ -172,6 +172,7 @@ export function GeoPropertyPanel({ id }: { id?: string }) {
           </div>
           {property.status === 'available' && catalog.hasHome && <div className="xs dim">Dein Charakter besitzt bereits ein Haus.</div>}
           {property.status === 'available' && !catalog.hasHome && !nearby && <div className="xs dim">{canBuy && canRent ? 'Kauf und Miete sind' : canBuy ? 'Der Kauf ist' : 'Die Miete ist'} innerhalb von {GEO.interactM} m möglich.</div>}
+          {property.rentUntil && <div className="xs dim">Nach Mietablauf sendet der Umzugsdienst Lagerinhalt, Möbel und Ernte per Post, sobald alle das Haus verlassen haben und die Kräuter reif sind.</div>}
           {management?.listed && <div className="xs dim">Mietangebot für {fmt(management.weeklyGold)} Gold pro Woche aktiv.</div>}
           {property.rentOverdue && <div className="xs dim">Verlängere den Vertrag oder hole deine Einrichtung und Vorräte ab.</div>}
           {property.status === 'mine' && !catalog.virtual && <div className="xs dim">Die Heimreise ist im virtuellen Kartenmodus verfügbar.</div>}

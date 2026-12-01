@@ -23,6 +23,23 @@ export async function createCore(store: Store, opts: { backupEveryMs?: number; p
   configureProperties(opts.propertyCatalog);
   G.store = store; await G.store.init(); log('store', { kind: G.store.kind });
   for (const c of await G.store.all<any>('chars')) G.chars.set(c.id, c); for (const g of await G.store.all<any>('guilds')) G.guilds.set(g.id, g); for (const h of await G.store.all<any>('houses')) { G.houses.set(h.id, h); if (h.geo) G.store.geoUpsert?.('house:' + h.id, 'house', h.geo.lat, h.geo.lon, { owner: h.ownerName }); } for (const l of await G.store.all<any>('market')) G.market.set(l.id, l);
+  // Alte Figuren behalten die Reihenfolge der bisherigen Charakterauswahl.
+  const occupied = new Map<string, Set<number>>();
+  const legacy = [];
+  for (const c of G.chars.values()) {
+    const slots = occupied.get(c.accountId) ?? new Set<number>();
+    occupied.set(c.accountId, slots);
+    if (c.slot !== undefined && [0, 1, 2].includes(c.slot) && !slots.has(c.slot)) slots.add(c.slot);
+    else legacy.push(c);
+  }
+  for (const c of legacy) {
+    const slots = occupied.get(c.accountId)!;
+    const slot = [0, 1, 2].find(i => !slots.has(i));
+    if (slot === undefined) throw new Error('Mehr als drei Figuren in einem Konto. Spielstand bitte prüfen.');
+    c.slot = slot;
+    slots.add(slot);
+  }
+  if (legacy.length) await store.putCharacters(legacy);
   restorePropertyHouses();
   await restoreTerritories();
   registerGuildTerritories();
@@ -93,9 +110,12 @@ export async function createCore(store: Store, opts: { backupEveryMs?: number; p
         const mine = [...G.chars.values()].filter(c => c.accountId === conn.acc!.id); if (mine.length >= 3) return R('Maximal 3 Charakterplätze'); const name = String(m.name || '').trim(); if (!NAME_RE.test(name)) return R('Name: 3–16 Zeichen (Buchstaben, Zahlen, _ - Leerzeichen)');
         if ([...G.chars.values()].some(c => c.name.toLowerCase() === name.toLowerCase())) return R('Name bereits vergeben'); if (!CLASS_IDS.includes(m.cls)) return R('Ungültige Klasse'); if (!LOOK_OK(m.look)) return R('Ungültiges Aussehen');
         const c = newChar(conn.acc.id, name, m.cls as ClassId, m.look);
+        const freeSlots = [0, 1, 2].filter(slot => !mine.some(character => character.slot === slot));
+        c.slot = m.slot === undefined ? freeSlots[0] : m.slot;
+        if (!freeSlots.includes(c.slot!)) return R('Dieser Charakterplatz ist nicht verfügbar');
         G.chars.set(c.id, c);
         try {
-          await G.store.put('chars', c.id, c);
+          await G.store.putCharacters([c]);
           await G.store.flush();
         } catch (error) {
           G.chars.delete(c.id);
@@ -114,7 +134,10 @@ export async function createCore(store: Store, opts: { backupEveryMs?: number; p
           await G.store.del('chars', c.id);
           await G.store.flush();
         } catch (error) {
-          G.chars.set(c.id, c);
+          const freeSlots = [0, 1, 2].filter(slot => !mine.some(character => character.slot === slot));
+        c.slot = m.slot === undefined ? freeSlots[0] : m.slot;
+        if (!freeSlots.includes(c.slot!)) return R('Dieser Charakterplatz ist nicht verfügbar');
+        G.chars.set(c.id, c);
           throw error;
         }
         discardPropertyHouse(c);

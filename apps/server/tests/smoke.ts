@@ -11,7 +11,8 @@ const look = { gender: 'm', face: 1, body: 1, hair: 2, hairColor: '#aa3311', tat
 async function main() {
   const a = new Cl(); await a.open(); let r = await a.req('register', { user: 'tester1', pass: 'secret12' }); ok(r.t === 'ok' && r.token, 'Registrierung');
   r = await a.req('register', { user: 'tester1', pass: 'secret12' }); ok(r.t === 'err', 'Doppelte Registrierung abgelehnt');
-  r = await a.req('createChar', { name: 'Held', cls: 'dark_mage', look }); ok(r.t === 'ok' && r.chars.length === 1, 'Charakter erstellt'); const id = r.id;
+  r = await a.req('createChar', { name: 'Held', cls: 'dark_mage', look, slot: 2 }); ok(r.t === 'ok' && r.chars.length === 1, 'Charakter erstellt'); const id = r.id; ok(r.chars[0].slot === 2, 'Dritter Platz bleibt trotz zwei freier Plätze erhalten');
+  r = await a.req('createChar', { name: 'Gast', cls: 'tank', look, slot: 2 }); ok(r.t === 'err', 'Belegter Platz geschützt');
   r = await a.req('createChar', { name: 'x<script>', cls: 'tank', look }); ok(r.t === 'err', 'Ungültiger Name abgelehnt');
   r = await a.req('enter', { id }); ok(r.t === 'ok' && r.char.level === 1, 'Welt betreten'); await sleep(900); ok(a.last.loc === 'aurelia_plaza' && a.last.players.length === 1, 'Zustand empfangen');
   r = await a.req('npc', { id: 'orwin' }); ok(a.msgs.includes('dialog'), 'NPC-Dialog'); r = await a.req('questAccept', { id: 'm1' }); ok(r.t === 'ok', 'Quest m1 angenommen');

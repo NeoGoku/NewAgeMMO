@@ -21,19 +21,26 @@ export class IdbStore extends MemoryStore {
   private writes = new WriteOrder();
   private timer?: ReturnType<typeof setTimeout>;
 
-  async init() {
+  async init(readExisting = true) {
     this.connection = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, 1);
       request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
+    if (!readExisting) return;
     const saved = await new Promise<typeof this.data | undefined>((resolve, reject) => {
       const request = this.connection.transaction(STORE_NAME).objectStore(STORE_NAME).get(DATA_KEY);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    if (saved) this.data = saved;
+    if (saved === undefined) return;
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved) ||
+        Object.values(saved).some(collection => !collection || typeof collection !== 'object' || Array.isArray(collection)) ||
+        (Object.keys(saved.chars ?? {}).length && !Object.keys(saved.accounts ?? {}).length)) {
+      throw new Error('Der lokale Spielstand ist beschädigt. Eine Sicherung kann in den Optionen wiederhergestellt werden.');
+    }
+    this.data = saved;
   }
 
   close() {
@@ -83,11 +90,11 @@ export class IdbStore extends MemoryStore {
   }
 }
 
-async function withSavedGame<T>(fn: (store: IdbStore) => Promise<T>): Promise<T> {
+async function withSavedGame<T>(fn: (store: IdbStore) => Promise<T>, readExisting = true): Promise<T> {
   return withSoloLock(async () => {
     const store = new IdbStore();
     try {
-      await store.init();
+      await store.init(readExisting);
       return await fn(store);
     } finally {
       store.close();
@@ -105,5 +112,5 @@ export async function importSoloBackup(json: string): Promise<void> {
     store.data = restored;
     store.dirty = true;
     await store.flush();
-  });
+  }, false);
 }
