@@ -1,7 +1,7 @@
 import { initRun, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { finishTravel, leaveDungeon } from './world';
 import { publishProgress } from './character-save';
-import { BAL, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
+import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
 import { RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
 import { invAdd, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
@@ -64,7 +64,7 @@ export function playerHit(p: Player, target: Mob | Player, pow: number, el: stri
   const l = locOf(p); const pvp = inPvp(p); const st = curSt(p, pvp); const isMob = 'def' in target;
   let a = (magic ? st.matk : st.atk) * pow * rnd(.9, 1.1) * (1 + fxSum(p.fx, 'b_atk')) * (1 - fxSum(p.fx, 'weak')) * weatherMult(l, el) * (1 + (opts.bonus || 0));
   let crit = false; if (!opts.noCrit && Math.random() * 100 < st.crit + fxSum(p.fx, 'b_crit')) { a *= st.critDmg; crit = true; }
-  if (isMob) { const m = target as Mob; const mit = mitig(m.def.def * (magic ? .75 : 1), p.c.level); a *= (1 - mit) * (1 + fxSum(m.fx, 'vuln')) * (1 - (m.def.res[el] || 0)); a = Math.max(1, Math.round(a)); damageMob(p, m, a, crit, el); return a; }
+  if (isMob) { const m = target as Mob; const mit = mitig(m.def.def * (magic ? .75 : 1), p.c.level); a *= (1 - mit) * (1 + fxSum(m.fx, 'vuln')) * (1 - (m.def.res[el] || 0)); a = Math.max(1, Math.round(a)); damageMob(p, m, a, crit, el); if (p.mods?.lifesteal && !pvp) heal(p, Math.max(1, Math.round(a * p.mods.lifesteal))); return a; }
   const t = target as Player; const ts = curSt(t, pvp); if (Math.random() * 100 < ts.dodge + fxSum(t.fx, 'b_dodge') + (WEATHER[l.weather]?.dodge || 0)) { ev(l, { k: 'miss', x: t.x, y: t.y - 8 }); return 0; }
   a *= (1 - mitig((magic ? ts.mdef : ts.def) * (1 + fxSum(t.fx, 'b_def')), pvp ? 60 : p.c.level)) * (1 + fxSum(t.fx, 'vuln')); a = Math.max(1, Math.round(a));
   if (ts.block && Math.random() * 100 < ts.block) { a = Math.round(a * .5); ev(l, { k: 'block', x: t.x, y: t.y - 8 }); }
@@ -84,6 +84,7 @@ export function damagePlayer(t: Player, a: number, crit: boolean, src: Player | 
   if (t.dead || !t.online || src && ('c' in src ? locOf(src) !== locOf(t) || src.mapEncounter !== t.mapEncounter : !canEngageMob(t, src))) return; const l = locOf(t);
   if (t.shield > 0) { const ab = Math.min(t.shield, a); t.shield -= ab; a -= ab; }
   const red = fxSum(t.fx, 'tankred'); a = Math.round(a * (1 - red)); t.c.hp -= a; t.combatUntil = now() + 6000; ev(l, { k: crit ? 'crit' : 'dmg', x: t.x, y: t.y - 16, v: a, el, c: 'p', id: t.id }); t.hits++;
+  if (src && 'def' in src && !src.dead && t.mods?.thorns) damageMob(t, src, Math.max(1, Math.round(a * t.mods.thorns)), false, 'phys');
   if (t.hits % 6 === 0) for (const it of Object.values(t.c.equipment)) if (it?.dur !== undefined && it.dur > 0) it.dur = Math.max(0, it.dur - 1);
   if (CLASS_BASE[t.c.cls].resRegen === 0) t.c.res = Math.min(t.st.maxRes, t.c.res + 3);
   if (t.c.hp <= 0) killPlayer(t, src);
@@ -186,7 +187,8 @@ function pickGear(slot: string, tier: number, cls: string): string {
 }
 // ---------- Fertigkeiten ----------
 export function useSkill(p: Player, skillId: string): string | null {
-  const s = SKILLS[skillId]; const t = now(); if (!s || s.cls !== p.c.cls) return 'Unbekannte Fertigkeit'; if (p.c.level < s.lvl) return `Benötigt Level ${s.lvl}`; if (p.dead) return 'Du bist tot';
+  const s0 = SKILLS[skillId]; const t = now(); if (!s0 || s0.cls !== p.c.cls) return 'Unbekannte Fertigkeit';
+  const rk = skillRankMods(p.c.skillRank?.[skillId]); const s = rk.pow === 1 ? s0 : { ...s0, pow: s0.pow * rk.pow, cd: s0.cd * rk.cd, cost: Math.ceil(s0.cost * rk.cost) }; if (p.c.level < s.lvl) return `Benötigt Level ${s.lvl}`; if (p.dead) return 'Du bist tot';
   if (p.travel) return 'Du reist gerade'; if (p.stunnedUntil > t || fxHas(p.fx, 'stun')) return 'Betäubt'; if ((p.cd[skillId] || 0) > t) return 'Abklingzeit'; if (p.c.res < s.cost) return `Nicht genug ${CLASSES[p.c.cls].resource}`;
   const l = locOf(p); if (l.def.safe && !p.duel) { if (s.target === 'enemy' || s.target === 'aoe') return 'In sicheren Zonen nicht erlaubt'; }
   const pvp = inPvp(p); const st = curSt(p, pvp); const magic = ['dark_mage', 'light_mage', 'summoner', 'healer'].includes(p.c.cls); let hits = 0;

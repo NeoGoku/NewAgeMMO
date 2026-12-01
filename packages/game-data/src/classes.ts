@@ -2,7 +2,7 @@ import type { ClassId, Icon } from '@nam/shared';
 export type SkillKind = 'dmg'|'aoe'|'dot'|'drain'|'heal'|'aoeheal'|'hot'|'shield'|'buff'|'debuff'|'stun'|'summon'|'taunt'|'multi'|'execute';
 export type Element = 'shadow'|'light'|'fire'|'ice'|'nature'|'phys'|'arcane'|'holy';
 export interface SkillDef { id: string; cls: ClassId; name: string; lvl: number; cd: number; cost: number; kind: SkillKind; target: 'enemy'|'ally'|'self'|'aoe'|'party'; pow: number; el: Element; desc: string; dur?: number; n?: number; stat?: string; val?: number; stun?: number; summon?: string; icon: Icon }
-export interface Passive { lvl: number; name: string; desc: string; mods: { atkPct?: number; defPct?: number; critAdd?: number; hpPct?: number; dodgeAdd?: number; speedPct?: number } }
+export interface Passive { lvl: number; name: string; desc: string; mods: { atkPct?: number; defPct?: number; critAdd?: number; hpPct?: number; dodgeAdd?: number; speedPct?: number; lifesteal?: number; thorns?: number } }
 export interface ClassDef { id: ClassId; name: string; role: string; desc: string; color: string; resource: string; skills: SkillDef[]; passives: Passive[]; summons?: Record<string, { name: string; color: string; kind: string }> }
 export const ELEMENT_COLOR: Record<Element, string> = { shadow: '#9a4dff', light: '#fff2a0', fire: '#ff7a2d', ice: '#7fe0ff', nature: '#6fdc5a', phys: '#e8e8f0', arcane: '#ff5de0', holy: '#ffe9a0' };
 type X = Partial<Pick<SkillDef, 'dur'|'n'|'stat'|'val'|'stun'|'summon'>>;
@@ -79,6 +79,20 @@ const C = (id: ClassId, name: string, role: string, desc: string, color: string,
   ('Vernichtender Schlag',55,16,40,'execute','enemy',2.5,'phys','Doppelt unter 30 % Leben.')('Titanengebrüll',70,40,60,'aoe','aoe',3.6,'phys','Brüllen betäubt alle 2 Sek.',{stun:2});
   C('tank','Tank','Verteidiger','Unerschütterlicher Frontkämpfer, der Gegner bindet und Wut sammelt.','#c0c8d8','Wut',list,[
     {lvl:10,name:'Dicke Haut',desc:'+10 % Verteidigung',mods:{defPct:.1}},{lvl:30,name:'Standhaft',desc:'+12 % Leben',mods:{hpPct:.12}},{lvl:50,name:'Bollwerk',desc:'+10 % Verteidigung',mods:{defPct:.1}},{lvl:80,name:'Unsterblicher',desc:'+15 % Leben',mods:{hpPct:.15}}]); }
+
+type PM = Passive['mods'];
+const XP = (name: string, lvl: number, mods: PM, desc: string): Passive => ({ lvl, name, desc, mods });
+const EXTRA: Record<string, Passive[]> = {
+  dark_mage: [XP('Seelensog', 20, { lifesteal: .02 }, '+2 % Lebensraub'), XP('Fluchmeister', 40, { critAdd: 4 }, '+4 Krit.'), XP('Verderbte Macht', 60, { atkPct: .05 }, '+5 % Schaden'), XP('Gevatter Tod', 90, { lifesteal: .03, critAdd: 3 }, '+3 % Lebensraub, +3 Krit.')],
+  light_mage: [XP('Heilige Hülle', 20, { hpPct: .05 }, '+5 % Leben'), XP('Gleißender Fokus', 40, { critAdd: 4 }, '+4 Krit.'), XP('Strahlende Macht', 60, { atkPct: .06 }, '+6 % Schaden'), XP('Sonnenavatar', 90, { speedPct: .05, atkPct: .04 }, '+5 % Tempo, +4 % Schaden')],
+  archer: [XP('Leichtfüßig', 20, { speedPct: .04 }, '+4 % Tempo'), XP('Adlerauge', 40, { critAdd: 5 }, '+5 Krit.'), XP('Windtänzer', 60, { dodgeAdd: 3 }, '+3 Ausweichen'), XP('Meisterschütze', 90, { atkPct: .06, critAdd: 4 }, '+6 % Schaden, +4 Krit.')],
+  shield_sword: [XP('Eiserne Haut', 20, { defPct: .06 }, '+6 % Rüstung'), XP('Dornenwehr', 40, { thorns: .08 }, 'Reflektiert 8 % erlittenen Schaden'), XP('Standhaft', 60, { hpPct: .06 }, '+6 % Leben'), XP('Bollwerk', 90, { defPct: .06, thorns: .06 }, '+6 % Rüstung, +6 % Reflexion')],
+  dual_sword: [XP('Schattenschritt', 20, { dodgeAdd: 3 }, '+3 Ausweichen'), XP('Klingentanz', 40, { lifesteal: .02 }, '+2 % Lebensraub'), XP('Todesstoß', 60, { critAdd: 5 }, '+5 Krit.'), XP('Klingensturm', 90, { atkPct: .06, speedPct: .04 }, '+6 % Schaden, +4 % Tempo')],
+  healer: [XP('Sanfte Hände', 20, { hpPct: .05 }, '+5 % Leben'), XP('Gnadenschutz', 40, { defPct: .05 }, '+5 % Rüstung'), XP('Segenskraft', 60, { atkPct: .05 }, '+5 % Heilung/Schaden'), XP('Lebensquell', 90, { hpPct: .06, dodgeAdd: 3 }, '+6 % Leben, +3 Ausweichen')],
+  summoner: [XP('Seelenband', 20, { atkPct: .05 }, '+5 % Schaden'), XP('Geisterhülle', 40, { hpPct: .05 }, '+5 % Leben'), XP('Seelenraub', 60, { lifesteal: .02 }, '+2 % Lebensraub'), XP('Herr der Legion', 90, { atkPct: .07, speedPct: .04 }, '+7 % Schaden, +4 % Tempo')],
+  tank: [XP('Kräftiger Wuchs', 20, { hpPct: .06 }, '+6 % Leben'), XP('Dornenpanzer', 40, { thorns: .10 }, 'Reflektiert 10 % erlittenen Schaden'), XP('Unbeugsam', 60, { defPct: .08 }, '+8 % Rüstung'), XP('Titanenherz', 90, { hpPct: .08, thorns: .08 }, '+8 % Leben, +8 % Reflexion')],
+};
+for (const c of classes) { c.passives.push(...(EXTRA[c.id] ?? [])); c.passives.sort((a, b) => a.lvl - b.lvl); }
 export const CLASSES: Record<ClassId, ClassDef> = Object.fromEntries(classes.map(c => [c.id, c])) as any;
 export const SKILLS: Record<string, SkillDef> = Object.fromEntries(classes.flatMap(c => c.skills.map(s => [s.id, s])));
 export const defaultHotbar = (cls: ClassId) => { const s = CLASSES[cls].skills; return [s[0].id, s[1].id, s[2].id, null, null, null] as (string|null)[]; };

@@ -37,3 +37,12 @@ H.enhance = (p, m) => {
   else { if (was >= 5) it.plus = was - 1; sys(p, `Verbesserung fehlgeschlagen${was >= 5 ? ` – Stufe sinkt auf +${it.plus}` : ' – nur Material verloren'}.`, 'err'); }
   profGain(p, c.prof, 8 + was * 6); recalc(p); return { ok, plus: it.plus ?? 0 };
 };
+// ---- Fertigkeiten aufwerten (Rang 1..5) ----
+import { SKILLS } from '@nam/game-data';
+import { SKILL_RANK_MAX, skillUpgradeCost } from '@nam/shared';
+H.skillUpgrade = (p, m) => {
+  const s = SKILLS[S(m.id, 40)]; if (!s || s.cls !== p.c.cls) return 'Unbekannte Fertigkeit'; if (p.c.level < s.lvl) return 'Noch nicht freigeschaltet';
+  const rank = p.c.skillRank?.[s.id] ?? 1; if (rank >= SKILL_RANK_MAX) return 'Höchster Rang erreicht';
+  const k = skillUpgradeCost(rank, s.lvl); if (p.c.level < k.level) return `Benötigt Level ${k.level}`; if (p.c.gold < k.gold) return `Benötigt ${k.gold} Gold`; if (p.c.trainExp < k.train) return `Benötigt ${k.train} Trainings-EXP`;
+  p.c.gold -= k.gold; p.c.trainExp -= k.train; (p.c.skillRank ||= {})[s.id] = rank + 1; p.dirty = true; sys(p, `${s.name} ist jetzt Rang ${rank + 1}.`, 'quest'); return { rank: rank + 1 };
+};

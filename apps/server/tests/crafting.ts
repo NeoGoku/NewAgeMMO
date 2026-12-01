@@ -32,3 +32,12 @@ for (const i of r.in) c.inventory.push({ ...mkItem(i.id, 50), uid: 'q' + i.id })
 assert.equal(H.craft(p, { recipe: r.id, qty: 1 }), undefined); pass('Entdecktes Rezept ist herstellbar');
 void before; void invCount; void ITEMS;
 console.log(`Handwerk OK (${ok})`);
+{ // Fertigkeitsränge, Set-Bonus, Passive
+  const { SKILLS, CLASSES } = await import('@nam/game-data'); const { setBonusOf } = await import('@nam/shared');
+  const s = SKILLS.tank_1; c.level = 50; c.trainExp = 1e6; c.gold = 1e6;
+  assert.equal(H.skillUpgrade(p, { id: s.id }) && 0, 0); assert.equal(c.skillRank![s.id], 2); pass('Fertigkeit aufgewertet');
+  for (let i = 0; i < 6; i++) H.skillUpgrade(p, { id: s.id }); assert.ok(c.skillRank![s.id] <= 5);
+  const eq: any = { weapon: mkItem('w_tank_2'), head: mkItem('a_head_plate_2'), chest: mkItem('a_chest_plate_2') }; assert.equal(setBonusOf(eq, id => ITEMS[id]).n, 3); assert.ok(setBonusOf(eq, id => ITEMS[id]).mods.atkPct > 0);
+  assert.ok(Object.values(CLASSES).every(k => k.passives.length >= 8)); pass('Set-Bonus und 8+ Passive je Klasse');
+  console.log('Klassen OK');
+}
