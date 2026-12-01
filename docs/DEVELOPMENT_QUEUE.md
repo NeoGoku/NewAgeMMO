@@ -33,7 +33,7 @@
 
 - [implementiert] Streifende Monster: Heimatpunkt + Laufradius 30–80 m (`roamPos` in `packages/shared/src/geo.ts`), Position deterministisch aus Serverzeit; Server nutzt sie für Sicht/Interaktion, Client animiert dieselbe Formel. Bosse und Ereignisgegner bleiben stehen. Kartenmarker für Spawns größer.
 - [implementiert] Fahrzeughändler als eigene Karten-NPCs und Marker (Fahrrad, Motorrad, Auto, Reittiere, Schwebebretter, Tierhändler). Fahrzeugtabelle `VEHICLES` (balance.ts), Items `veh_*`/`mount_*` mit Kategorie `use.vehicle`, Reisemodi Fahrrad/Reittier/Fliegen erfordern passendes ausgerüstetes Fahrzeug; Motorrad/Auto bleiben ab Stufe frei nutzbar, gekaufte Fahrzeuge sind schneller.
-- [implementiert] 3D City mit prozeduralen Fassadentexturen (`geo/styles/facades.ts`). Google-Earth-3D-Kacheln bewusst nicht verwendet (Abrechnung/Lizenz).
+- [zurückgenommen] Prozedurale Fassadentexturen für 3D City: MapLibre legt die Textur auf Dach und Wand gleich, daher erschienen Fenster auf Dächern. Stattdessen einfarbige Gebäude nach Höhe. Echte Wandtexturen bräuchten einen eigenen WebGL-Layer (offen). Google-Earth-3D-Kacheln bewusst nicht verwendet (Abrechnung/Lizenz).
 
 ## v2-Stand
 - [implementiert/geprüft] Geo-System (Server: Spawns, Anti-Cheat, Datenschutz; Client: MapLibre/OSM), PostGIS-Migration (gegen lokales PostgreSQL 16+PostGIS getestet), Solo-Modus im Browser, Pages- und Release-Workflows auf GitHub.

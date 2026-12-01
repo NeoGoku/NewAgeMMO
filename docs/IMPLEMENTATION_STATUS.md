@@ -115,4 +115,4 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 ## Streifende Monster, Fahrzeughändler, 3D-Fassaden
 - Monster: `roamPos`/`roamRadius` (shared), Anwendung in `geoObjects` (`apps/server/src/geo-world.ts`), Client-Tick in `GeoScreen.tsx`.
 - Fahrzeuge: Dienste `bikes|motos|cars|creatures|hover`, NPCs `radler`, `biker`, `autohaus`, `stallmeister`; Test `apps/server/tests/roaming-vehicles.ts`. Bestehende Reittiere bleiben erhalten; Händler für Reittiere sind jetzt `stallmeister` (Aurelia-Platz), Schwebebretter bei der Ingenieurin.
-- 3D-Fassaden: eigene prozedurale Texturen, keine externen Assets.
+- 3D-Fassaden: zurückgenommen (Fenster auf Dächern). 3D City zeigt einfarbige Gebäude nach Höhe.
