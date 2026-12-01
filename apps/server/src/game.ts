@@ -2,7 +2,7 @@ import { initRun, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { finishTravel, leaveDungeon } from './world';
 import { publishProgress } from './character-save';
 import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
-import { RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
+import { RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, PET_TRAITS, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
 import { invAdd, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
 import { questEvent, recordRegionalEvent, recordRegionalHunt } from './quests';
@@ -167,9 +167,9 @@ function killMob(l: LocState, m: Mob) {
   for (const p of l.players) if (p.target === m.uid) { p.target = null; if (p.auto && !p.autoFarm) p.auto = false; }
 }
 export function guildLevel(g: any) { while (g.exp >= 1000 * Math.pow(g.level, 1.8) && g.level < 50) { g.exp -= Math.floor(1000 * Math.pow(g.level, 1.8)); g.level++; } }
-function petLoot(p: Player) { const pet = p.c.pets.find(x => x.uid === p.c.activePet); return pet && pet.energy > 0 && SPECIES[pet.species].role === 'loot' ? .1 + pet.level * .005 : 0; }
+function petLoot(p: Player) { const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.energy <= 0) return 0; return (SPECIES[pet.species].role === 'loot' ? .1 + pet.level * .005 : 0) + (pet.trait === 'lucky' ? PET_TRAITS.lucky.loot! : 0); }
 export function petExpGain(p: Player, amt: number) {
-  const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.hatchAt) return; pet.exp += Math.floor(amt); const cap = 60;
+  const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.hatchAt) return; pet.exp += Math.floor(amt * (1 + (pet.trait ? PET_TRAITS[pet.trait].exp ?? 0 : 0))); const cap = 60;
   while (pet.level < cap && pet.exp >= petExp(pet.level)) { pet.exp -= petExp(pet.level); pet.level++; sys(p, `${pet.name} erreicht Level ${pet.level}!`); }
 }
 function lootFor(p: Player, m: Mob, mult: number) {
@@ -297,10 +297,12 @@ function respawn(p: Player) { const fromDungeon = leaveDungeon(p); const l = loc
 function petTick(p: Player, l: LocState, t: number, tg: Mob | null | undefined) {
   const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.hatchAt) return; const sp = SPECIES[pet.species];
   if (t < p.petAt) return; p.petAt = t + 2400 / sp.spd; if (pet.energy < 100 && t % 3 < 1) pet.energy = Math.min(100, pet.energy + (p.combatUntil > t ? 0 : 1)); if (pet.energy <= 0 || p.combatUntil < t) return;
-  const pw = (1 + pet.level * .12) * (1 + RARITY_MULT[pet.rar] * .1) * (1 + pet.stage * .35); pet.energy -= .5;
-  if (sp.role === 'attack' && tg && !tg.dead) damageMob(p, tg, Math.round(pet.stats.atk * pw * 1.2), false, 'phys');
-  else if (sp.role === 'heal') heal(p, Math.round(p.st.maxHp * .03 * pw + pet.stats.atk));
-  else if (sp.role === 'tank') addFx(p.fx, 'tankred', 3, Math.min(.2, .05 + pet.level * .003), 'pet');
+  const tr = pet.trait ? PET_TRAITS[pet.trait] : undefined; const pw = (1 + pet.level * .12) * (1 + RARITY_MULT[pet.rar] * .1) * (1 + pet.stage * .35) * (1 + (tr?.atk ?? 0)); pet.energy -= .5;
+  const act = (pet.uid ? ((p as any).petActs = ((p as any).petActs ?? 0) + 1) : 0); const special = pet.stage >= 1 && act % 4 === 0;
+  if (sp.role === 'attack' && tg && !tg.dead) damageMob(p, tg, Math.round(pet.stats.atk * pw * 1.2 * (special ? 3 : 1)), special, 'phys');
+  else if (sp.role === 'heal') { heal(p, Math.round(p.st.maxHp * (special ? .12 : .03) * pw + pet.stats.atk)); if (special) p.fx = p.fx.filter(f => !['dot', 'weak', 'vuln', 'slow'].includes(f.k)); }
+  else if (sp.role === 'tank') { addFx(p.fx, 'tankred', special ? 5 : 3, Math.min(.2, (.05 + pet.level * .003) * (1 + (tr?.hp ?? 0))) + (special ? .25 : 0), 'pet'); if (special) for (const m of l.mobs) if (!m.dead && canEngageMob(p, m) && dist(m, p) < 60) m.threat[p.id] = (m.threat[p.id] || 0) + 3e3 * pw; }
+  else if (sp.role === 'buff' && special) addFx(p.fx, 'b_atk', 12, .12, 'pet');
 }
 function broadcast(l: LocState, t: number) {
   const evts = l.evts; l.evts = []; const ph = dayPhase();

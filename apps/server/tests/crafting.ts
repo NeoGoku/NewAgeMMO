@@ -41,3 +41,13 @@ console.log(`Handwerk OK (${ok})`);
   assert.ok(Object.values(CLASSES).every(k => k.passives.length >= 8)); pass('Set-Bonus und 8+ Passive je Klasse');
   console.log('Klassen OK');
 }
+{ // Pets: Vererbung und Fokustraining
+  await import('../src/pethouse');
+  const mkp = (uidv: string, trait?: string) => ({ uid: uidv, species: 'cat', name: 'Katze', level: 12, exp: 0, rar: 0, stage: 0, gen: 0, energy: 100, trait, stats: { atk: 10, hp: 20, spd: 1 } }) as any;
+  c.pets = [mkp('a', 'strong'), mkp('b', 'strong')]; c.gold = 1e6; p.loc = 'aurelia_market';
+  let inh = 0; for (let i = 0; i < 30; i++) { c.pets = c.pets.slice(0, 2); c.pets[0].energy = c.pets[1].energy = 100; assert.equal(H.petBreed(p, { a: 'a', b: 'b' }), undefined); if (c.pets[2].trait === 'strong') inh++; }
+  assert.ok(inh >= 12, `Vererbung ${inh}/30`); pass('Eigenschaft wird vererbt');
+  const t = c.pets[0]; assert.equal(H.petTrain(p, { uid: 'a', on: true, focus: 'atk' }), undefined); t.trainStart = Date.now() - 3 * 3600e3; const atk = t.stats.atk;
+  assert.equal(H.petClaim(p, { uid: 'a' }), undefined); assert.ok(t.stats.atk > atk && t.trained! >= 1); pass('Fokustraining steigert Werte');
+  console.log('Pets OK');
+}
