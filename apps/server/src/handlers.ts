@@ -17,7 +17,21 @@ export const NO_CHAR = new Set(['walk', 'target', 'auto', 'skill', 'hotbar', 'pi
 const S = (v: any, n = 64) => (typeof v === 'string' ? v.slice(0, n) : '');
 const N = (v: any, a: number, b: number, d = a) => { const x = Number(v); return Number.isFinite(x) ? clamp(Math.floor(x), a, b) : d; };
 H.ping = (p, m) => ({ pong: now() });
-H.walk = (p, m) => { if (p.dead || p.travel || p.houseId) return; p.dx = clamp(Number(m.x) || p.x, 3, 97); p.dy = clamp(Number(m.y) || p.y, 52, 94); p.pending = null; p.gather = null; p.autoFarm && !m.keep && (p.autoFarm = null); };
+H.walk = (p, m) => {
+  if (p.dead || p.travel || p.houseId) return;
+  const x = Number(m.x);
+  const y = Number(m.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return 'Ungültiges Bewegungsziel';
+  p.dx = clamp(x, 3, 97);
+  p.dy = clamp(y, 52, 94);
+  p.pending = null;
+  p.gather = null;
+  if (!m.keep) {
+    p.autoFarm = null;
+    // Manual movement takes priority over attack pursuit, while retaining the selected enemy.
+    p.auto = false;
+  }
+};
 H.target = (p, m) => { if (p.dead) return; const id = S(m.id) || null; p.target = id; if (id && !p.autoFarm) { /* Ziel gewählt: Auto-Angriff nur bei feindlichem Ziel */ const l = locOf(p); p.auto = !!l.mobs.find(x => x.uid === id && canEngageMob(p, x)) || !!(G.players.get(id) && (G.players.get(id)!.duel || LOCS[p.loc].pvp) && id !== p.id); } if (!id) p.auto = false; };
 H.auto = (p, m) => { p.auto = !!m.on && !!p.target; };
 H.specialize = (p, m) => {

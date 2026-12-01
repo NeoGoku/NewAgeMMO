@@ -32,6 +32,11 @@ const kill = (p: Player, d: any) => { for (const m of [...d.mobs]) if (!m.dead) 
 for (const diff of ['normal', 'mythic']) {
   const { p, d } = mk('daemonenkluft', diff); const run = d.run!;
   assert.match(String(H.dungeonNext(p, {})), /Besiege zuerst/);
+  p.auto = true;
+  p.target = d.mobs[0].uid;
+  H.walk(p, { x: 65, y: 80 });
+  assert.equal(p.auto, false);
+  assert.equal(p.target, d.mobs[0].uid);
   const hp0 = d.mobs[0].maxHp; assert.ok(diff === 'normal' || hp0 > 1000);
   const next = () => { Object.assign(p, DUNGEON_LAYOUT.door); return H.dungeonNext(p, {}); };
   const fixture = () => Object.assign(p, DUNGEON_LAYOUT.fixture);
