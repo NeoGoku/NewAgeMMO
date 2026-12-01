@@ -72,3 +72,8 @@ console.log(`Handwerk OK (${ok})`);
   for (const k of EXPLORE_KINDS) { const gold = c.gold; explorePoi(p, k); assert.ok(c.gold > gold || k === 'shrine'); }
   assert.equal(c.choices.explored, '4'); pass('Fundorte belohnen und zählen Entdeckungen'); console.log('Erkundung OK');
 }
+{ // Gebietsbonus und neue Story-Zweige
+  const { territoryExpBonus, QUESTS, validateData } = await import('@nam/game-data');
+  assert.equal(territoryExpBonus(2), .06); assert.equal(territoryExpBonus(9), .15); assert.deepEqual(validateData(), []);
+  assert.ok(QUESTS.erbe_rat.branch?.option === 'rat' && QUESTS.erbe_schatten.branch?.option === 'schatten'); pass('Gebietsbonus, Datenvalidierung, Erbe-Zweige'); console.log('Welt OK');
+}

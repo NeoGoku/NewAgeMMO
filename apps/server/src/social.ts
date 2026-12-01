@@ -3,7 +3,7 @@ import { saveCharacterDocument } from './character-save';
 import { BAL, type ItemInst } from '@nam/shared';
 import { ITEMS, LOCS } from '@nam/game-data';
 import { G, now, uid, send, sys, toLoc, type Player, type Guild, type Party } from './state';
-import { guildHqPerks, guildHqCost, guildQuestTarget, GUILD_HQ_MAX } from '@nam/game-data'; import { rollGuildQuest, upgradeHq } from './guild-quest';
+import { territoriesHeldBy } from './guild-territories'; import { territoryExpBonus, guildHqPerks, guildHqCost, guildQuestTarget, GUILD_HQ_MAX } from '@nam/game-data'; import { rollGuildQuest, upgradeHq } from './guild-quest';
 import { H } from './handlers';
 import { takeUid, giveInst, recalc } from './chars';
 import { leaveDungeon } from './world';
@@ -60,7 +60,7 @@ H.partyExp = (p, m) => { const pt = p.partyId ? G.parties.get(p.partyId) : null;
 // ---- Gilden ----
 const RANKS = ['Rekrut', 'Mitglied', 'Offizier', 'Anführer']; const GSK: Record<string, [string, number]> = { exp: ['+2 % EXP je Stufe', 800], dmg: ['+2 % Schaden je Stufe', 1000], hp: ['+2 % Leben je Stufe', 1000] };
 const gOf = (p: Player) => (p.c.guildId ? G.guilds.get(p.c.guildId) : undefined);
-const gView = (g: Guild) => ({ id: g.id, name: g.name, tag: g.tag, level: g.level, exp: g.exp, next: Math.floor(1000 * Math.pow(g.level, 1.8)), gold: g.gold, motd: g.motd, skills: g.skills, war: g.war, bank: g.bank, houseId: g.houseId, quest: (rollGuildQuest(g), { ...g.quest, target: guildQuestTarget(g.quest.id, Object.keys(g.members).length) }), hq: g.hq ?? 0, hqNext: (g.hq ?? 0) < GUILD_HQ_MAX ? guildHqCost(g.hq ?? 0) : 0, hqPerks: guildHqPerks(g.hq ?? 0), members: Object.entries(g.members).map(([id, mm]) => ({ id, ...mm, online: !!G.players.get(id)?.online })), ranks: RANKS, skillDefs: GSK });
+const gView = (g: Guild) => ({ id: g.id, name: g.name, tag: g.tag, level: g.level, exp: g.exp, next: Math.floor(1000 * Math.pow(g.level, 1.8)), gold: g.gold, motd: g.motd, skills: g.skills, war: g.war, bank: g.bank, houseId: g.houseId, quest: (rollGuildQuest(g), { ...g.quest, target: guildQuestTarget(g.quest.id, Object.keys(g.members).length) }), hq: g.hq ?? 0, territoryBonus: territoryExpBonus(territoriesHeldBy(g.id)), hqNext: (g.hq ?? 0) < GUILD_HQ_MAX ? guildHqCost(g.hq ?? 0) : 0, hqPerks: guildHqPerks(g.hq ?? 0), members: Object.entries(g.members).map(([id, mm]) => ({ id, ...mm, online: !!G.players.get(id)?.online })), ranks: RANKS, skillDefs: GSK });
 export const guildSend = (g: Guild) => { const v = { t: 'guild', g: gView(g) }; for (const id of Object.keys(g.members)) send(G.players.get(id), v); };
 const rankOf = (g: Guild, p: Player) => g.members[p.id]?.rank ?? -1;
 async function saveG(g: Guild) { await G.store.put('guilds', g.id, g); }

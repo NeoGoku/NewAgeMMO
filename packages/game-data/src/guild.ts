@@ -22,3 +22,6 @@ export const GUILD_ROOMS = [
 ];
 export const guildRoomsOnFloor = (level: number, floor: number) => GUILD_ROOMS.filter(room => room.level <= level && room.floor === floor);
 export const guildFloorCount = (level: number) => level >= 5 ? 3 : level >= 3 ? 2 : 1;
+
+/** Gebietsbonus: jedes gehaltene Gebiet gibt allen Gildenmitgliedern +3 % EXP (höchstens +15 %). */
+export const territoryExpBonus = (held: number) => Math.min(.15, held * .03);
