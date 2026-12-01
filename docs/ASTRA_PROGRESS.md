@@ -91,3 +91,17 @@ Alle Systeme laufen serverautoritativ, sind deutsch, mobil bedienbar und durch T
 ### Offen / ehrlich begrenzt
 - Nicht umgesetzt: neue Dungeon-Layouts mit Rätseln, neue Klassen-Story-Zweige mit Dialogbäumen, Berufs-/Rezepterweiterungen, Immobilien-Datenquellen und Möbel, Gildenterritorien-Erweiterung, Kartenstile/3D-Materialien/Luftbilder/Routing-Abdeckung, zusätzliche Mobil-Layouts. Bestehende Funktionen wurden unverändert erhalten; Routing (PR #22) unberührt.
 - Balance der neuen Gegner/Belohnungen beruht auf der zentralen Modellkurve, nicht auf Spielerdaten. Keine Geräteabnahme (iOS/Android).
+
+## Sitzung 7 (Phase 4)
+Umgesetzt:
+- Berufe/Wirtschaft: Spezialisierungen ab Stufe 25 (14 Pfade in 7 Handwerksberufen, Wechsel 25.000 Gold): doppelte Ausbeute, Materialersparnis, schnellere Herstellung, bessere Seltenheit. Seltene Materialien (Sternensplitter/Mondblüte/Urwurzel) aus Sammelknoten (Stufe ≥ 2) und seltenen Gegnern; Meisterfertigung (Schalter im Berufsfenster) garantiert Seltenheit „Episch“ bzw. doppelte Ausbeute. Juwelierrezepte (Edelsteine Güte 1–3). Server: `H.profSpec`, `handlers.ts`.
+- Immobilien: Eigentümer-Aufwertung Stufe 1–5 (+20 Lagerplätze je Truhe, +15 % Wohnkomfort je Stufe, Gold-Senke), zwölf neue Möbel (Lager, Gärten, Dekoration). Mietfunktionen waren bereits vollständig (Angebot, Miete, Verlängerung, Ende).
+- Dungeons: Runenschloss-Rätsel in jeder Fallenkammer (3 Runen, 6 Versuche, Rückmeldung „richtig/falsche Stelle“, Belohnung bzw. Fallenschaden), Test in `tests/dungeon-run.ts`.
+- Klassengeschichten: je Klasse verzweigte Kette (Entscheidung Stufe 35, Pfad A/B Stufe 50, Finale Stufe 70; 40 Quests).
+- Pets: schillernde Variante (4 %; 20 %/50 % bei einem/zwei schillernden Eltern; +25 % Werte, eigene Farbe), zwei Erfolge.
+- Gilden: vier weitere Eroberungspunkte (insgesamt 9; Gebietsbonus bis +15 % wie bisher).
+- Mobil: Touch-Ziele ≥ 44 px, kein iOS-Zoom bei Eingaben, Scroll-Verhalten.
+Blockiert / offen:
+- Luftbilder: weitere freie Quellen (Brandenburg, Berlin, Hamburg, Bayern) konnten aus dieser Umgebung nicht verifiziert werden (Abfragen der Capabilities lieferten 404 bzw. wurden blockiert). Es wurde keine unverifizierte Quelle ergänzt.
+- Routing außerhalb des gebündelten Fußwegnetzes braucht weiterhin einen eigenen Valhalla-Dienst (`VALHALLA_URL`); kein kostenloser öffentlicher Dienst ist für den Dauerbetrieb zulässig. Luftlinien-Fallback (PR #22) unverändert.
+- Nicht umgesetzt: 3D-Gebäudematerialien/Marker-Performance (ohne visuelle Abnahme nicht verantwortbar), neue Dungeon-Karten mit eigener Optik, Immobilien-Datenquellen außerhalb Braunschweigs, Geräteabnahme iOS/Android.
