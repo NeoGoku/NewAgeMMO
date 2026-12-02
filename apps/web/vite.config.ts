@@ -15,8 +15,8 @@ export default defineConfig({
     'import.meta.env.VITE_BUNDLED_WALKING_NETWORK': JSON.stringify(existsSync(new URL('./public/' + walkingNetwork, import.meta.url)) ? walkingNetwork : '') },
   base: process.env.BASE_PATH || './', plugins: [react(), versionFile, VitePWA({ registerType: 'autoUpdate', injectRegister: false, includeAssets: ['icon.svg'], manifest: { name: 'NewAgeMMO', short_name: 'NewAgeMMO', description: 'Kostenloses Point-and-Click-MMORPG im alternativen Jahr 2030', theme_color: '#0b0f1e', background_color: '#0b0f1e', display: 'fullscreen', orientation: 'any', start_url: './', icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }, { src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }, workbox: {
     // Navigation und Versionsprüfung benötigen eine Netzverbindung.
-    globPatterns: ['**/*.{js,css,svg,png,jpg,webp,geojson,pbf}', 'braunschweig-walking.json'], globIgnores: ['**/index.html', '**/404.html', '**/version.json'],
-    maximumFileSizeToCacheInBytes: 5e6, skipWaiting: false, clientsClaim: true, cleanupOutdatedCaches: true, navigateFallback: null,
+    globPatterns: ['**/*.{svg,png,jpg,webp,geojson,pbf}', 'braunschweig-walking.json'], globIgnores: ['**/index.html', '**/404.html', '**/version.json'],
+    maximumFileSizeToCacheInBytes: 5e6, skipWaiting: true, clientsClaim: true, cleanupOutdatedCaches: true, navigateFallback: null,
     runtimeCaching: [
       { urlPattern: ({ url }: { url: URL }) => url.pathname.endsWith('/version.json'), handler: 'NetworkOnly' },
       { urlPattern: ({ request }: { request: Request }) => request.mode === 'navigate', handler: 'NetworkOnly' }
