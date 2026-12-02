@@ -2,7 +2,7 @@ import {
   BufferAttribute, BufferGeometry, Camera, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, Object3D, Quaternion, Scene,
   ShaderMaterial, Vector3, Vector4, WebGLRenderer, AdditiveBlending, LessDepth, TextureLoader, LinearMipmapLinearFilter, LinearFilter, ClampToEdgeWrapping, type Texture, type IUniform,
 } from 'three';
-import { MercatorCoordinate, type CustomLayerInterface, type Map as LibreMap } from 'maplibre-gl';
+import { MercatorCoordinate, type CustomLayerInterface, type CustomRenderMethodInput, type Map as LibreMap } from 'maplibre-gl';
 import { describeBuilding } from './arch';
 import { buildBuilding, newBuf, newShadow, type MeshBuf, type ShadowBuf } from './geometry';
 import { placeHedges, placeLamps, placeStreetTrees, placeTrees, type BBox } from './environment';
@@ -257,14 +257,14 @@ export class Buildings3DLayer implements CustomLayerInterface {
   }
 
   /* ---------- Rendern ---------- */
-  render(gl: WebGLRenderingContext | WebGL2RenderingContext, matrix: ArrayLike<number> | any) {
+  render(gl: WebGLRenderingContext | WebGL2RenderingContext, { defaultProjectionData }: CustomRenderMethodInput) {
     if (!this.ready || !this.scene.visible || this.map.getZoom() < MIN_ZOOM || !this.anchor) return;
     try {
       const now = performance.now(), dt = now - this.lastRender; this.lastRender = now;
       if (this.hooks.quality() === 'auto' && this.map.isMoving()) { if (this.auto.sample(dt)) this.schedule(0); }
       const merc = this.anchorMerc, s = merc.meterInMercatorCoordinateUnits();
       const model = new Matrix4().makeTranslation(merc.x, merc.y, 0).scale(new Vector3(s, -s, s));
-      this.camera.projectionMatrix.fromArray(matrix as number[]).multiply(model); this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+      this.camera.projectionMatrix.fromArray(defaultProjectionData.mainMatrix).multiply(model); this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
       const inv = this.camera.projectionMatrixInverse, n0 = new Vector4(0, 0, -1, 1).applyMatrix4(inv), f0 = new Vector4(0, 0, 1, 1).applyMatrix4(inv);
       const vd = new Vector3(n0.x / n0.w - f0.x / f0.w, n0.y / n0.w - f0.y / f0.w, n0.z / n0.w - f0.z / f0.w).normalize(); // zeigt vom Boden zur Kamera
       if (Number.isFinite(vd.x + vd.y + vd.z)) { if (vd.z < 0) vd.negate(); (this.uniforms.uViewDir.value as Vector3).copy(vd); }

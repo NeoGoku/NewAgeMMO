@@ -2,8 +2,21 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import Pbf from 'pbf';
 import { createServer } from 'vite';
 
+// A synthetic vector tile with one square building at the tile center.
+const vector = new Pbf();
+vector.writeMessage(3, (_, layer) => {
+  layer.writeStringField(1, 'building');
+  layer.writeMessage(2, (_, feature) => {
+    feature.writeVarintField(3, 3);
+    feature.writePackedVarint(4, [9, 4000, 4000, 26, 192, 0, 0, 192, 191, 0, 15]);
+  });
+  layer.writeVarintField(5, 4096);
+  layer.writeVarintField(15, 2);
+}, null);
+const buildingTile = Buffer.from(vector.finish());
 const web = fileURLToPath(new URL('../', import.meta.url));
 const vite = await createServer({ root: web, server: { host: '127.0.0.1', port: 0 } });
 let browser;
@@ -26,10 +39,11 @@ try {
     if (url.hostname === 'tiles.openfreemap.org') return route.fulfill({
       json: { tilejson: '3.0.0', tiles: [`${origin}test-vector/{z}/{x}/{y}.pbf`], maxzoom: 14 },
     });
+    if (url.hostname === 'overpass-api.de') return route.fulfill({ json: { elements: [] } });
     if (url.hostname === 'tile.openstreetmap.org') streetTiles++;
     return route.fulfill({ contentType: 'image/png', body: tile });
   });
-  await page.route('**/test-vector/**', route => route.fulfill({ contentType: 'application/x-protobuf', body: '' }));
+  await page.route('**/test-vector/**', route => route.fulfill({ contentType: 'application/x-protobuf', body: buildingTile }));
   await page.goto(new URL('style-lab.html?zoom=12', origin).href);
   await page.waitForFunction(() => window.__ready || window.__errors?.length);
   assert.deepEqual(await page.evaluate(() => window.__errors), []);
@@ -56,8 +70,18 @@ try {
   assert.equal(checked, 21);
   await page.waitForFunction(() => window.__testedStylesSettled === true);
   assert.deepEqual(await page.evaluate(() => window.__errors), []);
+  await page.evaluate(async () => {
+    const { buildings3dDebug } = await import('/src/geo/buildings3d/index.ts');
+    const map = window.__map;
+    window.__buildingStats = () => buildings3dDebug(map);
+    map.jumpTo({ center: [360 / 2 ** 15, -360 / 2 ** 15], zoom: 16, pitch: 45 });
+    window.__apply({ kind: 'buildings', style: null });
+  });
+  await page.waitForFunction(() => window.__buildingStats()?.drawCalls > 0);
+  assert.ok(await page.evaluate(() => window.__buildingStats().buildings > 0));
+  assert.deepEqual(await page.evaluate(() => window.__errors), []);
   assert.deepEqual(errors, []);
-  console.log('✓ MapLibre WebGL, street tiles and 21 map type/theme combinations');
+  console.log('✓ MapLibre WebGL, street tiles and 21 map type/theme combinations and rendered 3D geometry');
 } finally {
   await browser?.close();
   await vite.close();
