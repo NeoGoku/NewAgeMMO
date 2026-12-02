@@ -285,6 +285,9 @@ function playerTick(p: Player, l: LocState, t: number, dt: number) {
   if (!p.online) { if (t - p.lastAct > 60000) { /* wird in index.ts aufgeräumt */ } }
   if (p.dead) { if (t >= p.deadUntil) respawn(p); return; }
   const stun = p.stunnedUntil > t;
+  // Umweltgefahr der Dungeonkammer (Frost, Gluthitze, Giftsporen, Entladungen); Elementarresistenz mindert den Schaden
+  const hz = p.dungeon?.dungeon.run ? RUNS[p.dungeon.dungeon.id]?.rooms[dungeonRoomAt(p.x)]?.hazard : undefined;
+  if (hz && (p.hazardAt || 0) <= t) { p.hazardAt = t + 2000; damagePlayer(p, Math.max(1, Math.round(st.maxHp * hz.pct)), false, null, hz.el); if (hz.slow) addFx(p.fx, 'slow', 3, hz.slow, 'hazard'); }
   // Regeneration
   const combat = p.combatUntil > t; const hr = (combat ? .004 : BAL.regenOutOfCombat) * st.maxHp * dt; c.hp = Math.min(st.maxHp, c.hp + hr + fxSum(p.fx, 'regen') * dt);
   if (CLASS_BASE[c.cls].resRegen > 0) c.res = Math.min(st.maxRes, c.res + st.resRegen * dt * (combat ? 1 : 2)); else if (!combat) c.res = Math.max(0, c.res - 4 * dt);

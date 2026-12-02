@@ -44,6 +44,7 @@ export function DungeonRunBar({ run, me }: { run: any; me: string }) {
         })}
       </div>
       <span className="xs dim">{run.title} · {DIFFS[run.diff]?.name}</span>
+      {run.hazard && <span className="xs warn" title="Elementarresistenz mindert den Schaden">⚠ {run.hazard.name} ({run.hazard.el})</span>}
       {run.kind === 'trap' && !run.trapDone && <div className="row wrap">
         <button className="pill-btn" onClick={() => interactAt(fixture, 'dungeonTrap', 8, { mode: 'disarm' })}>Entschärfen</button>
         <button className="pill-btn" onClick={() => interactAt(fixture, 'dungeonTrap', 8, { mode: 'evade' })}>Ausweichen</button>

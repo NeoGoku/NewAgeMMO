@@ -3,7 +3,10 @@ import { CLASS_IDS } from '@nam/shared';
 import { ITEMS, WEAPON_NAME, TIERS, TIER_COLORS } from './items';
 /** Dungeon-Läufe: Raumfolge mit Kämpfen, Fallen, Schatz, Rast und Boss. */
 export type RoomKind = 'combat' | 'trap' | 'treasure' | 'rest' | 'boss';
-export interface RoomDef { kind: RoomKind; name: string; text: string; mobs?: { mob: string; n: number }[]; trap?: { name: string; dmg: number; el: string } }
+export interface RoomDef { kind: RoomKind; name: string; text: string; mobs?: { mob: string; n: number }[]; trap?: { name: string; dmg: number; el: string }; hazard?: Hazard }
+/** Umweltgefahr einer Kammer: wirkt alle 2 Sekunden auf Anwesende (Elementarresistenz mindert den Schaden). */
+export interface Hazard { k: 'frost' | 'burn' | 'poison' | 'storm'; name: string; pct: number; el: string; slow?: number }
+export const HAZARDS: Record<Hazard['k'], Hazard> = { frost: { k: 'frost', name: 'Eiskalte Luft', pct: .012, el: 'ice', slow: .25 }, burn: { k: 'burn', name: 'Gluthitze', pct: .014, el: 'fire' }, poison: { k: 'poison', name: 'Giftsporen', pct: .012, el: 'nature' }, storm: { k: 'storm', name: 'Entladungen', pct: .015, el: 'arcane' } };
 export interface RunDef { loc: string; tier: number; rooms: RoomDef[]; exclusive: string[]; title: string }
 export interface DiffDef { id: string; name: string; hp: number; atk: number; rew: number; exclusive: number; rar: number; extra: boolean }
 export const DIFFS: Record<string, DiffDef> = {
@@ -49,8 +52,24 @@ R({ loc: 'neonkrater', tier: 3, title: 'Neonkrater', exclusive: ['dx_omega_ring'
   room('rest', 'Wartungsstation', 'Hier kannst du vor der letzten Schleuse rasten.'),
   room('boss', 'Reaktorkammer', 'Omega-Prime fährt seine Waffensysteme hoch.', { mobs: [{ mob: 'omega', n: 1 }] }),
 ] });
+R({ loc: 'wurzelhoehle', tier: 1, title: 'Wurzelhöhle', exclusive: ['dx_thorn_ring', 'dx_thorn_amulet'], rooms: [
+  room('combat', 'Sporenhöhle', 'Pilzsporen hängen in der Luft. Spinnen und Kröten lauern zwischen den Wurzeln.', { mobs: [{ mob: 'spider', n: 3 }, { mob: 'bog_toad', n: 2 }], hazard: HAZARDS.poison }),
+  room('trap', 'Rankengang', 'Dornenranken sperren den Weg. Das Runenschloss in der Wand öffnet sie.', { trap: { name: 'Dornenranken', dmg: .25, el: 'nature' } }),
+  room('combat', 'Halle der Hirsche', 'Der Alte Hirsch wacht über die Wurzelhalle.', { mobs: [{ mob: 'treant', n: 2 }, { mob: 'elder_stag', n: 1 }] }),
+  room('treasure', 'Wurzelschatz', 'Zwischen Wurzeln glänzt eine Truhe.'),
+  room('rest', 'Moosnische', 'Weiches Moos lädt zur Rast ein.'),
+  room('boss', 'Thronwurzel', 'Wurzelkönig Thorn erwacht.', { mobs: [{ mob: 'wurzelkoenig', n: 1 }] }),
+] });
+R({ loc: 'kristallgrotte', tier: 5, title: 'Kristallgrotte', exclusive: ['dx_prisma_ring', 'dx_prisma_amulet'], rooms: [
+  room('combat', 'Frostgang', 'Eisige Luft schneidet in die Lungen. Eisphantome und Kristallgolems ziehen heran.', { mobs: [{ mob: 'ice_wraith', n: 3 }, { mob: 'crystal_golem', n: 1 }], hazard: HAZARDS.frost }),
+  room('trap', 'Spiegelkammer', 'Gebrochenes Licht verbrennt jeden Fehltritt. Löse das Runenschloss im Spiegel.', { trap: { name: 'Lichtsplitter', dmg: .3, el: 'arcane' } }),
+  room('combat', 'Donnerkaverne', 'Statische Entladungen zucken durch die Höhle.', { mobs: [{ mob: 'thunder_hawk', n: 3 }, { mob: 'storm_elem', n: 2 }], hazard: HAZARDS.storm }),
+  room('treasure', 'Geode', 'Eine aufgebrochene Geode birgt eine Kristalltruhe.'),
+  room('rest', 'Lichtnische', 'Warmes Kristalllicht – ein sicherer Rastplatz.'),
+  room('boss', 'Prismenthron', 'Kristallkönigin Prisma bricht das Licht.', { mobs: [{ mob: 'kristallkoenigin', n: 1 }] }),
+] });
 export const DUNGEON_GUARDS: Record<string, { name: string; mob: string }> = {
-  daemonenkluft: { name: 'Wächter der Aschenkammer', mob: 'demon_elite' },
+  daemonenkluft: { name: 'Wächter der Aschenkammer', mob: 'demon_elite' }, wurzelhoehle: { name: 'Hüter der Tiefenwurzel', mob: 'elder_stag' }, kristallgrotte: { name: 'Wächter der Geode', mob: 'crystal_golem' },
   neonkrater: { name: 'Prototyp der Nullserie', mob: 'scrap_mech' },
   himmelsturm: { name: 'Wächter des Reliquiars', mob: 'sky_drake' },
   voidherz: { name: 'Hüter der Splitter', mob: 'void_titan' },
@@ -72,10 +91,11 @@ export const DUNGEON_LAYOUT = {
 
 // Exklusive Beute: je Dungeon zwei Schmuckstücke und eine Klassenwaffe
 const NAMES: Record<string, [string, string, string, string]> = {
+  wurzelhoehle: ['Dornenring', 'Wurzelherz-Amulett', 'Thorns', '#5ac04a'], kristallgrotte: ['Prismenring', 'Splitter der Königin', 'Prismas', '#a8e8ff'],
   neonkrater: ['Omega-Siegelring', 'Reaktorkern-Amulett', 'Omegas', '#4df3e8'],
   daemonenkluft: ['Azgoroths Siegelring', 'Glutherz-Amulett', 'Azgoroths', '#ff5a3a'], himmelsturm: ['Valkyrs Himmelsring', 'Schwinge der Seraphin', 'Valkyrs', '#ffe27a'], voidherz: ['Leerensplitter-Ring', 'Herz der Leere', 'Leeren-', '#b05cff'] };
-const SETS: Record<string, Partial<ItemDef['attrs']>[]> = { neonkrater: [{ dex: 1, agi: 1 }, { sta: 1, vit: 1 }], daemonenkluft: [{ str: 1, int: 1 }, { vit: 1, wil: 1 }], himmelsturm: [{ dex: 1, mag: 1 }, { wil: 1, agi: 1 }], voidherz: [{ str: 1, mag: 1, luk: 1 }, { int: 1, vit: 1, sta: 1 }] };
-const EXC_IDS: Record<string, [string, string]> = { neonkrater: ['dx_omega_ring', 'dx_omega_amulet'], daemonenkluft: ['dx_azg_ring', 'dx_azg_amulet'], himmelsturm: ['dx_val_ring', 'dx_val_amulet'], voidherz: ['dx_void_ring', 'dx_void_amulet'] };
+const SETS: Record<string, Partial<ItemDef['attrs']>[]> = { wurzelhoehle: [{ str: 1, vit: 1 }, { dex: 1, sta: 1 }], kristallgrotte: [{ int: 1, wil: 1 }, { mag: 1, agi: 1 }], neonkrater: [{ dex: 1, agi: 1 }, { sta: 1, vit: 1 }], daemonenkluft: [{ str: 1, int: 1 }, { vit: 1, wil: 1 }], himmelsturm: [{ dex: 1, mag: 1 }, { wil: 1, agi: 1 }], voidherz: [{ str: 1, mag: 1, luk: 1 }, { int: 1, vit: 1, sta: 1 }] };
+const EXC_IDS: Record<string, [string, string]> = { wurzelhoehle: ['dx_thorn_ring', 'dx_thorn_amulet'], kristallgrotte: ['dx_prisma_ring', 'dx_prisma_amulet'], neonkrater: ['dx_omega_ring', 'dx_omega_amulet'], daemonenkluft: ['dx_azg_ring', 'dx_azg_amulet'], himmelsturm: ['dx_val_ring', 'dx_val_amulet'], voidherz: ['dx_void_ring', 'dx_void_amulet'] };
 for (const run of Object.values(RUNS)) {
   const [rn, an, pre, col] = NAMES[run.loc], L = run.tier * 10, v = Math.round(4 + L * .5), [rid, aid] = EXC_IDS[run.loc];
   const acc = (id: string, name: string, slot: 'ring' | 'amulet', set: Record<string, number>): void => {
