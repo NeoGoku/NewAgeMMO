@@ -1,6 +1,6 @@
 import { pathTalent } from '@nam/game-data';
 import { guildQuestAdd } from './guild-quest';
-import { initRun, runMobDead, runBossLoot, runView } from './dungeon-run';
+import { activeRoom, initRun, recordExpeditionClear, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { finishTravel, leaveDungeon } from './world';
 import { pendingCharacterTransaction, publishProgress } from './character-save';
 import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
@@ -128,6 +128,9 @@ function killMob(l: LocState, m: Mob) {
       const rewardDay = String(Math.floor(now() / 864e5));
       if (bossReward && p.c.choices[bossReward] === rewardDay) {
         sys(p, 'Die Gruppenbelohnung für diesen Boss hast du heute bereits erhalten.');
+        if (m.dungeon?.run?.route === 'expedition' && m.dungeon.run.done && !m.add && !m.chamberGuard) {
+          publishProgress(p, () => recordExpeditionClear(p, m));
+        }
         continue;
       }
       const challengeKey = challenge && m.dungeon?.key;
@@ -141,6 +144,7 @@ function killMob(l: LocState, m: Mob) {
           if (challenge.kind === 'event') recordRegionalEvent(p, challenge.point);
         }
         if (bossReward) {
+          recordExpeditionClear(p, m);
           p.c.choices[bossReward] = rewardDay;
           if (m.dungeon?.run) runBossLoot(m.dungeon, p, !!m.chamberGuard);
         }
@@ -287,7 +291,7 @@ function playerTick(p: Player, l: LocState, t: number, dt: number) {
   if (p.dead) { if (t >= p.deadUntil) respawn(p); return; }
   const stun = p.stunnedUntil > t;
   // Umweltgefahr der Dungeonkammer (Frost, Gluthitze, Giftsporen, Entladungen); Elementarresistenz mindert den Schaden
-  const hz = p.dungeon?.dungeon.run ? RUNS[p.dungeon.dungeon.id]?.rooms[dungeonRoomAt(p.x)]?.hazard : undefined;
+  const hz = p.dungeon?.dungeon.run ? activeRoom(p.dungeon.dungeon, dungeonRoomAt(p.x))?.hazard : undefined;
   if (hz && (p.hazardAt || 0) <= t) { p.hazardAt = t + 2000; damagePlayer(p, Math.max(1, Math.round(st.maxHp * hz.pct)), false, null, hz.el); if (hz.slow) addFx(p.fx, 'slow', 3, hz.slow, 'hazard'); }
   // Regeneration
   const combat = p.combatUntil > t; const hr = (combat ? .004 : BAL.regenOutOfCombat) * st.maxHp * dt; c.hp = Math.min(st.maxHp, c.hp + hr + fxSum(p.fx, 'regen') * dt);

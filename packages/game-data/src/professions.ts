@@ -1,3 +1,4 @@
+import { EXPEDITIONS, RUNS } from './dungeons';
 import { ITEMS, TIERS, tierLvl, WEAPON_NAME } from './items';
 import { CLASS_IDS } from '@nam/shared';
 import { FURNITURE } from './furniture';
@@ -88,3 +89,16 @@ for (let t = 0; t < 10; t++) {
   NODES[`n_crate_${t}`] = { id: `n_crate_${t}`, prof: '', tier: t, name: 'Holzkiste', yield: 'gold', kind: 'crate', color: '#c8a46a' };
 }
 export const profExp = (l: number) => Math.floor(50 * Math.pow(l, 1.6));
+
+for (const [loc, expedition] of Object.entries(EXPEDITIONS)) {
+  const tier = RUNS[loc].tier;
+  const id = 'r_' + expedition.ring;
+  RECIPES[id] = { id, prof: 'smithing', lvl: 1 + (tier - 1) * 3, name: expedition.ringName,
+    in: [{ id: expedition.material, n: 1 }, { id: 'i_ingot_0', n: tier + 1 }],
+    out: { id: expedition.ring, n: 1 }, tier, sec: 35 + tier * 5, exp: 22 + tier * 7 };
+}
+RECIPES.r_egg_relay_wisp = {
+  id: 'r_egg_relay_wisp', prof: 'husbandry', lvl: 1, name: 'Relaislicht-Ei',
+  in: Object.values(EXPEDITIONS).map(expedition => ({ id: expedition.material, n: 1 })),
+  out: { id: 'egg_relay_wisp', n: 1 }, tier: 3, sec: 75, exp: 80,
+};

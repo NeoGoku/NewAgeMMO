@@ -82,3 +82,10 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 - Sentinel-2 bleibt unter regionalen Luftbildern verfügbar. WebView blendet den bestätigten CORS-Fehler des Schleswig-Holstein-Dienstes aus.
 - Verschlüsselter Backup-Workflow bereit. Aktivierung benötigt die Nur-Lese-Verbindung und den öffentlichen age-Empfänger des Betreibers.
 - Android-Schlüsselerstellung ohne Ausgabe privater Daten. Das Produktionszertifikat wird über die bestehenden GitHub-Secrets hinterlegt.
+
+## Gameplayphase · Relaisexpeditionen
+
+- [implementiert] Wurzelhöhle, Neonkrater und Kristallgrotte erhalten einen räumlich getrennten Expeditionszugang nach der Falle. Die Gruppe entscheidet am Zugang gemeinsam über ihre laufende Instanz. Drei alternative Kammern verbinden eigene Gegneraufstellungen und Umweltgefahren mit dem jeweiligen bisherigen Finale.
+- [implementiert] Fünf Aufträge verbinden die Karten-NPCs und Dungeon-Eingänge von Stufe 8 bis 50. Ein Bossabschluss über den Seitenpfad zählt für Quest und persönliches Tagesmaterial. Drei Schmiederezepte und ein Zuchtrezept verarbeiten die handelbaren Funde zu Ringen und einem neuen Begleiter.
+- [offen] Weitere Abzweige in Dämonenkluft, Himmelsturm und Void-Herz und eigenständige Gebietslayouts. Weitere regional verankerte Handlungszweige, stärker differenzierte Klassenaufgaben, geografische Gilden- und Wohnobjekte sowie zusätzliche Gildenräume und Weltereignisse bleiben Ausbauziele.
+- [offen] Übergreifende Kampf- und Wirtschaftsprogression mit Spieltests über mehrere Stufenbereiche abgleichen. Ausbau von Dialogen und prozeduraler Szeneninszenierung bleibt offen.

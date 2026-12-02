@@ -17,6 +17,12 @@
 - Öffentliche OSM-Abfragen wechseln bei Fehlern zwischen Overpass-Anbietern. Gebäudetags werden vor der Projektion zwischengespeichert, damit ein Kartenursprungswechsel die Antworten weiterverwenden kann.
 - Ein verschlüsselter und zeitlich begrenzter GitHub-Actions-Backup-Pfad und eine lokale Android-Schlüsselerstellung mit geschützten Dateien sind vorbereitet. Der verschlüsselte Dump wurde in einer isolierten Datenbank wiederhergestellt. Chromium prüft den Passwort-Reset einschließlich Link, Speicherung und Abmeldung mit einer Auth-Fixture.
 
+## Relaisexpeditionen
+
+- Drei Dungeon-Abzweige mit getrenntem Zugang, eigenen Gegnergruppen und Gift-, Entladungs- oder Frostgefahr. Der Standardweg bleibt verfügbar. In Gruppen gilt der gewählte Pfad für alle.
+- Fünf Aufträge mit Kartenverfolgung. Der Bossabschluss schreibt Expeditionsfortschritt und einen persönlichen täglichen Fund, auch wenn am selben Tag bereits die reguläre Bossbelohnung ausgezahlt wurde.
+- Drei Ringe aus der Schmiedewerkstatt und ein Relaislicht-Ei aus der Tierzucht. Spieler können die Materialien und Erzeugnisse handeln. Der Regressionstest durchläuft Route, Gruppenkredit, Speicherung, Tageslimit, Ringfertigung und Ei-Nutzung.
+
 ## World Expansion
 - Braunschweig umfasst 1.617 nach OSM-ID eindeutige Katalogobjekte. Vier davon sind virtuelle Grundstücke auf kartierten Entwicklungsflächen. Nordstadt und Bebelhof ergänzen die vier vorhandenen Referenzgebiete. Kauf, Innenraum und Ausbau nutzen Spielwährung. [Datenlauf](https://github.com/NeoGoku/NewAgeMMO/actions/runs/45770005899)
 - Immobilienfilter werden für Karte, Cluster und die Marktansicht gemeinsam verwendet. Bestehende Eigentumsdatensätze behalten ihre IDs. Abgelaufene Mietverträge mit Möbeln oder Lagerinhalt bleiben zur Räumung zugänglich.

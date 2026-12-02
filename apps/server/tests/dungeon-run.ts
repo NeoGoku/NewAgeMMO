@@ -1,13 +1,16 @@
 // Dungeon-Lauf: Räume, Falle, Schatz, Rast, Boss, Schwierigkeit, exklusive Beute.
 import assert from 'node:assert/strict';
-import { DUNGEON_LAYOUT, DIFFS, ITEMS, LOCS, RUNS, validateData } from '@nam/game-data';
-import { newChar, recalc } from '../src/chars';
+import { DUNGEON_LAYOUT, DIFFS, EXPEDITIONS, ITEMS, LOCS, RUNS, validateData } from '@nam/game-data';
+import { invAdd, invCount, newChar, recalc } from '../src/chars';
 import { H } from '../src/handlers';
 import { G, type Player } from '../src/state';
 import { newDungeon, damageMob } from '../src/game';
 import { geoObjects } from '../src/geo-world';
 import { GEO_ANCHORS } from '@nam/game-data';
 import { runView, setRunDiff } from '../src/dungeon-run'; import '../src/dungeons';
+import { acceptQuest, turnIn } from '../src/quests';
+import { pendingReward } from '../src/character-save';
+import '../src/pethouse';
 import { makeStore } from './store-fixture';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nam-dun-'));
@@ -72,4 +75,93 @@ for (const diff of ['normal', 'mythic']) {
   pass(`Dungeon-Lauf ${DIFFS[diff].name}: Kampf, Falle, Schatz, Rast, Boss`);
 }
 { const { p } = mk('himmelsturm', 'normal'); p.dungeon = undefined; assert.equal(H.dungeonDiff(p, { diff: 'heroic' }) && 1, 1); assert.equal(p.c.choices.dungDiff, 'heroic'); assert.equal(H.dungeonDiff(p, { diff: 'x' }), 'Unbekannte Schwierigkeit'); pass('Schwierigkeit wählbar'); }
+
+{
+  const { p, d } = mk('neonkrater', 'normal');
+  const r = d.run!;
+  const { p: peer } = mk('neonkrater', 'normal');
+  peer.dungeon!.dungeon.players.delete(peer);
+  peer.dungeon!.dungeon = d;
+  d.players.add(peer);
+  p.partyId = peer.partyId = 'expedition-test';
+  G.parties.set(p.partyId, { id: p.partyId, leader: p.id, members: [p.id, peer.id], expMode: 'even' });
+  assert.equal(acceptQuest(p, 'exp_reactor'), 'Vorquest fehlt');
+  for (const member of [p, peer]) {
+    member.c.questsDone.push('exp_root');
+    assert.equal(acceptQuest(member, 'exp_reactor'), null);
+  }
+  assert.match(String(H.dungeonNext(p, { route: 'expedition' })), /Besiege zuerst/);
+  kill(p, d);
+  const door = () => Object.assign(p, { ...DUNGEON_LAYOUT.door, x: r.room * 100 + DUNGEON_LAYOUT.door.x });
+  door();
+  assert.equal(H.dungeonNext(p, {}), undefined);
+  Object.assign(p, { ...DUNGEON_LAYOUT.fixture, x: r.room * 100 + DUNGEON_LAYOUT.fixture.x });
+  assert.equal(H.dungeonTrap(p, { mode: 'endure' }), undefined);
+  door();
+  p.c.level = 29;
+  assert.match(String(H.dungeonNext(p, { route: 'expedition' })), /Stufe 30/);
+  p.c.level = 100;
+  assert.equal(H.dungeonNext(p, { route: 'unknown' }), 'Hier gibt es keinen Expeditionspfad');
+  assert.match(String(H.dungeonNext(p, { route: 'expedition' })), /zur Tür/);
+  const branch = DUNGEON_LAYOUT.expeditionDoor;
+  Object.assign(p, { ...branch, x: r.room * 100 + branch.x });
+  assert.equal(H.dungeonNext(p, { route: 'expedition' }), undefined);
+  assert.equal(r.route, 'expedition');
+  p.x = p.dx;
+  assert.equal(runView(d, p).name, 'Kühlkanal');
+  assert.equal(runView(d, p).hazard?.el, 'arcane');
+  assert.ok(d.mobs.some(m => m.def.id === 'laser'));
+  assert.ok(geoObjects(...GEO_ANCHORS.aurelia_plaza).some(marker => marker.id === 'x:d:wurzelhoehle'));
+  assert.equal(runView(d, peer).routeName, 'Kühlkanal');
+  while (r.room < RUNS[d.id].rooms.length - 1) {
+    kill(p, d);
+    door();
+    assert.equal(H.dungeonNext(p, {}), undefined);
+    p.x = p.dx;
+  }
+  peer.x = p.x;
+  p.c.choices['dungeonReward:omega:normal'] = String(Math.floor(Date.now() / 864e5));
+  kill(p, d);
+  await Promise.all([pendingReward(p), pendingReward(peer)]);
+  const material = EXPEDITIONS.neonkrater.material;
+  for (const member of [p, peer]) {
+    const saved = await G.store.get('chars', member.id);
+    assert.equal(invCount(saved, material), 1);
+    assert.equal(saved.quests.exp_reactor.state, 'done');
+  }
+  d.mobs[0].dead = false;
+  d.mobs[0].hp = d.mobs[0].maxHp;
+  kill(p, d);
+  await Promise.all([pendingReward(p), pendingReward(peer)]);
+  assert.equal(invCount(p.c, material), 1);
+  assert.equal(invCount(peer.c, material), 1);
+  assert.equal(turnIn(p, 'exp_reactor'), null);
+  await pendingReward(p);
+  assert.ok((await G.store.get('chars', p.id)).questsDone.includes('exp_reactor'));
+
+  p.dungeon = undefined;
+  p.loc = 'aurelia_plaza';
+  assert.equal(H.shopBuy(p, { npc: 'torben', id: EXPEDITIONS.wurzelhoehle.ring }), 'Nicht im Sortiment');
+  p.loc = 'aurelia_market';
+  assert.equal(H.shopBuy(p, { npc: 'petra', id: 'egg_relay_wisp' }), 'Nicht im Sortiment');
+  p.loc = 'kessel';
+  p.c.prof.smithing = { lvl: 10, exp: 0 };
+  invAdd(p.c, 'i_ingot_0', 4);
+  const ring = EXPEDITIONS.neonkrater.ring;
+  assert.equal(H.craft(p, { recipe: 'r_' + ring, qty: 1 }), undefined);
+  p.c.craftJobs[0].end = 0;
+  assert.equal(H.craftClaim(p, {}), undefined);
+  assert.equal(invCount(p.c, ring), 1);
+  assert.equal(invCount(p.c, material), 0);
+  p.loc = 'lindenhain';
+  for (const expedition of Object.values(EXPEDITIONS)) invAdd(p.c, expedition.material, 1);
+  assert.equal(H.craft(p, { recipe: 'r_egg_relay_wisp', qty: 1 }), undefined);
+  p.c.craftJobs[0].end = 0;
+  assert.equal(H.craftClaim(p, {}), undefined);
+  const egg = p.c.inventory.find(item => item.id === 'egg_relay_wisp');
+  assert.ok(egg);
+  assert.equal(H.useItem(p, { uid: egg.uid }), undefined);
+  assert.ok(p.c.pets.some(pet => pet.species === 'relay_wisp'));
+  pass('Gemeinsamer Expeditionspfad, Boss-Abgabe, Tageslimit, Ringfertigung und Begleiter');
+}
 console.log(`Dungeon-Läufe OK (${ok})`);

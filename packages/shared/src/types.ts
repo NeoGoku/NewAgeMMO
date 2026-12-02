@@ -19,7 +19,7 @@ export interface Icon { shape: string; color: string }
 export interface ItemDef {
   id: string; name: string; type: ItemType; slot?: Slot; cls?: ClassId; style?: 'plate'|'cloth'; tier: number; lvl: number;
   atk?: number; def?: number; mdef?: number; hp?: number; res?: number; attrs?: Partial<Attrs>;
-  price: number; stack: number; desc: string; icon: Icon; tradable: boolean;
+  price: number; stack: number; desc: string; icon: Icon; tradable: boolean; npcStock?: false;
   use?: { hp?: number; res?: number; buff?: { stat: string; val: number; dur: number }; exp?: number; resetAttrs?: boolean; petFood?: number; hatch?: string; repair?: number; dmg?: number; teleport?: string; trainExp?: number; speed?: number; vehicle?: 'bike' | 'moto' | 'car' | 'creature' | 'hover' };
   tool?: 'pickaxe'|'sickle'|'axe'; sockets?: number; fx?: string; set?: string; furn?: { w: number; h: number; kind?: string };
 }

@@ -1,7 +1,8 @@
-import { DUNGEON_GUARDS, DUNGEON_LAYOUT, dungeonX, dungeonRoomAt, DIFFS, RUNS, ITEMS, LOCS, requiredLevel, type DiffDef } from '@nam/game-data';
+import { DUNGEON_GUARDS, DUNGEON_LAYOUT, dungeonX, dungeonRoomAt, DIFFS, RUNS, expeditionAt, EXPEDITION_ROOM, ITEMS, LOCS, requiredLevel, type DiffDef, type RoomDef } from '@nam/game-data';
 import type { Rarity } from '@nam/shared';
 import { now, rnd, rint, sys, send, uid, type DungeonState, type LocState, type Mob, type Player } from './state';
 import { spawnMob } from './game';
+import { questEvent } from './quests';
 import { invAdd, rollRarity, isEquip, gainExp, mkItem } from './chars';
 /** Läuft in jedem Raum eines Dungeon-Laufs: Gegner erzeugen, Räume prüfen, Beute vergeben. */
 const tell = (d: DungeonState, text: string) => { for (const p of d.players) sys(p, text, 'boss'); };
@@ -16,8 +17,30 @@ function scaleMob(m: Mob, df: DiffDef) {
     skills: [...def.skills, ...extra], phases: def.phases?.map(ph => ({ ...ph, skills: [...ph.skills, ...extra] })) };
   m.hp = m.maxHp = m.def.hp; m.skills = m.def.skills;
 }
+export function activeRoom(d: DungeonState, index = d.run!.room): RoomDef | undefined {
+  return (d.run?.route === 'expedition' && index === EXPEDITION_ROOM ? expeditionAt(d.id)?.room : undefined)
+    ?? RUNS[d.id]?.rooms[index];
+}
+
+export function recordExpeditionClear(p: Player, mob: Mob) {
+  const d = mob.dungeon;
+  if (!d?.run?.done || d.run.route !== 'expedition' || mob.add || mob.chamberGuard ||
+      p.dead || p.dungeon?.dungeon !== d || dungeonRoomAt(p.x) !== d.run.room ||
+      !activeRoom(d)?.mobs?.some(spawn => spawn.mob === mob.def.id)) return;
+  const expedition = expeditionAt(d.id);
+  if (!expedition || p.c.level < expedition.level) return;
+  questEvent(p, 'expedition', d.id);
+  const day = String(Math.floor(now() / 864e5));
+  const key = 'expeditionReward:' + d.id;
+  if (p.c.choices[key] === day) return;
+  p.c.choices[key] = day;
+  const left = invAdd(p.c, expedition.material, 1);
+  if (left) p.c.mail.push({ id: uid('ml'), from: 'Expedition', subject: expedition.name, gold: 0, items: [mkItem(expedition.material, left)], t: now() });
+  sys(p, `Expeditionsfund: ${expedition.materialName}`, 'loot');
+}
+
 export function enterRoom(d: DungeonState) {
-  const run = d.run!, room = RUNS[d.id].rooms[run.room], df = DIFFS[run.diff];
+  const run = d.run!, room = activeRoom(d)!, df = DIFFS[run.diff];
   d.mobs = []; run.cleared = room.kind === 'treasure' || room.kind === 'rest'; run.trapDone = false; run.trapText = undefined;
   for (const player of d.players) {
     player.target = null;
@@ -47,7 +70,7 @@ export function runMobDead(l: LocState, m: Mob) {
   }
   if (!run || m.add || run.cleared) return;
   if (d.mobs.some(x => !x.add && !x.dead && x !== m)) return;
-  const room = RUNS[d.id].rooms[run.room]; run.cleared = true;
+  const room = activeRoom(d)!; run.cleared = true;
   if (room.kind === 'boss') run.done = true;
   tell(d, room.kind === 'boss' ? `${m.def.name} wurde besiegt! Der Dungeon ist bezwungen (${DIFFS[run.diff].name}).` : `${room.name} gesäubert – du kannst weiterziehen.`);
 }
@@ -70,11 +93,14 @@ export function runBossLoot(d: DungeonState, p: Player, guard = false) {
 export function runView(d: DungeonState, p: Player) {
   const run = d.run!, def = RUNS[d.id];
   const index = Math.min(run.room, dungeonRoomAt(p.x));
-  const room = def.rooms[index];
+  const room = activeRoom(d, index)!;
   const visited = p.dungeon!;
   visited.explored ??= new Set();
   visited.explored.add(index);
-  return { title: def.title, diff: run.diff, room: index, frontier: run.room, explored: [...visited.explored], checkpoint: run.checkpoint, rooms: def.rooms.slice(0, run.room + 1).map(r => r.kind), total: def.rooms.length, name: room.name, text: room.text, kind: room.kind, cleared: index < run.room || run.cleared, trapDone: index < run.room || run.trapDone, trapText: run.trapText, hazard: room.hazard ? { name: room.hazard.name, el: room.hazard.el } : undefined, puzzle: room.kind === 'trap' ? { hist: run.puzzle?.hist ?? [], max: PUZZLE_TRIES } : undefined, trap: room.trap?.name, looted: run.looted, rested: run.rested, done: run.done, secret: room.kind === 'treasure' ? run.secret ?? 'hidden' : undefined };
+  const expedition = expeditionAt(d.id);
+  const routeOption = run.room + 1 === EXPEDITION_ROOM && expedition && p.c.level >= expedition.level
+    ? expedition.name : undefined;
+  return { routeOption, routeName: run.route && expedition?.name, title: def.title, diff: run.diff, room: index, frontier: run.room, explored: [...visited.explored], checkpoint: run.checkpoint, rooms: def.rooms.slice(0, run.room + 1).map((_, i) => activeRoom(d, i)!.kind), total: def.rooms.length, name: room.name, text: room.text, kind: room.kind, cleared: index < run.room || run.cleared, trapDone: index < run.room || run.trapDone, trapText: run.trapText, hazard: room.hazard ? { name: room.hazard.name, el: room.hazard.el } : undefined, puzzle: room.kind === 'trap' ? { hist: run.puzzle?.hist ?? [], max: PUZZLE_TRIES } : undefined, trap: room.trap?.name, looted: run.looted, rested: run.rested, done: run.done, secret: room.kind === 'treasure' ? run.secret ?? 'hidden' : undefined };
 }
 export const rewardMult = (d: DungeonState) => DIFFS[d.run?.diff ?? 'normal'].rew;
 export { isEquip, gainExp, rnd };

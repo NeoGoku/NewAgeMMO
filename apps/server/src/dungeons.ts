@@ -1,10 +1,10 @@
-import { DUNGEON_LAYOUT, dungeonX, dungeonRoomAt, DIFFS, RUNS, ITEMS } from '@nam/game-data';
+import { DUNGEON_LAYOUT, dungeonX, dungeonRoomAt, DIFFS, RUNS, ITEMS, EXPEDITION_ROOM, expeditionAt } from '@nam/game-data';
 import { H } from './handlers';
 import { sys, rnd, clamp, dist, type Player, type DungeonState } from './state';
 import { publishProgress } from './character-save';
 import { invAdd, recalc } from './chars';
 import { heal, damagePlayer } from './game';
-import { enterRoom, revealDungeonGuard, rewardMult, PUZZLE_TRIES } from './dungeon-run';
+import { activeRoom, enterRoom, revealDungeonGuard, rewardMult, PUZZLE_TRIES } from './dungeon-run';
 const S = (v: any, n = 64) => (typeof v === 'string' ? v.slice(0, n) : '');
 const run = (p: Player): DungeonState | null => (p.dungeon?.dungeon.run ? p.dungeon.dungeon : null);
 const guard = (p: Player) => { const d = run(p); return !d ? 'Du bist in keinem Dungeon-Lauf' : p.dead ? 'Du bist tot' : d; };
@@ -13,13 +13,21 @@ H.dungeonDiff = (p, m) => {
   const diff = S(m.diff, 12); if (!DIFFS[diff]) return 'Unbekannte Schwierigkeit'; if (p.dungeon) return 'Nur vor dem Betreten wählbar';
   p.c.choices.dungDiff = diff; p.dirty = true; sys(p, `Dungeon-Schwierigkeit: ${DIFFS[diff].name}`); return { diff };
 };
-H.dungeonNext = (p) => {
-  const d = guard(p); if (typeof d === 'string') return d; const r = d.run!, def = RUNS[d.id], room = def.rooms[r.room];
+H.dungeonNext = (p, m) => {
+  const d = guard(p); if (typeof d === 'string') return d; const r = d.run!, def = RUNS[d.id], room = activeRoom(d)!;
   if (r.done) return 'Der Dungeon ist bereits bezwungen – verlasse ihn über „Zur Karte“';
   if (r.secret === 'fighting') return 'Besiege zuerst den verborgenen Wächter';
   if (!r.cleared) return room.kind === 'trap' ? 'Löse zuerst die Falle' : 'Besiege zuerst alle Gegner';
   if (r.room + 1 >= def.rooms.length) return 'Letzter Raum';
-  if (dist(p, { ...DUNGEON_LAYOUT.door, x: dungeonX(r.room, DUNGEON_LAYOUT.door.x) }) > 5) return 'Geh zuerst zur Tür';
+  const expedition = m.route === 'expedition' && r.room + 1 === EXPEDITION_ROOM ? expeditionAt(d.id) : undefined;
+  if (m.route !== undefined && !expedition) return 'Hier gibt es keinen Expeditionspfad';
+  if (expedition && p.c.level < expedition.level) return `Der Expeditionspfad benötigt Stufe ${expedition.level}`;
+  const door = expedition ? DUNGEON_LAYOUT.expeditionDoor : DUNGEON_LAYOUT.door;
+  if (dist(p, { ...door, x: dungeonX(r.room, door.x) }) > 5) return 'Geh zuerst zur Tür';
+  if (expedition) {
+    r.route = 'expedition';
+    for (const member of d.players) sys(member, `Die Gruppe nimmt den Expeditionspfad: ${expedition.name}.`, 'boss');
+  }
   r.room++;
   enterRoom(d);
   p.dx = dungeonX(r.room, DUNGEON_LAYOUT.entry.x);

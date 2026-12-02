@@ -86,7 +86,7 @@ export function Game() {
     {conn !== 'ok' && <div className="connection-status" role="status">Verbindung unterbrochen · erneuter Versuch</div>}
   </div>;
 }
-export const goalText = (g: any) => g.k === 'kill' ? `Besiege ${g.t === '*' ? 'Gegner' : MOBS[g.t]?.name}` : g.k === 'boss' ? `Besiege ${MOBS[g.t]?.name}` : g.k === 'collect' ? `Sammle ${ITEMS[g.t]?.name}` : g.k === 'craft' ? `Stelle her: ${g.t === '*' ? 'Gegenstände' : ITEMS[g.t]?.name}` : g.k === 'gather' ? 'Sammle Ressourcen' : g.k === 'visit' ? `Besuche ${LOCS[g.t]?.name}` : g.k === 'dungeon' ? `Besiege Gegner: ${LOCS[g.t]?.name}` : 'Sprich mit NPC';
+export const goalText = (g: any) => g.k === 'kill' ? `Besiege ${g.t === '*' ? 'Gegner' : MOBS[g.t]?.name}` : g.k === 'boss' ? `Besiege ${MOBS[g.t]?.name}` : g.k === 'collect' ? `Sammle ${ITEMS[g.t]?.name}` : g.k === 'craft' ? `Stelle her: ${g.t === '*' ? 'Gegenstände' : ITEMS[g.t]?.name}` : g.k === 'gather' ? 'Sammle Ressourcen' : g.k === 'visit' ? `Besuche ${LOCS[g.t]?.name}` : g.k === 'expedition' ? `Bezwinge den Boss über den Expeditionspfad: ${LOCS[g.t]?.name}` : g.k === 'dungeon' ? `Besiege Gegner: ${LOCS[g.t]?.name}` : 'Sprich mit NPC';
 function Chat() {
   const chat = useS(s => s.chat); const [ch, setCh] = useState('local'); const [txt, setTxt] = useState(''); const ref = useRef<HTMLDivElement>(null); const [tab, setTab] = useState('all');
   useEffect(() => { ref.current?.scrollTo(0, 1e6); }, [chat, tab]);

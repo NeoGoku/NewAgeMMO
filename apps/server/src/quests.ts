@@ -22,7 +22,7 @@ export function dailyReset(p: Player) {
 }
 /** Regionale Quests zählen nur, solange ihr Zeitraum (Tag/Woche) aktuell ist. */
 const regionalFresh = (p: Player, id: string) => { dailyReset(p); return !!p.c.quests[id]; };
-export function questEvent(p: Player, kind: 'kill' | 'item' | 'craft' | 'gather' | 'visit' | 'talk' | RegionalGoal, target: string, n = 1, fam?: string) {
+export function questEvent(p: Player, kind: 'kill' | 'item' | 'craft' | 'gather' | 'visit' | 'talk' | 'expedition' | RegionalGoal, target: string, n = 1, fam?: string) {
   let changed = false;
   for (const [id, qs] of Object.entries(p.c.quests)) {
     if (qs.state !== 'active') continue; const q = QUESTS[id]; if (!q) continue;
@@ -30,6 +30,7 @@ export function questEvent(p: Player, kind: 'kill' | 'item' | 'craft' | 'gather'
       let inc = 0;
       if (kind === 'kill') { if (g.k === 'kill' && (g.t === '*' || g.t === target)) inc = n; else if (g.k === 'boss' && g.t === target) inc = n; else if (g.k === 'dungeon' && g.t === p.loc) inc = n; }
       else if (kind === 'craft' && g.k === 'craft' && (g.t === '*' || g.t === target)) inc = n; else if (kind === 'gather' && g.k === 'gather' && (g.t === '*' || g.t === target)) inc = n;
+      else if (kind === 'expedition' && g.k === kind && g.t === target) inc = n;
       else if (isRegional(kind) && g.k === kind && target === id) inc = 1;
       else if (kind === 'visit' && g.k === 'visit' && g.t === target) inc = 1; else if (kind === 'talk' && g.k === 'talk' && g.t === target) inc = 1;
       if (g.k === 'collect' && (kind === 'item' || kind === 'gather') ) { const c = Math.min(g.n, invCount(p.c, g.t)); if (c !== qs.prog[i]) { qs.prog[i] = c; changed = true; } }

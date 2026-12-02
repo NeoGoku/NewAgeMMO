@@ -130,7 +130,7 @@ const miraRadio = (p: Player, id: string) => id === 'mira' && p.geo?.on && p.geo
 
 function shopList(p: Player, id: string) {
   const n = NPCS[id]; if (!n?.shop) return []; const out: { id: string; price: number }[] = [];
-  for (const d of Object.values(ITEMS)) { if (!n.shop.types.includes(d.type) || !n.shop.tiers.includes(d.tier)) continue; if (d.type === 'weapon' && d.cls !== p.c.cls) continue; if (d.id.startsWith('tome_') || d.id.startsWith('elx_') && d.tier > 3 && false) continue; if (d.type === 'mount') continue; out.push({ id: d.id, price: d.price }); }
+  for (const d of Object.values(ITEMS)) { if (d.npcStock === false || !n.shop.types.includes(d.type) || !n.shop.tiers.includes(d.tier)) continue; if (d.type === 'weapon' && d.cls !== p.c.cls) continue; if (d.id.startsWith('tome_') || d.id.startsWith('elx_') && d.tier > 3 && false) continue; if (d.type === 'mount') continue; out.push({ id: d.id, price: d.price }); }
   if (n.services.includes('shop') && n.shop.types.includes('consumable') && n.shop.tiers.includes(0)) out.push({ id: 'tp_scroll', price: ITEMS.tp_scroll.price });
   return out;
 }

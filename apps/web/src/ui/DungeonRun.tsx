@@ -28,6 +28,7 @@ export function DungeonRunBar({ run, me }: { run: any; me: string }) {
   const camera = dungeonCamera(player?.x ?? 0, run.total);
   const relative = (point: Point) => dungeonX(run.room, point.x) - camera;
   const door = { ...DUNGEON_LAYOUT.door, x: dungeonX(run.room, DUNGEON_LAYOUT.door.x) };
+  const sideDoor = { ...DUNGEON_LAYOUT.expeditionDoor, x: dungeonX(run.room, DUNGEON_LAYOUT.expeditionDoor.x) };
   const fixture = { ...DUNGEON_LAYOUT.fixture, x: dungeonX(run.room, DUNGEON_LAYOUT.fixture.x) };
   const secret = { ...DUNGEON_LAYOUT.secret, x: dungeonX(run.room, DUNGEON_LAYOUT.secret.x) };
   const secretVisible = run.room === run.frontier && run.secret === 'hidden' && run.looted.includes(me);
@@ -43,7 +44,11 @@ export function DungeonRunBar({ run, me }: { run: any; me: string }) {
           return <span key={index} data-current={index === run.room} data-known={known} title={title}>{known ? run.checkpoint === index && index > 0 ? '◆' : index + 1 : '?'}</span>;
         })}
       </div>
-      <span className="xs dim">{run.title} · {DIFFS[run.diff]?.name}</span>
+      <span className="xs dim">{run.title} · {DIFFS[run.diff]?.name}{run.routeName ? ` · ${run.routeName}` : ''}</span>
+      {next && run.routeOption && <button className="pill-btn"
+        onClick={() => interactAt(sideDoor, 'dungeonNext', 5, { route: 'expedition' })}>
+        Expeditionspfad · {run.routeOption}
+      </button>}
       {run.hazard && <span className="xs warn" title="Elementarresistenz mindert den Schaden">⚠ {run.hazard.name} ({run.hazard.el})</span>}
       {run.kind === 'trap' && !run.trapDone && <div className="row wrap">
         <button className="pill-btn" onClick={() => interactAt(fixture, 'dungeonTrap', 8, { mode: 'disarm' })}>Entschärfen</button>
@@ -53,7 +58,7 @@ export function DungeonRunBar({ run, me }: { run: any; me: string }) {
       {run.kind === 'trap' && !run.trapDone && <Puzzle run={run} fixture={fixture} />}
     </section>
     {next && <button className="dungeon-fixture" style={{ left: Math.min(93, relative(DUNGEON_LAYOUT.door)) + '%', top: door.y + '%' }}
-      onClick={() => interactAt(door, 'dungeonNext', 5)}>Tür</button>}
+      onClick={() => interactAt(door, 'dungeonNext', 5)} title={run.routeOption ? 'Standardweg nehmen' : undefined}>{run.routeOption ? 'Standardweg' : 'Tür'}</button>}
     {run.kind === 'treasure' && !run.looted.includes(me) && <button className="dungeon-fixture"
       style={{ left: relative(DUNGEON_LAYOUT.fixture) + '%', top: fixture.y + '%' }} onClick={() => interactAt(fixture, 'dungeonLoot', 8)}>Truhe</button>}
     {secretVisible && <button className="dungeon-fixture" style={{ left: Math.max(8, relative(DUNGEON_LAYOUT.secret)) + '%', top: secret.y + '%' }}

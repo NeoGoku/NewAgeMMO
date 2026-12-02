@@ -12,6 +12,7 @@ S('raven','Rabe','finder',6,20,1.4,'#3a3a4a','owl',['Rabe','Unglücksrabe','Scha
 S('frostcub','Frostbär','tank',6,60,.8,'#bfe6ff','boar',['Frostbär','Eisbär','Gletscherkoloss']); S('emberfox','Glutfuchs','attack',11,26,1.4,'#ff6a2a','fox',['Glutfuchs','Flammenfuchs','Aschenfürst']);
 S('mossling','Moosling','heal',5,30,.9,'#5a8a4a','slime',['Moosling','Waldwächter','Urwaldseele']); S('crystalite','Kristallit','buff',6,28,1,'#a8e8ff','golem',['Kristallit','Prisma','Regenbogenkern']);
 S('stormbird','Sturmvogel','loot',7,22,1.5,'#6ad0ff','owl',['Sturmvogel','Gewitterfalke','Donnerroc']); S('voidling','Leerling','attack',16,30,1.2,'#9a30ff','phoenix',['Leerling','Riss-Wandler','Leerenspross']);
+S('relay_wisp', 'Relaislicht', 'buff', 6, 27, 1.15, '#79ecc9', 'wisp', ['Relaislicht', 'Spektralwächter', 'Prismensignal']);
 export const SPECIES_RARE_COLORS: Record<string, string> = { raven: '#e0e0ff', hound: '#ff4aa0', frostcub: '#ffffff', emberfox: '#ffe27a', mossling: '#ff9ad0', crystalite: '#ffd34d', stormbird: '#fff27a', voidling: '#35e0ff' };
 export const petExp = (l: number) => Math.floor(40 * Math.pow(l, 1.7));
 export const EVO_LEVELS = [0, 20, 50];

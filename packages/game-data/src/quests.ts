@@ -1,9 +1,10 @@
+import { EXPEDITIONS } from './dungeons';
 import { CLASS_IDS, expToNext, type ClassId } from '@nam/shared';
 import { PROFS } from './professions';
 import { CLASSES } from './classes';
 import { MOBS } from './monsters';
 import { LOCS, NPCS } from './world';
-export interface Goal { k: 'kill'|'collect'|'craft'|'visit'|'talk'|'gather'|'boss'|'dungeon'|'region'|'survey'|'regional_hunt'|'regional_gather'|'regional_event'; t: string; n: number; label?: string }
+export interface Goal { k: 'kill'|'collect'|'craft'|'visit'|'talk'|'gather'|'boss'|'dungeon'|'expedition'|'region'|'survey'|'regional_hunt'|'regional_gather'|'regional_event'; t: string; n: number; label?: string }
 export interface Reward { exp?: number; gold?: number; items?: { id: string; qty: number; rar?: number }[]; rep?: Record<string, number>; train?: number; stat?: number }
 export interface QuestDef { id: string; name: string; type: 'main'|'side'|'daily'|'weekly'|'bounty'|'class'|'prof'|'hidden'|'event'; giver: string; turnin: string; lvl: number; prereq?: string; cls?: ClassId; branch?: { quest: string; option: string }; desc: string; offer: string; done: string; goals: Goal[]; reward: Reward; choice?: { text: string; options: { id: string; label: string; response?: string; rep: Record<string, number> }[] }; autoStart?: string; repeat?: 'daily'|'weekly'|'repeat'; scale?: boolean; mult?: number; chain?: string; give?: { id: string; qty: number } }
 export const FACTIONS: Record<string, string> = { rat: 'Magierrat', syndikat: 'Schattensyndikat', union: 'Technikerunion' };
@@ -222,3 +223,24 @@ Q({ id: 'erbe_rat', name: 'Das Archiv sichern', type: 'side', giver: 'rat_magier
 Q({ id: 'erbe_schatten', name: 'Schweigegeld', type: 'side', giver: 'rat_magier', turnin: 'rat_magier', lvl: 42, prereq: 'erbe_1', branch: { quest: 'erbe_1', option: 'schatten' }, chain: 'erbe',
   offer: 'Raven (über Alessia): „Der Rat schickt Häscher. Besiege 10 Moorhexen, bevor sie die Übergabe stören.“', done: 'Alessia: „Du hast Mut. Das Syndikat zahlt gut – hier dein Anteil.“',
   goals: [g('kill', 'moor_witch', 10)], reward: { exp: 140000, gold: 22000, rep: { syndikat: 10 } } });
+
+Q({ id: 'exp_root', name: 'Wo das Signal keimt', type: 'side', giver: 'orwin', turnin: 'orwin', lvl: EXPEDITIONS.wurzelhoehle.level,
+  offer: 'Orwin: „Unter der Wurzelhöhle leuchtet etwas, das auf unser Relais antwortet. Nimm nach der Falle den Sporenpfad. Thorn versperrt den Rückweg.“',
+  done: 'Orwin: „Die Leuchtspore antwortet auf dieselbe Frequenz wie alte Funktechnik. Ich kenne einen Ort, an dem wir das prüfen können.“',
+  goals: [g('expedition', 'wurzelhoehle', 1)], reward: { exp: 2400, gold: 650, train: 100 } });
+Q({ id: 'exp_forge', name: 'Eine sichere Fassung', type: 'prof', giver: 'schmied', turnin: 'schmied', lvl: 8, prereq: 'exp_root',
+  offer: '„Fasse eine Leuchtspore in zwei Alltagsbarren. Eine ruhige Hand schützt dich besser als noch ein dicker Panzer.“',
+  done: '„Der Ring bleibt bei dir. Die Fassung schützt auch dann noch, wenn die nächste Expedition ins Stocken gerät.“',
+  goals: [g('craft', EXPEDITIONS.wurzelhoehle.ring, 1)], reward: { exp: 1000, train: 120 } });
+Q({ id: 'exp_reactor', name: 'Die Stimmen im Kühlkanal', type: 'side', giver: 'orwin', turnin: 'orwin', lvl: EXPEDITIONS.neonkrater.level, prereq: 'exp_root',
+  offer: 'Orwin: „Omega hat die alte Kennung im Kühlkanal gespeichert. Wählt den Kanal, bevor ihr Omega-Prime abschaltet.“',
+  done: 'Orwin: „Die Spule hat den Namen eines Empfängers gespeichert. Er liegt unter der Kristallgrotte.“',
+  goals: [g('expedition', 'neonkrater', 1)], reward: { exp: 45000, gold: 3500, rep: { union: 15 } } });
+Q({ id: 'exp_prism', name: 'Der letzte Empfänger', type: 'side', giver: 'orwin', turnin: 'orwin', lvl: EXPEDITIONS.kristallgrotte.level, prereq: 'exp_reactor',
+  offer: 'Orwin: „In der Kristallgrotte lenkt ein unteres Prisma die Stimmen um. Finde den Abzweig und stell dich der Königin.“',
+  done: 'Orwin: „Es war ein Notsignal. Drei Bruchstücke reichen, um den winzigen Boten wieder zu erwecken.“',
+  goals: [g('expedition', 'kristallgrotte', 1)], reward: { exp: 240000, gold: 9500, rep: { rat: 15, union: 15 } } });
+Q({ id: 'exp_companion', name: 'Ein Licht für den Heimweg', type: 'prof', giver: 'orwin', turnin: 'orwin', lvl: 50, prereq: 'exp_prism',
+  offer: 'Orwin: „Verbinde Leuchtspore, Kühlspule und Prismenkern an einer Tierzuchtstation. Das Relaislicht kann dich dann begleiten.“',
+  done: 'Orwin: „Wenn es wieder zu flackern beginnt, folge ihm. Du hast den Boten heimgebracht.“',
+  goals: [g('craft', 'egg_relay_wisp', 1)], reward: { exp: 65000, train: 450, items: [{ id: 'petfood_0', qty: 6 }] } });

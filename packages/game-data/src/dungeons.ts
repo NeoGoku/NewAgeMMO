@@ -85,6 +85,7 @@ export const DUNGEON_LAYOUT = {
   west: { x: 0, y: 69, w: 4, h: 12 },
   entry: { x: 12, y: 75 },
   door: { x: 94, y: 75 },
+  expeditionDoor: { x: 86, y: 79 },
   fixture: { x: 59, y: 70 },
   secret: { x: 20, y: 57 },
 } as const;
@@ -111,3 +112,36 @@ for (const run of Object.values(RUNS)) {
   }
 }
 export const requiredLevel = (loc: string, diff: string, lo: number, hi: number) => diff === 'heroic' ? Math.round((lo + hi) / 2) : diff === 'mythic' ? hi : 1;
+
+export const EXPEDITIONS = {
+  wurzelhoehle: {
+    level: 8, name: 'Sporenpfad', material: 'exp_spore', materialName: 'Leuchtspore',
+    ring: 'exp_spore_ring', ringName: 'Ring der Sporenwacht', color: '#74bb65',
+    room: { kind: 'combat', name: 'Sporenpfad', text: 'Giftsporen füllen den Engpass. Pflanzenwächter decken die Spinnen.', hazard: HAZARDS.poison,
+      mobs: [{ mob: 'treant', n: 1 }, { mob: 'spider', n: 2 }, { mob: 'bog_toad', n: 2 }] },
+  },
+  neonkrater: {
+    level: 30, name: 'Kühlkanal', material: 'exp_coil', materialName: 'Kühlspule',
+    ring: 'exp_coil_ring', ringName: 'Ring der Nullserie', color: '#4df3e8',
+    room: { kind: 'combat', name: 'Kühlkanal', text: 'Der abgeschaltete Kühlkreislauf steht unter Spannung. Laser und Drohnen sichern das Ventil.', hazard: HAZARDS.storm,
+      mobs: [{ mob: 'laser', n: 3 }, { mob: 'krater_bot', n: 2 }] },
+  },
+  kristallgrotte: {
+    level: 50, name: 'Unteres Prisma', material: 'exp_prism', materialName: 'Prismenkern',
+    ring: 'exp_prism_ring', ringName: 'Ring des unteren Prismas', color: '#a8e8ff',
+    room: { kind: 'combat', name: 'Unteres Prisma', text: 'Frost sammelt sich in der tiefsten Kammer. Kristallgolems halten den Durchgang.', hazard: HAZARDS.frost,
+      mobs: [{ mob: 'crystal_golem', n: 2 }, { mob: 'ice_wraith', n: 2 }] },
+  },
+} satisfies Record<string, { level: number; name: string; material: string; materialName: string; ring: string; ringName: string; color: string; room: RoomDef }>;
+export const EXPEDITION_ROOM = 2;
+export const expeditionAt = (loc: string) => Object.hasOwn(EXPEDITIONS, loc) ? EXPEDITIONS[loc as keyof typeof EXPEDITIONS] : undefined;
+
+for (const [loc, expedition] of Object.entries(EXPEDITIONS)) {
+  const { level, color, material, materialName, ring, ringName } = expedition;
+  const tier = RUNS[loc].tier;
+  ITEMS[material] = { id: material, name: materialName, type: 'material', tier, lvl: 1, stack: 50,
+    price: 1, tradable: true, npcStock: false, icon: { shape: 'gem', color }, desc: 'Täglicher Fund vom Boss eines Expeditionspfads.' };
+  ITEMS[ring] = { id: ring, name: ringName, type: 'accessory', slot: 'ring', tier, lvl: level,
+    stack: 1, price: level * 20, tradable: true, npcStock: false, hp: level * 7, attrs: { vit: 4 + Math.floor(level / 2), wil: 3 + Math.floor(level / 3) },
+    icon: { shape: 'ring', color }, desc: 'Verarbeitete Expeditionsbeute. Erhöht Leben, Vitalität und Willenskraft.' };
+}

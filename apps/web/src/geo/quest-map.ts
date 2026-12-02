@@ -25,6 +25,11 @@ function mapAnchor(id: string, name?: string): QuestPin | undefined {
 function objectivePin(goal: Goal, objects: GeoObj[], from?: { lat: number; lon: number }, region?: QuestRegion): QuestPin | undefined {
   if (goal.k === 'region' || goal.k === 'survey' || goal.k === 'regional_hunt' || goal.k === 'regional_gather') return region && { key: 'objective', role: 'objective', ...region, name: region.label };
   if (goal.k === 'talk') return npcPin(goal.t, 'objective', objects);
+  if (goal.k === 'expedition') {
+    const entrance = objects.find(o => o.id === 'x:d:' + goal.t);
+    const [lat, lon] = entrance ? [entrance.lat, entrance.lon] : placeNear(goal.t, 'dungeon:' + goal.t);
+    return { key: 'objective', role: 'objective', name: LOCS[goal.t].name, lat, lon, radius: 60 };
+  }
   if (goal.k === 'visit' || goal.k === 'dungeon') return mapAnchor(goal.t);
   const match = (o: GeoObj) => {
     if (goal.k === 'kill' || goal.k === 'boss') return o.k === 'mob' && (goal.t === '*' || goal.t === o.def);
