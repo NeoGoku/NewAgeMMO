@@ -38,6 +38,8 @@ jobs:
           NAM_ANDROID_CERT_SHA256: ${{ vars.NAM_ANDROID_CERT_SHA256 }}
         shell: bash
         run: |
+          set_count=0; for v in "$NAM_ANDROID_KEYSTORE_B64" "$NAM_ANDROID_KEYSTORE_PASSWORD" "$NAM_ANDROID_CERT_SHA256"; do [[ -n "$v" ]] && set_count=$((set_count+1)); done
+          if (( set_count > 0 && set_count < 3 )); then echo "::error::Android-Signierung unvollständig: NAM_ANDROID_KEYSTORE_B64, NAM_ANDROID_KEYSTORE_PASSWORD (Secrets) und NAM_ANDROID_CERT_SHA256 (Variable) müssen alle gesetzt sein."; exit 1; fi
           if [[ -n "$NAM_ANDROID_KEYSTORE_B64" && -n "$NAM_ANDROID_KEYSTORE_PASSWORD" && -n "$NAM_ANDROID_CERT_SHA256" ]]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
