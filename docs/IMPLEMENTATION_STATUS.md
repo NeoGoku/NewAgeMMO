@@ -6,6 +6,12 @@
 - Anmeldung, Registrierung und Passwortwiederherstellung führen in die zentrale Charakterauswahl. Der autoritative Spielserver speichert Spielfortschritt in einer eigenen Supabase-Datenbankstruktur. Alte Browser-Spielstände und manuelle Abgleichpfade entfallen.
 - Pages prüft die veröffentlichte Build-ID vor dem Start der Anmeldung. Der Service Worker lädt Navigation und Versionsdaten aus dem Netz. Die APK verwendet ihr gebündeltes Web-Paket. [Kontokonfiguration](CLOUD_SETUP.md)
 
+## Systemaudit
+
+- Das Spielprotokoll akzeptiert Supabase-Sitzungen. Dateispeicher und simulierte Sitzungen bleiben als Test-Fixtures verfügbar. Produktive Spielstände liegen weiterhin in `nam_game`.
+- Handel speichert beide Figuren gemeinsam, bevor der Server den Abschluss meldet. Der Regressionstest prüft einen Speicherausfall und die erneute Bestätigung. Der Duelltest prüft Annahme und Auflösung beim Abmelden.
+- CI misst Tick- und Antwortzeit mit 75 WebSocket-Clients. Die Live-Workflows prüfen öffentliche Karten- und Routing-Endpunkte von GitHub Actions aus.
+
 ## World Expansion
 - Braunschweig umfasst 1.617 nach OSM-ID eindeutige Katalogobjekte. Vier davon sind virtuelle Grundstücke auf kartierten Entwicklungsflächen. Nordstadt und Bebelhof ergänzen die vier vorhandenen Referenzgebiete. Kauf, Innenraum und Ausbau nutzen Spielwährung. [Datenlauf](https://github.com/NeoGoku/NewAgeMMO/actions/runs/45770005899)
 - Immobilienfilter werden für Karte, Cluster und die Marktansicht gemeinsam verwendet. Bestehende Eigentumsdatensätze behalten ihre IDs. Abgelaufene Mietverträge mit Möbeln oder Lagerinhalt bleiben zur Räumung zugänglich.

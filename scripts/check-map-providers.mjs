@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+
+const origin = 'https://neogoku.github.io';
+const userAgent = 'NewAgeMMO provider smoke (https://github.com/NeoGoku/NewAgeMMO)';
+const checks = [
+  ['OpenFreeMap', 'https://tiles.openfreemap.org/planet', async response => {
+    const data = await response.json();
+    assert.ok(data.tiles?.length && data.vector_layers?.length);
+  }, true],
+  ['OpenStreetMap', 'https://tile.openstreetmap.org/15/17342/10779.png', async response => {
+    const image = Buffer.from(await response.arrayBuffer());
+    assert.equal(image.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  }, true],
+  ['Sentinel-2', 'https://tiles.maps.eox.at/wms?service=WMS&version=1.1.1&request=GetMap&layers=s2cloudless-2024_3857&styles=&format=image/jpeg&srs=EPSG:3857&width=256&height=256&bbox=1171000,6847500,1172000,6848500', async response => {
+    const image = Buffer.from(await response.arrayBuffer());
+    assert.equal(image.subarray(0, 3).toString('hex'), 'ffd8ff');
+  }, true],
+  ['OSRM', 'https://routing.openstreetmap.de/routed-car/route/v1/driving/10.52735,52.26954;10.53768,52.26028?overview=full&geometries=geojson&steps=false', async response => {
+    const data = await response.json();
+    assert.equal(data.code, 'Ok');
+    assert.ok(data.routes[0].distance > 500 && data.routes[0].geometry.coordinates.length > 3);
+  }, false],
+  ['Overpass', 'https://overpass-api.de/api/interpreter?' + new URLSearchParams({
+    data: '[out:json][timeout:12];way["building"](52.267,10.526,52.268,10.528);out ids 1;',
+  }), async response => {
+    const data = await response.json();
+    assert.ok(data.elements.some(element => element.type === 'way'));
+  }, false],
+];
+
+const results = await Promise.allSettled(checks.map(async ([name, url, validate, cors]) => {
+  const response = await fetch(url, { headers: { origin, 'user-agent': userAgent }, signal: AbortSignal.timeout(25000) });
+  assert.ok(response.ok, 'HTTP ' + response.status);
+  if (cors) assert.ok(['*', origin].includes(response.headers.get('access-control-allow-origin')), 'CORS');
+  await validate(response);
+  console.log(name + ' OK');
+}));
+
+for (const [index, result] of results.entries()) {
+  if (result.status === 'fulfilled') continue;
+  console.error(checks[index][0] + ' failed: ' + result.reason.message);
+  process.exitCode = 1;
+}

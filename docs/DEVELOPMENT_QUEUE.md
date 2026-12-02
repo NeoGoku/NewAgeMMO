@@ -21,10 +21,10 @@
 - [implementiert] P1: gemeinsame Dungeon-Instanzen an den drei vorhandenen Eingängen mit getrennten Kämpfen und täglichen Bossbelohnungen.
 
 1. [teilweise] Release-Signierung prüft den festen Zertifikatsfingerabdruck. Betreiber muss Key und Fingerabdruck in GitHub hinterlegen; erster Release und physisches Update bleiben zu prüfen.
-2. [offen] Docker-Compose + PostgreSQL-Lauf (`DATABASE_URL`) verifizieren, Migrationen testen.
+2. [geprüft] PostgreSQL 16/PostGIS, Migrationen, Speicherung und OSM-Cache. Compose-Bereitstellung siehe Deployment.
 3. [teilweise] Balance-Pass (Mob-Schaden/Elite/Boss, EXP-Kurve) per Simulation + Spieltest.
-4. [offen] Lasttest-Skript (50–100 Bot-Clients), Tickzeit messen.
-5. [offen] Weitere Integrationstests: Gilde, Handel-Abschluss, Haus-Möbel, Crafting, Pets, Quest-Abgabe.
+4. [implementiert] WebSocket-Lasttest mit 75 Bot-Clients, Tickzeit und p95-Antwortzeit im CI.
+5. [geprüft] Integrationstests für Gildengebiete, Handelsabschluss, Haus-Möbel, Crafting, Pets und Quest-Abgabe.
 6. [teilweise] Tutorial (`Game.tsx`, einmalig, überspringbar) und tägliche Anmeldebelohnung mit Serie (`chars.ts: dailyLogin`) umgesetzt. Questtexte vertiefen und mehr Dialoge stehen aus.
 7. [teilweise] Online-Adminoberfläche mit Audit, Ankündigungen, Kick sowie dauerhaftem Mute/Ban und Aufhebung. Backup-Automation steht aus.
 8. [offen] Android-UX: Gesten, Akku-Modus, Landscape-Feintuning; Zielgerät testen.
@@ -67,8 +67,11 @@
 Erledigt: Monster-Vielfalt/Legendäre/Regionale, Schmiede (Affixe, Sockel, Edelsteine, Verzauberung, Zerlegen), Überlaufpost, Auto-Farm-Logik, Endlosturm/Bossansturm, neue Pets/Reittiere, Gildenforschung, Erfolge, Legenden-Questkette.
 Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobilien regional, 4 weitere Luftbildquellen, OSRM im Solo-Browser, Mobil-Fixes, Schlüssel-Skript. Offen: Supabase-Projekt+Variablen, Signierschlüssel, Geräteabnahme, ALKIS/Gebäudezugang.
 
-## Offene Produktionsabnahme nach Kartenkorrektur
+## Systemaudit nach Kartenkorrektur
 
-- Supabase-Live-Registrierung mit Bestätigung und Passwort-Reset, Kontositzung und Cloud-Spielstand auf zwei Geräten mit einem separaten Testkonto prüfen.
-- Native Android-APK, iOS Safari/PWA und Windows abnehmen. Externe Straßen-, Satelliten- und Routinganbieter sowie Aktualisierung einer bereits installierten PWA prüfen.
-- Früheren Solo-Modus und Erhalt alter lokaler Spielstände aus `6aa0b74` mit dem Supabase-Kontoschnitt abgleichen. PvP- und Handelsabläufe, Audio und verbleibende GDD-Pfade vollständig abnehmen.
+- [implementiert] Nur Supabase-Sitzungen im Spielprotokoll. Lokale Anmeldung und Dateispielstände sind aus dem Produktionspfad entfernt. Tests verwenden isolierte Sitzungs- und Speicher-Fixtures. Bestehende Cloud-Daten wurden ausschließlich lesend geprüft.
+- [implementiert] Duellanfrage, Annahme und Auflösung beim Abmelden im Test. Handel prüft einen fehlgeschlagenen Schreibvorgang, unveränderte Bestände bis zur Bestätigung und einen atomaren Wiederholungsversuch.
+- [implementiert] CI-Messung mit 75 angemeldeten WebSocket-Clients. PostgreSQL-/PostGIS-Tests prüfen Migrationen, Fortschritt, Wiederanmeldung und den OSM-Cache.
+- [Prüfung automatisiert] GitHub Actions prüft OpenFreeMap, OSM, Sentinel-2, OSRM und Overpass ohne den Cloud-Proxy. Valhalla prüft Fuß- und Autorouten aus einem kleinen Braunschweig-OSM-Extrakt mit Geofabrik als Ausweichquelle.
+- [Geräteabnahme offen] Native Android-APK, iOS Safari/PWA, Windows-Installation, Update einer installierten PWA und Audioausgabe auf den Zielgeräten.
+- [Live-Kontoabnahme offen] Bestätigungsmail und Passwort-Reset mit separat kontrollierbarem Postfach. Danach denselben Spielstand über zwei unabhängige Gerätesitzungen prüfen.

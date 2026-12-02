@@ -8,7 +8,7 @@ import { newDungeon, damageMob } from '../src/game';
 import { geoObjects } from '../src/geo-world';
 import { GEO_ANCHORS } from '@nam/game-data';
 import { runView, setRunDiff } from '../src/dungeon-run'; import '../src/dungeons';
-import { makeStore } from '../src/store-node';
+import { makeStore } from './store-fixture';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nam-dun-'));
 G.store = makeStore(); await G.store.init();

@@ -46,7 +46,7 @@ Tippe im virtuellen Modus auf ein Ziel und wähle **Reise starten**, sobald eine
 | Pfad | Inhalt |
 |---|---|
 | `apps/web` | React/TypeScript/Vite-Client: Titelbildschirm, Account, Charaktererstellung, Canvas-Szenen, HUD, alle Panels, WebAudio-Sound, PWA |
-| `apps/server` | Node.js/TypeScript, WebSocket, serverautoritative Spielregeln, PostgreSQL- oder Dateispeicher |
+| `apps/server` | Node.js/TypeScript, WebSocket, serverautoritative Spielregeln, Supabase/PostgreSQL-Spielstände |
 | `apps/android` | Capacitor-Konfiguration für die Android-Debug-APK |
 | `packages/shared` | Gemeinsame Typen, Protokoll, Balance-Formeln |
 | `packages/game-data` | Datengetriebene Inhalte: Klassen/Skills, Items, Gegner, Welt/NPCs, Quests, Berufe/Rezepte, Pets, Möbel |

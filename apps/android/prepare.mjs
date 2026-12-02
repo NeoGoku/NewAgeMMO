@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 // Capacitor requests these permissions at runtime when WebView geolocation is
-// used. Preserve the configured WebView origin so existing IndexedDB is reused.
+// used. Preserve the configured WebView origin so existing account sessions are reused.
 const manifest = new URL('./android/app/src/main/AndroidManifest.xml', import.meta.url);
 let xml = await readFile(manifest, 'utf8');
 for (const name of ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']) {

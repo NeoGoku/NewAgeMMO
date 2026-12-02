@@ -7,7 +7,7 @@ import { mkItem, newChar, recalc, mailOverflow } from '../src/chars';
 import { pickMob } from '../src/geo-spawn'; import '../src/forge'; import '../src/endless'; import { initWorld, damageMob } from '../src/game';
 import { H } from '../src/handlers';
 import { G, type Player } from '../src/state';
-import { makeStore } from '../src/store-node';
+import { makeStore } from './store-fixture';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nam-exp-'));
 G.store = makeStore(); await G.store.init();

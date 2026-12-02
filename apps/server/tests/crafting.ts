@@ -5,7 +5,7 @@ import { enhMult } from '@nam/shared';
 import { invCount, mkItem, newChar, recalc } from '../src/chars';
 import { H } from '../src/handlers'; import '../src/crafting';
 import { G, type Player } from '../src/state';
-import { makeStore } from '../src/store-node';
+import { makeStore } from './store-fixture';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nam-craft-'));
 G.store = makeStore(); await G.store.init();

@@ -4,7 +4,7 @@ import { haversine, hash32 } from '@nam/shared';
 
 /**
  * Globales, kostenloses Geländemodell aus den öffentlichen OpenFreeMap-Vektorkacheln (OSM/ODbL, Zoom 14):
- * Landbedeckung, Landnutzung, Gewässer, POIs und Gebäudezahl je Kachel. Wird serverseitig geladen (Node und Solo-Worker),
+ * Landbedeckung, Landnutzung, Gewässer, POIs und Gebäudezahl je Kachel. Wird serverseitig geladen (Node),
  * im Speicher gecacht und rasterisiert (64×64 Zellen je Kachel, ≈ 38 m). Fällt der Abruf aus, gilt das Gelände als „unbekannt“ und das Spiel läuft weiter.
  */
 export const T = { other: 0, water: 1, forest: 2, grass: 3, farm: 4, residential: 5, commercial: 6, industrial: 7, rock: 8, wetland: 9 } as const;

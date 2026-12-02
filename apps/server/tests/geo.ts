@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'; import WebSocket from 'ws'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { haversine, GEO, GEO_TRAVEL_MODES, type Character } from '@nam/shared';
 import { createServer } from 'node:http';
-import { makeStore } from '../src/store-node';
+import { makeStore } from './store-fixture';
 const PORT = 8700 + Math.floor(Math.random() * 200); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nam-'));
 const requestsToRouter: any[] = [];
 const router = createServer(async (req, res) => {
@@ -76,7 +76,7 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms)); let fail = 0;
   const listen = (socket: WebSocket) => socket.on('message', d => { const m = JSON.parse(String(d)); if (m.rid && pend.has(m.rid)) pend.get(m.rid)(m); if (m.t === 'geo' && !m.off) geo = m; if (m.t === 'geoMotion') motion = m.position; if (m.t === 'geoRoute') route = m.route; });
   listen(ws);
   const req = (t: string, o: any = {}): Promise<any> => new Promise(r => { const id = ++rid; pend.set(id, r); ws.send(JSON.stringify({ t, rid: id, ...o })); setTimeout(() => r({ t: 'err', err: 'timeout' }), 4000); });
-  await req('register', { user: 'geo1', pass: 'secret12' }); const c = await req('createChar', { name: 'Geoer', cls: 'archer', look: { gender: 'm', face: 1, body: 1, hair: 2, hairColor: '#aa3311', tattoo: 0, skin: '#e0b090' } }); await req('enter', { id: c.id }); await sleep(500);
+  await req('resume', { token: 'geo1' }); const c = await req('createChar', { name: 'Geoer', cls: 'archer', look: { gender: 'm', face: 1, body: 1, hair: 2, hairColor: '#aa3311', tattoo: 0, skin: '#e0b090' } }); await req('enter', { id: c.id }); await sleep(500);
   let r = await req('geoPos', { lat: 52.52, lon: 13.4, acc: 10, mode: 'gps' }); ok(r.t === 'err', 'GPS ohne Einwilligung abgelehnt');
   await req('geoConsent', { on: true, gps: true }); await sleep(800); ok(geo && Array.isArray(geo.objs), 'Geo-Paket nach Einwilligung'); 
   r = await req('geoPos', { lat: 52.5219, lon: 13.4132, acc: 10, mode: 'gps' }); ok(r.t === 'ok', 'GPS-Position akzeptiert'); await sleep(1200);
@@ -177,7 +177,7 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms)); let fail = 0;
   ws = new WebSocket(`ws://localhost:${PORT}`);
   await new Promise<void>((resolve, reject) => { ws.on('open', resolve); ws.on('error', reject); });
   listen(ws);
-  await req('login', { user: 'geo1', pass: 'secret12' });
+  await req('resume', { token: 'geo1' });
   await req('enter', { id: c.id });
   await req('geoConsent', { on: true, gps: true });
   ok(geo.pending, 'GPS wartet nach Wiederanmeldung auf einen aktuellen Fix');

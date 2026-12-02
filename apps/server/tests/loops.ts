@@ -8,7 +8,7 @@ import { initWorld, useSkill } from '../src/game';
 import { recalc } from '../src/chars';
 import { H } from '../src/handlers';
 import { G, now, type Player } from '../src/state';
-import { makeStore } from '../src/store-node';
+import { makeStore } from './store-fixture';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nam-loops-'));
 G.store = makeStore(); await G.store.init();

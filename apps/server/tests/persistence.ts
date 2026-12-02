@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { placeNear } from '@nam/game-data';
 import { expToNext } from '@nam/shared';
-import { testAuth } from './legacy-auth';
+import { verifySession } from './session-fixture';
 import { createCore, type SockLike } from '../src/core';
 import { damageMob, locOf, partyHere, spawnMob } from '../src/game';
 import { setTerrainTile, T, tileXY } from '../src/geo-terrain';
 import { acceptQuest, recordRegionalVisit } from '../src/quests';
 import { exitScene } from '../src/world';
 import { G } from '../src/state';
-import { makeStore } from '../src/store-node';
+import { makeStore } from './store-fixture';
 
 class Client implements SockLike {
   readyState = 1;
@@ -56,12 +56,11 @@ process.env.DATA_DIR = dir;
 const progress = ({ gold, exp, level }: any) => ({ gold, exp, level });
 
 async function main() {
-  const core = await createCore(makeStore(), { testAuth });
+  const core = await createCore(makeStore(), { verifySession });
   const user = 'save_' + Date.now().toString(36);
-  const pass = 'test-only';
   const a = new Client();
   core.onConnection(a);
-  const reg = await a.request('register', { user, pass });
+  const reg = await a.request('resume', { token: user });
   assert.equal(reg.t, 'ok');
   const { id } = await a.request('createChar', {
     name: 'Hero ' + Date.now().toString(36),
@@ -99,7 +98,7 @@ async function main() {
 
   const b = new Client();
   core.onConnection(b);
-  assert.equal((await b.request('resume', { token: reg.token })).t, 'ok');
+  assert.equal((await b.request('resume', { token: user })).t, 'ok');
   assert.equal((await b.request('enter', { id })).t, 'err', 'a second socket must not take over an active character');
   const [logout, reconnect] = await Promise.all([a.request('logout'), b.request('enter', { id })]);
   assert.equal(logout.t, 'ok');

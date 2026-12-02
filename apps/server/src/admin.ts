@@ -14,7 +14,7 @@ const RECENT_LIMIT = 20;
 const ROSTER_LIMIT = 100;
 const NO_ACCESS = 'Keine Berechtigung';
 type AdminRequest = Record<string, unknown>;
-interface Restriction { account: string; muted: boolean; banned?: boolean; revokedTokens?: string[] }
+interface Restriction { account: string; muted: boolean; banned?: boolean }
 interface AdminState { audit: AdminAuditEntry[]; restrictions: Record<string, Restriction> }
 type AuditDocument = AdminAuditEntry[] | AdminState;
 
@@ -34,7 +34,6 @@ export async function createAdmin(
   let restrictions = Array.isArray(initial) ? {} : initial?.restrictions ?? {};
   const isMuted = (account: Account) => restrictions[account.id]?.muted ?? false;
   const isBanned = (account: Account) => restrictions[account.id]?.banned ?? account.banned ?? false;
-  const mayResume = (account: Account, hash: string) => !isBanned(account) && !restrictions[account.id]?.revokedTokens?.includes(hash);
 
   async function record(entry: AdminAuditEntry, next = restrictions) {
     const previous = await readDocument();
@@ -117,10 +116,9 @@ export async function createAdmin(
           } else {
             if (isBanned(account) === (cmd === 'ban')) return 'Die Account-Sperre ist bereits im gewünschten Zustand.';
             restriction.banned = cmd === 'ban';
-            if (cmd === 'ban') restriction.revokedTokens = account.tokens.filter(t => t.exp > now()).map(t => t.h);
           }
           const next = { ...restrictions, [account.id]: restriction };
-          if (!restriction.muted && !restriction.banned && !account.banned && !restriction.revokedTokens?.length) delete next[account.id];
+          if (!restriction.muted && !restriction.banned && !account.banned) delete next[account.id];
           await log(cmd, character ? `Charakter ${character.name}` : undefined, account.name, next);
           if (cmd === 'ban') disconnect(account.id);
           return {};
@@ -167,5 +165,5 @@ export async function createAdmin(
     });
   }
 
-  return { allows, handle, isMuted, isBanned, mayResume };
+  return { allows, handle, isMuted, isBanned };
 }

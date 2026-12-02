@@ -7,7 +7,7 @@ export interface OsmCache {
   putRegion(id: string, region: OsmRegion): Promise<void>;
 }
 
-/** Dokumentenspeicher. Standard: JSON-Dateien (Entwicklung). Mit DATABASE_URL: PostgreSQL (JSONB-Tabelle `docs`, siehe database/migrations). */
+/** Dokumentenspeicher für den Spielserver. Produktion verwendet die private PostgreSQL-Tabelle `nam_game.docs`. */
 export interface Store { init(): Promise<void>; get<T = any>(coll: string, id: string): Promise<T | null>; put(coll: string, id: string, doc: any): Promise<void>; putCharacters(characters: readonly Character[]): Promise<void>; del(coll: string, id: string): Promise<void>; all<T = any>(coll: string): Promise<T[]>; flush(): Promise<void>; geoUpsert?(id: string, kind: string, lat: number, lon: number, data?: any): void; geoDel?(id: string): void; geoNear?(kind: string, lat: number, lon: number, m: number): Promise<any[]>; osmCache?: OsmCache; kind: string; backup(): Promise<string> }
 export class MemoryStore implements Store {
   kind = 'memory'; data: Record<string, Record<string, any>> = {}; dirty = false;

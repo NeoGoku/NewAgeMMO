@@ -36,7 +36,7 @@ interface OverpassBuilding {
   geometry?: { lat?: number; lon?: number }[];
 }
 
-/** Optionaler dauerhafter Zwischenspeicher (z. B. IndexedDB im Solo-Modus): Regionen überleben Neustarts und verringern Overpass-Aufrufe. */
+/** Optionaler dauerhafter Zwischenspeicher: Regionen überleben Neustarts und verringern Overpass-Aufrufe. */
 export interface RegionPersist { get(id: string): Promise<{ until: number; buildings: GeoPropertyBuilding[] } | undefined>; put(id: string, value: { until: number; buildings: GeoPropertyBuilding[] }): Promise<void> }
 export class RegionalProperties {
   persist?: RegionPersist;

@@ -2,7 +2,7 @@ import { pathTalent } from '@nam/game-data';
 import { guildQuestAdd } from './guild-quest';
 import { initRun, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { finishTravel, leaveDungeon } from './world';
-import { publishProgress } from './character-save';
+import { pendingCharacterTransaction, publishProgress } from './character-save';
 import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
 import { RARE_MATS } from '@nam/game-data';
 import { DUNGEON_LAYOUT, dungeonRoomAt, dungeonX, RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, PET_TRAITS, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
@@ -281,6 +281,7 @@ export function worldTick() {
 }
 function revive(m: Mob) { m.dead = false; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.threat = {}; m.dmg = {}; m.target = null; m.phase = 0; m.skills = m.def.skills; m.fx = []; m.enrage = 0; m.windup = undefined; }
 function playerTick(p: Player, l: LocState, t: number, dt: number) {
+  if (pendingCharacterTransaction(p.id)) return;
   const st = p.st; const c = p.c;
   if (!p.online) { if (t - p.lastAct > 60000) { /* wird in index.ts aufgeräumt */ } }
   if (p.dead) { if (t >= p.deadUntil) respawn(p); return; }

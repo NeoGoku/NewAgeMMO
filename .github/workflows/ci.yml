@@ -17,6 +17,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=critical
       - run: npm run typecheck
       - run: npm test
+        env: { NAM_SMOKE_CLIENTS: 75 }
       - name: Integrationstest gegen PostgreSQL (Migrationen)
         env:
           DATABASE_URL: postgres://nam:nam@localhost:5432/nam

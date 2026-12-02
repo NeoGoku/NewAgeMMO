@@ -27,6 +27,6 @@ export function createSessionVerifier(
     const user = await response.json();
     if (user.id !== claims.sub || !UUID.test(user.id) || !user.email_confirmed_at || !user.email || user.is_anonymous) return;
     if (!await sessionExists(user.id, claims.session_id!)) return;
-    return { id: user.id, name: user.email, created: Date.parse(user.created_at), hash: '', salt: '', tokens: [] };
+    return { id: user.id, name: user.email, created: Date.parse(user.created_at) };
   };
 }

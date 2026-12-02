@@ -90,5 +90,5 @@ jobs:
           fail_on_unmatched_files: true
           generate_release_notes: true
           body: |
-            ${{ steps.android.outputs.enabled == 'true' && 'Android-APK mit geprüftem dauerhaftem Signierschlüssel. Beim einmaligen Wechsel von einer älteren Debug-APK zuerst den Solo-Spielstand exportieren.' || 'Web-Release. Eine ggf. beiliegende *-test-debug.apk ist nur eine Testversion mit wechselnder Debug-Signatur (kein Update über frühere Installationen; Solo-Spielstand vorher exportieren). Die dauerhaft signierte APK folgt, sobald der Signierschlüssel eingerichtet ist (siehe apps/android/README.md).' }}
+            ${{ steps.android.outputs.enabled == 'true' && 'Android-APK mit geprüftem dauerhaftem Signierschlüssel. Die App verwendet den Spielstand des Supabase-Kontos.' || 'Web-Release. Eine ggf. beiliegende *-test-debug.apk ist nur eine Testversion mit wechselnder Debug-Signatur (kein Update über frühere Installationen). Die dauerhaft signierte APK folgt, sobald der Signierschlüssel eingerichtet ist (siehe apps/android/README.md).' }}
             Browser und Windows-PWA sind über GitHub Pages verfügbar.

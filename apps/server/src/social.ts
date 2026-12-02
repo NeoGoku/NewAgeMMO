@@ -1,5 +1,5 @@
 import { hsync } from './pethouse';
-import { saveCharacterDocument } from './character-save';
+import { commitCharacterChanges, saveCharacterDocument } from './character-save';
 import { BAL, type ItemInst } from '@nam/shared';
 import { ITEMS, LOCS } from '@nam/game-data';
 import { G, now, uid, send, sys, toLoc, type Player, type Guild, type Party } from './state';
@@ -82,16 +82,76 @@ H.guildSkill = (p, m) => { const g = gOf(p); if (!g || rankOf(g, p) < 3) return 
 H.guildWar = (p, m) => { const g = gOf(p); if (!g || rankOf(g, p) < 3) return 'Nur der Anführer'; const o = [...G.guilds.values()].find(x => x.name.toLowerCase() === S(m.name, 20).toLowerCase()); if (!o || o === g) return 'Gilde nicht gefunden'; if (g.war && g.war.until > now()) return 'Bereits im Krieg'; if (o.war && o.war.until > now()) return 'Gegner ist im Krieg'; const until = now() + 24 * 3600e3; g.war = { vs: o.id, vsName: o.name, until, score: 0, theirScore: 0 }; o.war = { vs: g.id, vsName: g.name, until, score: 0, theirScore: 0 }; for (const x of [g, o]) { saveG(x); guildSend(x); for (const id of Object.keys(x.members)) sys(G.players.get(id), `⚔ Gildenkrieg: ${g.name} gegen ${o.name} (24 h). Kills in PvP-Zonen zählen!`, 'boss'); } };
 export function guildWarCheck() { for (const g of G.guilds.values()) if (g.war && g.war.until < now()) { const w = g.war; g.war = null; const won = w.score > w.theirScore; if (won) { g.gold += 5000; g.exp += 2000; guildLevel(g); } saveG(g); guildSend(g); for (const id of Object.keys(g.members)) sys(G.players.get(id), `Gildenkrieg beendet: ${w.score}:${w.theirScore} – ${won ? 'Sieg! +5000 Gildengold' : w.score === w.theirScore ? 'Unentschieden' : 'Niederlage'}`, 'boss'); } }
 // ---- Direkter Handel ----
-const tradeOf = (p: Player) => p.trade; const other = (t: NonNullable<Player['trade']>, p: Player) => G.players.get(t.a === p.id ? t.b : t.a)!;
+const tradeOf = (p: Player) => p.trade;
 function tradeView(t: NonNullable<Player['trade']>) { const v = (id: string) => ({ name: G.chars.get(id)!.name, gold: t.offers[id].gold, items: t.offers[id].uids.map(u => G.players.get(id)!.c.inventory.find(i => i.uid === u)).filter(Boolean), ready: t.ready[id] }); return { t: 'trade', a: { id: t.a, ...v(t.a) }, b: { id: t.b, ...v(t.b) } }; }
 const tradeSync = (t: NonNullable<Player['trade']>) => { const v = tradeView(t); send(G.players.get(t.a), v); send(G.players.get(t.b), v); };
 H.tradeRequest = (p, m) => { const q = findOn(m.name); if (!q || q === p || locOf(q) !== locOf(p)) return 'Spieler nicht am Ort'; if (p.trade || q.trade) return 'Bereits im Handel'; invite(p, q, 'trade'); sys(p, 'Handelsanfrage gesendet.'); };
 H.tradeAccept = (p, m) => { const inv = takeInvite(p, 'trade', S(m.from)); if (!inv) return 'Anfrage abgelaufen'; const o = G.players.get(inv.from); if (!o || !o.online || locOf(o) !== locOf(p) || o.trade || p.trade) return 'Nicht möglich'; const t = { id: uid('t'), a: o.id, b: p.id, offers: { [o.id]: { gold: 0, uids: [] as string[] }, [p.id]: { gold: 0, uids: [] as string[] } }, ready: { [o.id]: false, [p.id]: false } }; o.trade = p.trade = t; tradeSync(t); };
 H.tradeOffer = (p, m) => { const t = tradeOf(p); if (!t) return 'Kein Handel'; const gold = Math.max(0, Math.min(p.c.gold, Math.floor(Number(m.gold) || 0))); const uids = (Array.isArray(m.uids) ? m.uids : []).map((x: any) => S(x)).filter((u: string, i: number, a: string[]) => a.indexOf(u) === i && p.c.inventory.some(i => i.uid === u && ITEMS[i.id].tradable)).slice(0, 12); t.offers[p.id] = { gold, uids }; t.ready = { [t.a]: false, [t.b]: false }; tradeSync(t); };
-H.tradeConfirm = (p) => { const t = tradeOf(p); if (!t) return 'Kein Handel'; t.ready[p.id] = true; tradeSync(t); if (t.ready[t.a] && t.ready[t.b]) { const A = G.players.get(t.a)!, B = G.players.get(t.b)!; const oa = t.offers[A.id], ob = t.offers[B.id];
-    const okSide = (X: Player, o: typeof oa) => X.c.gold >= o.gold && o.uids.every(u => X.c.inventory.some(i => i.uid === u)); if (!okSide(A, oa) || !okSide(B, ob)) { cancelTrade(t, 'Handel ungültig.'); return; }
-    if (A.c.inventory.length - oa.uids.length + ob.uids.length > BAL.invSize || B.c.inventory.length - ob.uids.length + oa.uids.length > BAL.invSize) { cancelTrade(t, 'Inventar voll.'); return; }
-    const ia = oa.uids.map(u => takeUid(A.c.inventory, u, A.c.inventory.find(i => i.uid === u)!.qty)!), ib = ob.uids.map(u => takeUid(B.c.inventory, u, B.c.inventory.find(i => i.uid === u)!.qty)!); A.c.gold += ob.gold - oa.gold; B.c.gold += oa.gold - ob.gold; for (const i of ib) giveInst(A.c, i); for (const i of ia) giveInst(B.c, i); A.trade = B.trade = null; A.dirty = B.dirty = true; send(A, { t: 'trade', done: true }); send(B, { t: 'trade', done: true }); sys(A, 'Handel abgeschlossen.'); sys(B, 'Handel abgeschlossen.'); saveCharacterDocument(A.c); saveCharacterDocument(B.c); } };
+H.tradeConfirm = async p => {
+  const t = tradeOf(p);
+  if (!t) return 'Kein Handel';
+  t.ready[p.id] = true;
+  tradeSync(t);
+  if (!t.ready[t.a] || !t.ready[t.b]) return;
+
+  const a = G.players.get(t.a)!;
+  const b = G.players.get(t.b)!;
+  const offerA = t.offers[t.a];
+  const offerB = t.offers[t.b];
+  const valid = (player: Player, offer: typeof offerA) => player.c.gold >= offer.gold
+    && offer.uids.every(uid => player.c.inventory.some(item => item.uid === uid));
+  if (locOf(a) !== locOf(b) || !valid(a, offerA) || !valid(b, offerB)) {
+    cancelTrade(t, 'Handel ungültig.');
+    return;
+  }
+  const nextA = structuredClone(a.c);
+  const nextB = structuredClone(b.c);
+  const removeItems = (inventory: ItemInst[], uids: string[]) =>
+    uids.map(uid => takeUid(inventory, uid, inventory.find(item => item.uid === uid)!.qty)!);
+  const itemsA = removeItems(nextA.inventory, offerA.uids);
+  const itemsB = removeItems(nextB.inventory, offerB.uids);
+  if (!itemsA.every(item => giveInst(nextB, item)) || !itemsB.every(item => giveInst(nextA, item))) {
+    cancelTrade(t, 'Inventar voll.');
+    return;
+  }
+  const goldDelta = offerB.gold - offerA.gold;
+  nextA.gold += goldDelta;
+  nextB.gold -= goldDelta;
+  try {
+    const saved = await commitCharacterChanges([nextA, nextB], () => {
+      // A world reward may have arrived while PostgreSQL was writing the trade.
+      const liveItemsA = removeItems(a.c.inventory, offerA.uids);
+      const liveItemsB = removeItems(b.c.inventory, offerB.uids);
+      const receive = (player: Player, items: ItemInst[]) => {
+        for (const item of items) {
+          if (!giveInst(player.c, item)) {
+            player.c.mail.push({ id: uid('ml'), from: 'Handel', subject: 'Handel abgeschlossen',
+              gold: 0, items: [item], t: now() });
+            player.dirty = true;
+          }
+        }
+      };
+      receive(a, liveItemsB);
+      receive(b, liveItemsA);
+      a.c.gold += goldDelta;
+      b.c.gold -= goldDelta;
+    });
+    if (!saved) throw new Error('Andere Speicherung läuft');
+  } catch {
+    t.ready = { [t.a]: false, [t.b]: false };
+    if (a.trade === t && b.trade === t) tradeSync(t);
+    return 'Handel konnte nicht gespeichert werden. Bitte erneut bestätigen.';
+  }
+
+  a.trade = b.trade = null;
+  send(a, { t: 'trade', done: true });
+  send(b, { t: 'trade', done: true });
+  send(a, { t: 'char', c: a.c });
+  send(b, { t: 'char', c: b.c });
+  sys(a, 'Handel abgeschlossen.');
+  sys(b, 'Handel abgeschlossen.');
+};
 export function cancelTrade(t: NonNullable<Player['trade']>, why = 'Handel abgebrochen.') { for (const id of [t.a, t.b]) { const q = G.players.get(id); if (q) { q.trade = null; send(q, { t: 'trade', done: true, cancelled: true }); sys(q, why); } } }
 H.tradeCancel = (p) => { if (p.trade) cancelTrade(p.trade); };
 // ---- Duell ----

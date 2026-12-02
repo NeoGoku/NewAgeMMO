@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { testAuth } from './legacy-auth';
+import { verifySession as fixtureSession } from './session-fixture';
 import { createCore, type SockLike } from '../src/core';
-import { makeStore } from '../src/store-node';
+import { makeStore } from './store-fixture';
 import { MemoryStore } from '../src/store';
 
 class Client implements SockLike {
@@ -40,8 +40,10 @@ const oldDataDir = process.env.DATA_DIR;
 const oldEnvironment = process.env.ADMIN_USERS;
 process.env.DATA_DIR = tmp;
 process.env.ADMIN_USERS = 'Reserved';
+const revoked = new Set<string>();
+const verifySession = (token: string) => revoked.has(token) ? Promise.resolve(undefined) : fixtureSession(token);
 const store = makeStore();
-const core = await createCore(store, { testAuth, adminUsers: () => process.env.ADMIN_USERS });
+const core = await createCore(store, { verifySession, adminUsers: () => process.env.ADMIN_USERS });
 
 try {
   const unauthenticated = new Client();
@@ -53,14 +55,14 @@ try {
   const visitor = new Client();
   core.onConnection(keeper);
   core.onConnection(visitor);
-  const account = await keeper.request('register', { user: 'Keeper', pass: 'test-only' });
+  const account = await keeper.request('resume', { token: 'Keeper' });
   assert.equal(account.admin, false);
   const stored = await store.get('accounts', 'keeper');
   await store.put('accounts', 'keeper', { ...stored, admin: true });
-  assert.equal((await keeper.request('login', { user: 'Keeper', pass: 'test-only' })).admin, false);
+  assert.equal((await keeper.request('resume', { token: 'Keeper' })).admin, false);
   assert.equal((await keeper.request('admin', { cmd: 'stats' })).t, 'err');
 
-  assert.equal((await visitor.request('register', { user: 'Visitor', pass: 'test-only' })).t, 'ok');
+  assert.equal((await visitor.request('resume', { token: 'Visitor' })).t, 'ok');
   const { id } = await visitor.request('createChar', {
     name: 'Visitor', cls: 'archer',
     look: { gender: 'f', face: 0, body: 0, hair: 0, hairColor: '#552211', tattoo: 0, skin: '#ddaabb' }
@@ -113,7 +115,8 @@ try {
   const selecting = new Client();
   core.onConnection(playing);
   core.onConnection(selecting);
-  const { token } = await playing.request('login', { user: 'Visitor', pass: 'test-only' });
+  const token = 'Visitor:playing';
+  assert.equal((await playing.request('resume', { token })).t, 'ok');
   assert.equal((await selecting.request('resume', { token })).t, 'ok');
   assert.equal((await playing.request('enter', { id })).t, 'ok');
   assert.equal((await playing.request('admin', { cmd: 'mute', target: id })).t, 'err');
@@ -141,13 +144,12 @@ try {
   const returning = new Client();
   core.onConnection(returning);
   assert.equal((await returning.request('resume', { token })).t, 'err');
-  assert.equal((await returning.request('login', { user: 'Visitor', pass: 'test-only' })).err, 'Account gesperrt');
+  assert.equal((await returning.request('resume', { token: 'Visitor' })).err, 'Account gesperrt');
   const restricted = await keeper.request('admin', { cmd: 'dashboard' }) as { restrictions: unknown[]; audit: { action: string }[] };
   assert.deepEqual(restricted.restrictions, [{ account: 'Visitor', muted: false, banned: true }]);
   assert.deepEqual(restricted.audit.slice(0, 3).map(entry => entry.action), ['ban', 'unmute', 'mute']);
   assert.equal((await keeper.request('admin', { cmd: 'unban', account: 'visitor' })).t, 'ok');
-  assert.equal((await returning.request('resume', { token })).t, 'err', 'reversing a ban does not reauthorize a revoked token');
-  assert.equal((await returning.request('login', { user: 'Visitor', pass: 'test-only' })).t, 'ok');
+  assert.equal((await returning.request('resume', { token: 'Visitor' })).t, 'ok');
 
   assert.equal((await keeper.request('admin', { cmd: 'mute', name: 'Visitor' })).t, 'ok', 'an offline character resolves to its account');
   const racing = new Client();
@@ -161,53 +163,49 @@ try {
     if (collection === 'accounts' && key === 'visitor') { beganWriting(); await release; }
     await put(collection, key, value);
   };
-  const racingLogin = racing.request('login', { user: 'Visitor', pass: 'test-only' });
-  let racingToken: unknown;
+  const racingLogin = racing.request('resume', { token: 'Visitor' });
   try {
     await Promise.race([writing, racingLogin]);
     const racingBan = keeper.request('admin', { cmd: 'ban', account: 'Visitor' });
     await new Promise(resolve => setTimeout(resolve, 25));
     finishWriting();
-    racingToken = (await racingLogin).token;
-    assert.equal(typeof racingToken, 'string');
+    assert.equal((await racingLogin).t, 'ok');
     assert.equal((await racingBan).t, 'ok');
     assert.equal(racing.readyState, 3, 'a login completing concurrently is included when the ban closes sessions');
   } finally { finishWriting(); store.put = put; }
 
-  const expired = await store.get('accounts', 'keeper');
-  await store.put('accounts', 'keeper', { ...expired, tokens: [] });
+  revoked.add('Keeper');
   assert.equal((await keeper.request('admin', { cmd: 'dashboard' })).t, 'err', 'the server rechecks the active admin token');
 
   await core.shutdown();
-  const restarted = await createCore(makeStore(), { testAuth, adminUsers: () => process.env.ADMIN_USERS });
+  const restarted = await createCore(makeStore(), { verifySession, adminUsers: () => process.env.ADMIN_USERS });
   try {
     const admin = new Client();
     const player = new Client();
     restarted.onConnection(admin);
     restarted.onConnection(player);
-    assert.equal((await admin.request('login', { user: 'Keeper', pass: 'test-only' })).t, 'ok');
-    assert.equal((await player.request('login', { user: 'Visitor', pass: 'test-only' })).err, 'Account gesperrt');
+    assert.equal((await admin.request('resume', { token: 'Keeper:new' })).t, 'ok');
+    assert.equal((await player.request('resume', { token: 'Visitor' })).err, 'Account gesperrt');
     const dashboard = await admin.request('admin', { cmd: 'dashboard' }) as { restrictions: unknown[]; audit: { action: string }[] };
     assert.deepEqual(dashboard.restrictions, [{ account: 'Visitor', muted: true, banned: true }]);
     assert.deepEqual(dashboard.audit.slice(0, 2).map(entry => entry.action), ['ban', 'mute']);
     assert.equal((await admin.request('admin', { cmd: 'unban', name: 'Visitor' })).t, 'ok');
-    assert.equal((await player.request('resume', { token: racingToken })).t, 'err');
-    assert.equal((await player.request('login', { user: 'Visitor', pass: 'test-only' })).t, 'ok');
+    assert.equal((await player.request('resume', { token: 'Visitor' })).t, 'ok');
     assert.equal((await player.request('enter', { id })).t, 'ok');
     assert.equal((await player.request('chat', { ch: 'global', text: 'Noch gesperrt' })).t, 'err');
     assert.equal((await admin.request('admin', { cmd: 'unmute', account: 'Visitor' })).t, 'ok');
     assert.equal((await player.request('chat', { ch: 'global', text: 'Wieder frei' })).t, 'ok');
   } finally { await restarted.shutdown(); }
 
-  const soloStore = new MemoryStore();
-  await soloStore.put('accounts', 'keeper', { ...stored, admin: true });
-  const soloCore = await createCore(soloStore, { testAuth });
+  const unconfiguredStore = new MemoryStore();
+  await unconfiguredStore.put('accounts', 'keeper', { ...stored, admin: true });
+  const unconfiguredCore = await createCore(unconfiguredStore, { verifySession });
   try {
-    const solo = new Client();
-    soloCore.onConnection(solo, 'solo');
-    assert.equal((await solo.request('login', { user: 'Keeper', pass: 'test-only' })).admin, false);
-    assert.equal((await solo.request('admin', { cmd: 'stats' })).t, 'err');
-  } finally { await soloCore.shutdown(); }
+    const client = new Client();
+    unconfiguredCore.onConnection(client);
+    assert.equal((await client.request('resume', { token: 'Keeper:new' })).admin, false);
+    assert.equal((await client.request('admin', { cmd: 'stats' })).t, 'err');
+  } finally { await unconfiguredCore.shutdown(); }
 } finally {
   await core.shutdown();
   if (oldDataDir === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = oldDataDir;

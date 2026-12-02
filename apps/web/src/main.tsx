@@ -4,7 +4,6 @@ import { BUILD, ensureWorker, nativeApp, remoteBuild, remoteComplete, startUpdat
 import { UpdateBanner } from './ui/UpdatePanel';
 import { App } from './App';
 import { startAccount } from './game';
-import { invalidateLegacySaves } from './account';
 import { startViewportSync } from './viewport';
 import './styles.css';
 
@@ -19,7 +18,6 @@ function Client() {
 
 const root = createRoot(document.getElementById('root')!);
 function launch() {
-  invalidateLegacySaves();
   startAccount();
   root.render(<Client />);
 }

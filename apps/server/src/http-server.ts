@@ -14,7 +14,7 @@ import { WalkingNetwork, WALKING_NETWORK_MAX_BYTES } from './walking-network';
 import { readPropertyCatalog } from './property-file';
 export async function startGameServer(
   store: Store,
-  authentication: Pick<NonNullable<Parameters<typeof createCore>[1]>, 'verifySession' | 'testAuth'>,
+  authentication: Pick<NonNullable<Parameters<typeof createCore>[1]>, 'verifySession'>,
   cutoverStatus?: () => Promise<boolean>,
 ) {
   const port = Number(process.env.PORT || 8080);
@@ -111,7 +111,7 @@ export async function startGameServer(
     else fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
   });
   const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
-  wss.on('connection', (ws, req) => core.onConnection(ws as any, String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')));
+  wss.on('connection', ws => core.onConnection(ws as any));
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
       if (!alive.delete(ws)) ws.terminate();

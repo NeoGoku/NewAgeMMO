@@ -4,7 +4,7 @@ import type { Derived } from '@nam/shared';
 import type { MobDef, LocDef } from '@nam/game-data';
 import type { Store } from './store';
 export interface Fx { k: string; until: number; v: number; src?: string; next?: number }
-export interface Account { id: string; name: string; hash: string; salt: string; created: number; tokens: { h: string; exp: number }[]; admin?: boolean; banned?: boolean }
+export interface Account { id: string; name: string; created: number; admin?: boolean; banned?: boolean }
 export interface Player {
   id: string; c: Character; ws: SockLike; acc: Account; loc: string; x: number; y: number; dx: number; dy: number;
   target: string | null; auto: boolean; autoFarm: { until: number; hx: number; hy: number } | null; atkAt: number; cd: Record<string, number>; fx: Fx[];

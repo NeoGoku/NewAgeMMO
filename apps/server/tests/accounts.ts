@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createSessionVerifier } from '../src/supabase-auth';
 import { createCore, type SockLike } from '../src/core';
 import { MemoryStore } from '../src/store';
-import type { Account } from '../src/state';
+import { G, type Account } from '../src/state';
 
 const userId = 'c27029fc-cc88-4ee3-b367-3004146aee25';
 const sessionId = '1c42639e-41da-4a14-8ac9-36bc6685c983';
@@ -32,8 +32,9 @@ assert.equal(await verifier(token(claims)), undefined);
 console.log('✓ Supabase-Sitzungsprüfung: gültig, abgelaufen, widerrufen und abgelehnt');
 
 const accounts = new Map<string, Account>();
-for (const name of ['eins', 'zwei']) accounts.set(name, { id: name, name, created: Date.now(), hash: '', salt: '', tokens: [] });
-const core = await createCore(new MemoryStore(), { verifySession: async (token: string) => accounts.get(token) });
+for (const name of ['eins', 'zwei']) accounts.set(name, { id: name, name, created: Date.now() });
+const store = new MemoryStore();
+const core = await createCore(store, { verifySession: async (token: string) => accounts.get(token) });
 function connect() {
   let receive: (data: string) => void;
   let reply: (data: any) => void;
@@ -66,6 +67,37 @@ try {
   assert.equal((await otherDevice('enter', { id: created.id })).t, 'err');
   assert.equal((await first('logout')).t, 'ok');
   assert.equal((await otherDevice('enter', { id: created.id })).t, 'ok');
+
+  const peer = await second('createChar', { name: 'Figur Zwei', cls: 'tank', look: G.chars.get(created.id)!.look });
+  assert.equal((await second('enter', { id: peer.id })).t, 'ok');
+  assert.equal((await otherDevice('tradeRequest', { name: 'Figur Zwei' })).t, 'ok');
+  assert.equal((await second('tradeAccept', { from: created.id })).t, 'ok');
+  const firstGold = G.chars.get(created.id)!.gold;
+  const secondGold = G.chars.get(peer.id)!.gold;
+  assert.equal((await otherDevice('tradeOffer', { gold: 7 })).t, 'ok');
+  assert.equal((await otherDevice('tradeConfirm')).t, 'ok');
+
+  const putCharacters = store.putCharacters;
+  store.putCharacters = async () => { throw new Error('test trade write failure'); };
+  try {
+    assert.equal((await second('tradeConfirm')).t, 'err');
+    assert.equal(G.chars.get(created.id)!.gold, firstGold);
+    assert.equal(G.chars.get(peer.id)!.gold, secondGold);
+  } finally { store.putCharacters = putCharacters; }
+
+  assert.equal((await otherDevice('tradeConfirm')).t, 'ok');
+  assert.equal((await second('tradeConfirm')).t, 'ok');
+  assert.equal((await store.get('chars', created.id)).gold, firstGold - 7);
+  assert.equal((await store.get('chars', peer.id)).gold, secondGold + 7);
+  console.log('✓ Handel: fehlgeschlagene Speicherung und atomarer Wiederholungsversuch');
+
+  assert.equal((await otherDevice('duel', { name: 'Figur Zwei' })).t, 'ok');
+  assert.equal((await second('duelAccept', { from: created.id })).t, 'ok');
+  assert.equal(G.players.get(created.id)!.duel?.opp, peer.id);
+  assert.equal(G.players.get(peer.id)!.duel?.opp, created.id);
+  assert.equal((await second('logout')).t, 'ok');
+  assert.equal(G.players.get(created.id)!.duel, null);
+  console.log('✓ Duell: Annahme und Auflösung beim Abmelden');
 } finally {
   await core.shutdown();
 }

@@ -1,0 +1,20 @@
+name: Live-Kartenanbieter
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['.github/workflows/provider-smoke.yml', 'scripts/check-map-providers.mjs', 'apps/web/src/geo/map-style.ts']
+
+permissions:
+  contents: read
+
+jobs:
+  providers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/check-map-providers.mjs
+      - run: python3 scripts/check-aerial-sources.py

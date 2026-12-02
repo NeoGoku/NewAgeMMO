@@ -15,16 +15,9 @@ import { geoTick } from './geo'; import type { WalkingNetwork } from './walking-
 import { configureRouting } from './geo-routing'; import './social'; import './dungeons'; import './crafting'; import './forge'; import './endless'; import './market'; import './pethouse'; import './achievements';
 export interface SockLike { readyState: number; send(d: string): void; close(): void; on(ev: 'message' | 'close', fn: (d?: any) => void): void }
 export const log = (ev: string, d: any = {}) => console.log(JSON.stringify({ t: new Date().toISOString(), ev, ...d }));
-interface Conn { validating?: boolean; ws: SockLike; ip: string; acc?: Account; token?: string; p?: Player; rid: number; tokens: number; tokAt: number }
+interface Conn { validating?: boolean; ws: SockLike; acc?: Account; token?: string; p?: Player; rid: number; tokens: number; tokAt: number }
 const LOOK_OK = (l: any): l is Look => l && ['m', 'f'].includes(l.gender) && [l.face, l.body, l.hair, l.tattoo].every((n: any) => Number.isInteger(n) && n >= 0 && n < 12) && /^#[0-9a-fA-F]{6}$/.test(l.hairColor) && /^#[0-9a-fA-F]{6}$/.test(l.skin);
-interface TestAuth {
-  key(token: string): string;
-  register(user: string, password: string): Promise<{ acc?: Account; token?: string; err?: string }>;
-  login(user: string, password: string, ip: string, banned?: (acc: Account) => boolean): Promise<{ acc?: Account; token?: string; err?: string }>;
-  resume(token: string, allowed?: (acc: Account, hash: string) => boolean): Promise<{ acc?: Account; err?: string }>;
-}
-
-export async function createCore(store: Store, opts: { verifySession?: (token: string) => Promise<Account | undefined>; testAuth?: TestAuth; backupEveryMs?: number; propertyCatalog?: unknown; adminUsers?: () => string | undefined; routingUrl?: string; walkingNetwork?: () => Promise<WalkingNetwork> } = {}) {
+export async function createCore(store: Store, opts: { verifySession: (token: string) => Promise<Account | undefined>; backupEveryMs?: number; propertyCatalog?: unknown; adminUsers?: () => string | undefined; routingUrl?: string; walkingNetwork?: () => Promise<WalkingNetwork> }) {
   const prob = validateData(); if (prob.length) throw new Error('Spieldaten-Fehler: ' + prob.slice(0, 10).join('; '));
   configureRouting(opts.routingUrl, opts.walkingNetwork);
   configureProperties(opts.propertyCatalog);
@@ -66,8 +59,8 @@ export async function createCore(store: Store, opts: { verifySession?: (token: s
     }
   });
   let stopping = false;
-  function onConnection(ws: SockLike, ip = '') {
-    const conn: Conn = { ws, ip, rid: 0, tokens: 60, tokAt: now() };
+  function onConnection(ws: SockLike) {
+    const conn: Conn = { ws, rid: 0, tokens: 60, tokAt: now() };
     connections.add(conn);
     const connectionId = uid('conn');
     send({ online: true, ws } as any, { t: 'hello', v: 1, server: 'NewAgeMMO', time: now() });
@@ -88,44 +81,27 @@ export async function createCore(store: Store, opts: { verifySession?: (token: s
   const reply = (conn: Conn, m: any, r: any) => { const out = typeof r === 'string' ? { t: 'err', rid: m.rid, err: r } : { t: 'ok', rid: m.rid, ...(r && typeof r === 'object' ? r : {}) }; conn.ws.readyState === 1 && conn.ws.send(JSON.stringify(out)); };
   async function onMsg(conn: Conn, m: any, receivedAt: number) {
     const ws = conn.ws; const R = (r: any) => reply(conn, m, r);
-    if (opts.verifySession && (m.t === 'resume' || m.t === 'refreshSession')) {
+    if (m.t === 'resume' || m.t === 'refreshSession') {
       const token = typeof m.token === 'string' ? m.token : '';
       const account = await opts.verifySession(token);
-      if (!account || admin?.isBanned(account)) return R('Sitzung ungültig. Bitte erneut anmelden.');
+      if (!account) return R('Sitzung ungültig. Bitte erneut anmelden.');
       if (conn.acc && conn.acc.id !== account.id) return R('Bitte zuerst abmelden.');
-      if (ws.readyState !== 1 || stopping) return;
-      if (!conn.acc) {
-        const key = account.name.toLowerCase();
-        await accounts.run(key, () => store.put('accounts', key, account));
-      }
-      if (ws.readyState !== 1 || stopping) return;
-      conn.acc = account;
-      conn.token = token;
-      return R({ user: account.name, chars: charList(account), admin: admin?.allows(account.name) ?? false });
-    }
-    const testAuth = opts.testAuth;
-    if (testAuth && (m.t === 'register' || m.t === 'login' || m.t === 'resume')) {
-      if (conn.p) return R('Zuerst Charakter abmelden');
-      const user = String(m.user || '');
-      const pass = String(m.pass || '');
-      const providedToken = String(m.token || '');
-      const key = m.t === 'resume' ? testAuth.key(providedToken) : user.toLowerCase();
+      const key = account.name.toLowerCase();
       return accounts.run(key, async () => {
         if (ws.readyState !== 1 || stopping) return;
-        if (m.t === 'register' && admin?.allows(user)) return R('Benutzername bereits vergeben');
-        const result = m.t === 'resume' ? await testAuth.resume(providedToken, admin?.mayResume) :
-          m.t === 'register' ? await testAuth.register(user, pass) : await testAuth.login(user, pass, conn.ip, admin?.isBanned);
-        if (!result.acc) return R(result.err);
-        if (m.t !== 'resume') await G.store.flush();
+        if (admin?.isBanned(account)) return R('Account gesperrt');
+        if (!conn.acc || conn.acc.name !== account.name) {
+          await store.put('accounts', key, account);
+          await store.flush();
+        }
         if (ws.readyState !== 1 || stopping) return;
-        conn.acc = result.acc;
-        const token = 'token' in result && typeof result.token === 'string' ? result.token : providedToken;
-        if (admin) conn.token = token;
-        return R({ token, user: result.acc.name, chars: charList(result.acc), admin: admin?.allows(result.acc.name) ?? false });
+        conn.acc = account;
+        conn.token = token;
+        R({ user: account.name, chars: charList(account), admin: admin?.allows(account.name) ?? false });
       });
     }
     if (!conn.acc) return R('Nicht angemeldet');
-    if (opts.verifySession && (m.t === 'enter' || m.t === 'createChar' || m.t === 'deleteChar')) {
+    if (m.t === 'enter' || m.t === 'createChar' || m.t === 'deleteChar') {
       if ((await opts.verifySession(conn.token!))?.id !== conn.acc.id) return R('Sitzung ungültig. Bitte erneut anmelden.');
       if (ws.readyState !== 1 || stopping) return;
     }
@@ -190,9 +166,7 @@ export async function createCore(store: Store, opts: { verifySession?: (token: s
         const actor = conn.acc;
         return R(await admin.handle(actor, m, async () => {
           if (ws.readyState !== 1 || admin.isBanned(actor)) return false;
-          const verified = opts.verifySession
-            ? await opts.verifySession(conn.token!)
-            : (await testAuth?.resume(conn.token!, admin.mayResume))?.acc;
+          const verified = await opts.verifySession(conn.token!);
           return verified?.id === actor.id;
         }));
       }
@@ -211,12 +185,14 @@ export async function createCore(store: Store, opts: { verifySession?: (token: s
   function charList(acc: Account) { return [...G.chars.values()].filter(c => c.accountId === acc.id).map(summary); }
   function makePlayer(c: any, ws: SockLike, acc: Account): Player { return { id: c.id, c, ws, acc, loc: c.loc, x: 50, y: 78, dx: 50, dy: 78, target: null, auto: false, autoFarm: null, atkAt: 0, cd: {}, fx: [], partyId: null, combatUntil: 0, travel: null, gather: null, pending: null, rid: 0, tokens: 30, tokAt: now(), summons: [], dead: false, deadUntil: 0, st: derive(c.cls, 1, c.attrs, { atk: 0, def: 0, mdef: 0, hp: 0, res: 0, attrs: {} }), pvpSt: null, mods: {}, duel: null, trade: null, lastChat: 0, evq: [], petAt: 0, hits: 0, resAcc: 0, houseId: null, houseFloor: 0, online: true, shield: 0, lastMsgSec: 0, stunnedUntil: 0, invites: [], dirty: false, lastAct: now() }; }
   async function logout(p: Player) {
-    if (G.players.get(p.id) !== p) return; p.online = false; leaveDungeon(p); if (p.trade) cancelTrade(p.trade); leaveParty(p); leaveHouseSilent(p); G.locs.get(p.loc)?.players.delete(p); if (p.travel) { p.loc = p.travel.to; p.c.loc = p.loc; }
+    if (G.players.get(p.id) !== p) return;
+    let transaction: Promise<void> | undefined;
+    while ((transaction = pendingCharacterTransaction(p.id))) await transaction;
+    p.online = false; leaveDungeon(p); if (p.trade) cancelTrade(p.trade); leaveParty(p); leaveHouseSilent(p); G.locs.get(p.loc)?.players.delete(p); if (p.travel) { p.loc = p.travel.to; p.c.loc = p.loc; }
     p.c.lastSeen = now(); p.c.x = p.x; p.c.y = p.y; p.c.loc = p.loc; if (p.duel) { const o = G.players.get(p.duel.opp); if (o) o.duel = null; p.duel = null; } if (p.dead) { p.c.hp = Math.ceil(p.st.maxHp * .5); } await saveCharacter(p, true); if (G.players.get(p.id) === p) { G.players.delete(p.id); G.byName.delete(p.c.name.toLowerCase()); }
     log('logout', { name: p.c.name, lvl: p.c.level });
   }
   async function checkSessions() {
-    if (!opts.verifySession) return;
     for (const conn of connections) {
       const token = conn.token;
       if (!token || conn.ws.readyState !== 1 || conn.validating) continue;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { testAuth } from './legacy-auth';
+import { verifySession } from './session-fixture';
 import { createCore, type SockLike } from '../src/core';
 import { MemoryStore } from '../src/store';
 import { G } from '../src/state';
@@ -89,14 +89,14 @@ class FailableStore extends MemoryStore {
 }
 
 const store = new FailableStore();
-const core = await createCore(store, { testAuth, propertyCatalog: imported });
+const core = await createCore(store, { verifySession, propertyCatalog: imported });
 let buyerId = '';
 let restoredTenantId = '';
 try {
   const player = async (name: string) => {
     const socket = new Socket();
     core.onConnection(socket);
-    assert.equal((await socket.req('register', { user: name, pass: 'a-password' })).t, 'ok');
+    assert.equal((await socket.req('resume', { token: name })).t, 'ok');
     const { id } = await socket.req('createChar', {
       name, cls: 'archer',
       look: { gender: 'm', face: 1, body: 1, hair: 2, hairColor: '#aa3311', tattoo: 0, skin: '#e0b090' },
@@ -256,7 +256,7 @@ try {
 }
 G.chars.clear();
 G.houses.clear();
-const restarted = await createCore(store, { testAuth });
+const restarted = await createCore(store, { verifySession });
 try {
   const owner = G.chars.get(buyerId)!;
   const house = G.houses.get(owner.houseId!);

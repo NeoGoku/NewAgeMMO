@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { GEO_ANCHORS } from '@nam/game-data';
-import { testAuth } from './legacy-auth';
+import { verifySession } from './session-fixture';
 import { createCore, type SockLike } from '../src/core';
 import { damageMob, worldTick } from '../src/game';
 import { geoObjects } from '../src/geo-world';
@@ -37,7 +37,7 @@ class Client implements SockLike {
 }
 
 const store = new MemoryStore();
-const core = await createCore(store, { testAuth });
+const core = await createCore(store, { verifySession });
 const [lat, lon] = GEO_ANCHORS.daemonenkluft;
 const tile = tileXY(lat, lon);
 for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) setTerrainTile({
@@ -52,7 +52,7 @@ try {
   for (const name of ['Mirae', 'Tarvek', 'Borin']) {
     const client = new Client();
     core.onConnection(client);
-    assert.equal((await client.request('register', { user: name, pass: 'test-pass' })).t, 'ok');
+    assert.equal((await client.request('resume', { token: name })).t, 'ok');
     const { id } = await client.request('createChar', { name, cls: 'archer', look: { gender: 'm', face: 1, body: 1, hair: 2, hairColor: '#aa3311', tattoo: 0, skin: '#e0b090' } });
     assert.equal((await client.request('enter', { id })).t, 'ok');
     const p = G.players.get(id)!;

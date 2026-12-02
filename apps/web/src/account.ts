@@ -38,11 +38,3 @@ const errors: Record<string, string> = {
 
 export const authError = (error: { code?: string }) => errors[error.code ?? '']
   ?? 'Die Kontoanfrage konnte nicht abgeschlossen werden. Bitte versuche es erneut.';
-
-export function invalidateLegacySaves() {
-  try {
-    for (const key of Object.keys(localStorage)) {
-      if (/^nam\.(token(?:\.|$)|cloud\.|server$)/.test(key)) localStorage.removeItem(key);
-    }
-  } catch { /* Alte Daten werden auch bei blockiertem Browserspeicher nie gelesen. */ }
-}

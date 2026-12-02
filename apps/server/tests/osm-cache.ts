@@ -4,7 +4,7 @@ import pg from 'pg';
 import type { GeoObj } from '@nam/shared';
 import { OsmPoints, OSM_POINT_LIMIT } from '../src/geo-osm';
 import { OSM_REGION_LIMIT } from '../src/osm-store-pg';
-import { makeStore } from '../src/store-node';
+import { makeStore } from './store-fixture';
 
 const url = process.env.DATABASE_URL;
 assert(url, 'DATABASE_URL must point to a database that permits creating a test schema');

@@ -20,13 +20,27 @@ jobs:
       - name: Straßendaten rund um Braunschweig zuschneiden
         run: |
           sudo apt-get install -y osmium-tool
-          curl --fail --silent --show-error --location --retry 2 --max-time 240 \
-            https://download.geofabrik.de/europe/germany/niedersachsen-latest.osm.pbf \
-            --output "$RUNNER_TEMP/niedersachsen.osm.pbf"
-          mkdir "$RUNNER_TEMP/routing"
-          osmium extract --bbox 10.45,52.21,10.62,52.34 --strategy complete_ways \
-            --output "$RUNNER_TEMP/routing/braunschweig.osm.pbf" "$RUNNER_TEMP/niedersachsen.osm.pbf"
-          echo "VALHALLA_DATA_DIR=$RUNNER_TEMP/routing" >> "$GITHUB_ENV"
+          work="$RUNNER_TEMP/routing"
+          mkdir "$work"
+          # Download a city-sized OSM road graph before trying the full regional extract.
+          query='[out:xml][timeout:60];way["highway"](52.246,10.504,52.285,10.555);(._;>;);out;'
+          for endpoint in https://overpass-api.de/api/interpreter https://overpass.kumi.systems/api/interpreter; do
+            if curl --fail --silent --show-error --max-time 95 --data-urlencode "data=$query" "$endpoint" --output "$RUNNER_TEMP/roads.osm" &&
+              ! grep -q '<remark>' "$RUNNER_TEMP/roads.osm" &&
+              osmium cat "$RUNNER_TEMP/roads.osm" -f pbf -o "$work/braunschweig.osm.pbf" --overwrite &&
+              osmium fileinfo --extended --get=data.count.ways "$work/braunschweig.osm.pbf" | awk '$1 > 100 { found=1 } END { exit !found }'; then
+              break
+            fi
+            rm -f "$work/braunschweig.osm.pbf"
+          done
+          if [[ ! -s "$work/braunschweig.osm.pbf" ]]; then
+            curl --fail --silent --show-error --location --retry 1 --max-time 180 \
+              https://download.geofabrik.de/europe/germany/niedersachsen-latest.osm.pbf \
+              --output "$RUNNER_TEMP/niedersachsen.osm.pbf"
+            osmium extract --bbox 10.45,52.21,10.62,52.34 --strategy complete_ways \
+              --output "$work/braunschweig.osm.pbf" "$RUNNER_TEMP/niedersachsen.osm.pbf"
+          fi
+          echo "VALHALLA_DATA_DIR=$work" >> "$GITHUB_ENV"
       - name: Graph bauen und Fuß- sowie Autoroute prüfen
         run: |
           docker compose up -d --wait --wait-timeout 360 valhalla
