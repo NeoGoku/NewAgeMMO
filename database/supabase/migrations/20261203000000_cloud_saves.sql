@@ -28,13 +28,13 @@ alter table public.cloud_characters enable row level security;
 
 -- Jeder sieht und ändert ausschließlich eigene Zeilen. Direkte INSERT/UPDATE sind gesperrt; Schreiben nur über die Funktionen unten.
 drop policy if exists profiles_select on public.cloud_profiles;
-create policy profiles_select on public.cloud_profiles for select using (user_id = auth.uid());
+create policy profiles_select on public.cloud_profiles for select to authenticated using (user_id = auth.uid() and not coalesce((auth.jwt()->>'is_anonymous')::boolean,false));
 drop policy if exists profiles_upsert on public.cloud_profiles;
-create policy profiles_upsert on public.cloud_profiles for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy profiles_upsert on public.cloud_profiles for all to authenticated using (user_id = auth.uid() and not coalesce((auth.jwt()->>'is_anonymous')::boolean,false)) with check (user_id = auth.uid() and not coalesce((auth.jwt()->>'is_anonymous')::boolean,false));
 drop policy if exists chars_select on public.cloud_characters;
-create policy chars_select on public.cloud_characters for select using (user_id = auth.uid());
+create policy chars_select on public.cloud_characters for select to authenticated using (user_id = auth.uid() and not coalesce((auth.jwt()->>'is_anonymous')::boolean,false));
 drop policy if exists chars_delete on public.cloud_characters;
-create policy chars_delete on public.cloud_characters for delete using (user_id = auth.uid());
+create policy chars_delete on public.cloud_characters for delete to authenticated using (user_id = auth.uid() and not coalesce((auth.jwt()->>'is_anonymous')::boolean,false));
 revoke insert, update on public.cloud_characters from anon, authenticated;
 revoke all on public.cloud_profiles, public.cloud_characters from anon;
 
@@ -42,10 +42,11 @@ revoke all on public.cloud_profiles, public.cloud_characters from anon;
 -- p_base_rev = 0: neuer Charakter. Sonst muss p_base_rev der aktuellen Cloud-Version entsprechen.
 -- Rückgabe: {"ok":true,"rev":n} | {"ok":false,"conflict":true,"rev":n} | {"ok":true,"unchanged":true,"rev":n}
 create or replace function public.cloud_push_character(p_char_id text, p_base_rev bigint, p_payload jsonb, p_checksum text, p_device text, p_schema int default 1)
-returns jsonb language plpgsql security invoker set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := auth.uid(); cur public.cloud_characters; n int;
 begin
-  if uid is null then raise exception 'Nicht angemeldet' using errcode = '28000'; end if;
+  if uid is null or coalesce((auth.jwt()->>'is_anonymous')::boolean,false) then raise exception 'Nicht angemeldet' using errcode = '28000'; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(uid::text, 0));
   select * into cur from public.cloud_characters where user_id = uid and char_id = p_char_id for update;
   if not found then
     if p_base_rev <> 0 then return jsonb_build_object('ok', false, 'conflict', true, 'rev', 0); end if;
@@ -61,3 +62,6 @@ begin
 end $$;
 revoke all on function public.cloud_push_character(text, bigint, jsonb, text, text, int) from public, anon;
 grant execute on function public.cloud_push_character(text, bigint, jsonb, text, text, int) to authenticated;
+
+grant select, delete on public.cloud_characters to authenticated;
+grant select, insert, update, delete on public.cloud_profiles to authenticated;
