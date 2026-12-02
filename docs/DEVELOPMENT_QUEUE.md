@@ -66,3 +66,9 @@
 ## Sitzung 6 – Stand
 Erledigt: Monster-Vielfalt/Legendäre/Regionale, Schmiede (Affixe, Sockel, Edelsteine, Verzauberung, Zerlegen), Überlaufpost, Auto-Farm-Logik, Endlosturm/Bossansturm, neue Pets/Reittiere, Gildenforschung, Erfolge, Legenden-Questkette.
 Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobilien regional, 4 weitere Luftbildquellen, OSRM im Solo-Browser, Mobil-Fixes, Schlüssel-Skript. Offen: Supabase-Projekt+Variablen, Signierschlüssel, Geräteabnahme, ALKIS/Gebäudezugang.
+
+## Offene Produktionsabnahme nach Kartenkorrektur
+
+- Supabase-Live-Registrierung mit Bestätigung und Passwort-Reset, Kontositzung und Cloud-Spielstand auf zwei Geräten mit einem separaten Testkonto prüfen.
+- Native Android-APK, iOS Safari/PWA und Windows abnehmen. Externe Straßen-, Satelliten- und Routinganbieter sowie Aktualisierung einer bereits installierten PWA prüfen.
+- Früheren Solo-Modus und Erhalt alter lokaler Spielstände aus `6aa0b74` mit dem Supabase-Kontoschnitt abgleichen. PvP- und Handelsabläufe, Audio und verbleibende GDD-Pfade vollständig abnehmen.

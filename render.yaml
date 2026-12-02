@@ -5,6 +5,7 @@ services:
     runtime: docker
     dockerfilePath: infrastructure/Dockerfile
     plan: free
+    autoDeployTrigger: checksPass
     healthCheckPath: /health
     envVars:
       - { key: DATABASE_URL, sync: false }

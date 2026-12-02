@@ -137,3 +137,9 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 - Phase 2: Dungeon-Läufe benutzen begehbare Kammern und den vorhandenen Echtzeitkampf. Neonkrater endet in Omega-Primes Reaktorkammer.
 - Phase 2: Klassenpfade, Miras verzweigte Signalquest, größenabhängige Innenräume, direkte Immobilieninteraktion und drei zusätzliche Gebietspunkte.
 - Phase 3: Durchgehende Dungeongänge, Minikarte, Rastpunkte, optionale Wächter, Pfadtalente, Vorlagen und begehbare Gildenetagen umgesetzt.
+
+## Kartenregression und Veröffentlichung
+
+- `6aa0b74` registrierte die IDs `sh` und `mv` zusätzlich zu den vorhandenen Einträgen aus `39ded4e`. MapLibre wies dadurch sogar die Standardkarte beim Start zurück. Die zusätzlichen Quellen haben eigene IDs. Der Stilvalidator meldet die Dubletten im alten Stand. Der Chromium-Test prüft Kartenstart, Straßenkacheln und 21 Typ-/Style-Kombinationen mit Testkacheln.
+- CI prüft Sitzungsverifikation an Auth-Fixtures, WebSocket-Spielabläufe und PostgreSQL/PostGIS mit temporären Testdaten. Pages und Release benötigen das CI-Ergebnis. Der Render-Build prüft Typen, Tests und den Web-Build. Für Live-Abnahme sind echte E-Mail- und Geräteflüsse sowie externe Dienstprüfungen erforderlich.
+- Der Online-Kontoschnitt in `ca88c8b` entfernte die frühere Solo-Implementierung einschließlich lokaler Worker-Spielstände und Export. Alte Solo-Funktionalität und der Bezug zum GDD bleiben offen. Bestehende Produktionsdaten wurden für die Kartenkorrektur nicht migriert.

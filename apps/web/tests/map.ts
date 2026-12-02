@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import './markers';
 import { GEO_ANCHORS, QUESTS } from '@nam/game-data';
 import { distanceLabel, questCategory, questPins } from '../src/geo/quest-map';
@@ -19,6 +20,10 @@ saveMapPreferences({ ...saved, brightness: 83 });
 assert.equal(mapPreferences().brightness, 83);
 saveMapPreferences(saved);
 assert.deepEqual(mapPreferences(), saved);
+for (const { id: kind } of MAP_TYPES) {
+  const errors = validateStyleMin(mapStyle({ ...saved, kind }));
+  assert.deepEqual(errors.map(error => error.message), [], kind);
+}
 const satellite = mapStyle(saved);
 assert.equal(satellite.layers.find(l => l.id === 'osm')?.layout?.visibility, 'none');
 assert.equal(satellite.layers.find(l => l.id === 'satellite')?.layout?.visibility, 'visible');

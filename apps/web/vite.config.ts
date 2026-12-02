@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'; import { existsSync } from 'node:fs'; import { execSync } from 'node:child_process'; import react from '@vitejs/plugin-react'; import { VitePWA } from 'vite-plugin-pwa';
 const git = (cmd: string) => { try { return execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
-const commit = process.env.GITHUB_SHA || git('git rev-parse HEAD') || 'unbekannt';
-const dirty = !process.env.GITHUB_SHA && !!git('git status --porcelain');
+const commit = process.env.GITHUB_SHA || process.env.RENDER_GIT_COMMIT || git('git rev-parse HEAD') || 'unbekannt';
+const dirty = !process.env.GITHUB_SHA && !process.env.RENDER_GIT_COMMIT && !!git('git status --porcelain');
 // Release nur, wenn der Build wirklich von einem Tag stammt bzw. ein Tag erreichbar ist; sonst keine erfundene Versionsnummer.
 const release = process.env.GITHUB_REF_TYPE === 'tag' ? (process.env.GITHUB_REF_NAME ?? '') : git('git describe --tags --abbrev=0');
 const build = { buildId: commit.slice(0, 12) + (dirty ? '+lokal' : ''), commit, release, builtAt: new Date().toISOString() };

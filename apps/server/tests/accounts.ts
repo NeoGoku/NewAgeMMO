@@ -1,7 +1,35 @@
 import assert from 'node:assert/strict';
+import { createSessionVerifier } from '../src/supabase-auth';
 import { createCore, type SockLike } from '../src/core';
 import { MemoryStore } from '../src/store';
 import type { Account } from '../src/state';
+
+const userId = 'c27029fc-cc88-4ee3-b367-3004146aee25';
+const sessionId = '1c42639e-41da-4a14-8ac9-36bc6685c983';
+const claims = { sub: userId, session_id: sessionId, exp: Math.floor(Date.now() / 1000) + 60 };
+const token = (data: typeof claims) => 'fixture.' + Buffer.from(JSON.stringify(data)).toString('base64url') + '.fixture';
+let active = true;
+let status = 200;
+let authRequests = 0;
+const verifier = createSessionVerifier('https://auth.example', 'test-publishable-key', async (user, session) => {
+  assert.equal(user, userId);
+  assert.equal(session, sessionId);
+  return active;
+}, async (endpoint, request) => {
+  authRequests++;
+  assert.equal(String(endpoint), 'https://auth.example/auth/v1/user');
+  assert.equal(new Headers(request?.headers).get('authorization'), 'Bearer ' + token(claims));
+  return Response.json({ id: userId, email: 'account@example.com', email_confirmed_at: '2026-01-01', created_at: '2026-01-01' }, { status });
+});
+assert.equal(await verifier(token({ ...claims, exp: 1 })), undefined);
+assert.equal(authRequests, 0);
+assert.equal((await verifier(token(claims)))?.id, userId);
+active = false;
+assert.equal(await verifier(token(claims)), undefined);
+active = true;
+status = 401;
+assert.equal(await verifier(token(claims)), undefined);
+console.log('✓ Supabase-Sitzungsprüfung: gültig, abgelaufen, widerrufen und abgelehnt');
 
 const accounts = new Map<string, Account>();
 for (const name of ['eins', 'zwei']) accounts.set(name, { id: name, name, created: Date.now(), hash: '', salt: '', tokens: [] });

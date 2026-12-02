@@ -5,7 +5,10 @@ on:
 permissions: { contents: write }
 concurrency: { group: public-release, cancel-in-progress: false }
 jobs:
+  regression:
+    uses: ./.github/workflows/ci.yml
   release:
+    needs: regression
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,8 +17,6 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: npm ci --no-audit --no-fund
-      - run: npm run typecheck
-      - run: npm test
       - name: Web-Build (APK, relative Pfade)
         run: node scripts/check-account-deployment.mjs && npm run build -w @nam/web
         env:

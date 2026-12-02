@@ -77,9 +77,38 @@ export async function startGameServer(
       });
       return;
     }
-    const dist = process.env.WEB_DIST || path.resolve(process.cwd(), '../web/dist'); let f = path.join(dist, decodeURIComponent((req.url || '/').split('?')[0])); if (!f.startsWith(dist)) { res.writeHead(403); return res.end(); }
-    if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dist, 'index.html'); if (!fs.existsSync(f)) { res.writeHead(404, cors); return res.end('NewAgeMMO Server läuft. Web-Client: npm run build -w @nam/web'); }
-    const ext = path.extname(f); res.writeHead(200, { 'content-type': ({ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.geojson': 'application/geo+json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' } as any)[ext] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+    const dist = path.resolve(process.env.WEB_DIST || '../web/dist');
+    let pathname: string;
+    try { pathname = decodeURIComponent((req.url || '/').split('?')[0]); }
+    catch { res.writeHead(400, cors); res.end(); return; }
+    if (pathname.includes('\0')) { res.writeHead(400, cors); res.end(); return; }
+    let file = path.resolve(dist, '.' + pathname);
+    const relative = path.relative(dist, file);
+    if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
+      res.writeHead(403, cors);
+      res.end();
+      return;
+    }
+    const index = path.join(dist, 'index.html');
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile() && !path.extname(pathname)) file = index;
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      res.writeHead(404, cors);
+      res.end('Datei nicht gefunden');
+      return;
+    }
+    const ext = path.extname(file);
+    const mime: Record<string, string> = {
+      '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
+      '.json': 'application/json', '.geojson': 'application/geo+json', '.webmanifest': 'application/manifest+json',
+      '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp',
+    };
+    res.writeHead(200, {
+      'content-type': mime[ext] || 'application/octet-stream',
+      'cache-control': ext === '.html' || file === path.join(dist, 'version.json') || file === path.join(dist, 'sw.js')
+        ? 'no-store' : 'no-cache',
+    });
+    if (req.method === 'HEAD') res.end();
+    else fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
   });
   const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
   wss.on('connection', (ws, req) => core.onConnection(ws as any, String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')));

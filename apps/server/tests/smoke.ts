@@ -1,7 +1,9 @@
 // Integrationstest: startet den Server, spielt eine vertikale Kette (Registrierung → Charakter → Kampf → Loot → Persistenz → Reconnect) und prüft Sicherheitsregeln.
 import { spawn } from 'node:child_process'; import WebSocket from 'ws'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 const PORT = 8100 + Math.floor(Math.random() * 500); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nam-'));
-const srv = spawn(process.execPath, ['--import', 'tsx', '--import', './tests/seed-random.mjs', 'tests/start-server.ts'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir }, stdio: ['ignore', 'pipe', 'pipe'] }); let slog = ''; srv.stdout.on('data', d => slog += d); srv.stderr.on('data', d => slog += d);
+fs.writeFileSync(path.join(dir, 'index.html'), '<title>NewAgeMMO</title>');
+fs.writeFileSync(path.join(dir, 'version.json'), '{"buildId":"fixture"}');
+const srv = spawn(process.execPath, ['--import', 'tsx', '--import', './tests/seed-random.mjs', 'tests/start-server.ts'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, WEB_DIST: dir }, stdio: ['ignore', 'pipe', 'pipe'] }); let slog = ''; srv.stdout.on('data', d => slog += d); srv.stderr.on('data', d => slog += d);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms)); let fail = 0; const ok = (c: any, msg: string) => { if (!c) { fail++; console.log(process.env.GITHUB_ACTIONS ? '::error::' + msg : '✗ ' + msg); } else console.log('✓', msg); };
 class Cl { ws!: WebSocket; rid = 0; pend = new Map<number, (m: any) => void>(); last: any = {}; msgs: any[] = []; char: any; chats: any[] = [];
   async open() { for (let i = 0; i < 60; i++) { try { await new Promise<void>((res, rej) => { this.ws = new WebSocket(`ws://localhost:${PORT}`); this.ws.on('open', () => res()); this.ws.on('error', rej); }); break; } catch { await sleep(300); } }
@@ -10,6 +12,13 @@ class Cl { ws!: WebSocket; rid = 0; pend = new Map<number, (m: any) => void>(); 
 const look = { gender: 'm', face: 1, body: 1, hair: 2, hairColor: '#aa3311', tattoo: 0, skin: '#e0b090' };
 async function main() {
   const a = new Cl(); await a.open(); let r = await a.req('register', { user: 'tester1', pass: 'secret12' }); ok(r.t === 'ok' && r.token, 'Registrierung');
+  const base = `http://localhost:${PORT}`;
+  const page = await fetch(base);
+  const version = await fetch(base + '/version.json', { method: 'HEAD' });
+  const missing = await fetch(base + '/assets/missing.js', { method: 'HEAD' });
+  ok(page.ok && page.headers.get('cache-control') === 'no-store', 'Startseite wird frisch geladen');
+  ok(version.ok && version.headers.get('cache-control') === 'no-store', 'Build-Version wird frisch geladen');
+  ok(missing.status === 404, 'Fehlende Build-Datei wird beim Update erkannt');
   r = await a.req('register', { user: 'tester1', pass: 'secret12' }); ok(r.t === 'err', 'Doppelte Registrierung abgelehnt');
   r = await a.req('createChar', { name: 'Held', cls: 'dark_mage', look, slot: 2 }); ok(r.t === 'ok' && r.chars.length === 1, 'Charakter erstellt'); const id = r.id; ok(r.chars[0].slot === 2, 'Dritter Platz bleibt trotz zwei freier Plätze erhalten');
   r = await a.req('createChar', { name: 'Gast', cls: 'tank', look, slot: 2 }); ok(r.t === 'err', 'Belegter Platz geschützt');
