@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { placeNear } from '@nam/game-data';
 import { expToNext } from '@nam/shared';
+import { testAuth } from './legacy-auth';
 import { createCore, type SockLike } from '../src/core';
 import { damageMob, locOf, partyHere, spawnMob } from '../src/game';
 import { setTerrainTile, T, tileXY } from '../src/geo-terrain';
@@ -55,7 +56,7 @@ process.env.DATA_DIR = dir;
 const progress = ({ gold, exp, level }: any) => ({ gold, exp, level });
 
 async function main() {
-  const core = await createCore(makeStore());
+  const core = await createCore(makeStore(), { testAuth });
   const user = 'save_' + Date.now().toString(36);
   const pass = 'test-only';
   const a = new Client();

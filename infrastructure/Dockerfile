@@ -7,6 +7,9 @@ COPY apps/web/package.json apps/web/
 RUN npm ci --no-audit --no-fund
 COPY apps ./apps
 COPY database ./database
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_ANON_KEY
+ARG VITE_ACCOUNT_REDIRECT_URL
 RUN npm run build -w @nam/web
 FROM node:22-slim
 WORKDIR /app

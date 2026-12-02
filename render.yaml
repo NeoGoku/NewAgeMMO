@@ -1,4 +1,4 @@
-# Render Blueprint (kostenloser Web-Service). Persistenz: kostenlose PostgreSQL-Datenbank (z. B. Neon, PostGIS verfügbar) als DATABASE_URL.
+# Render Blueprint für den autoritativen Spielserver mit Supabase Auth und PostgreSQL.
 services:
   - type: web
     name: newagemmo-server
@@ -8,5 +8,7 @@ services:
     healthCheckPath: /health
     envVars:
       - { key: DATABASE_URL, sync: false }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: SUPABASE_ANON_KEY, sync: false }
       - { key: ADMIN_USERS, sync: false }
       - { key: VALHALLA_URL, sync: false }

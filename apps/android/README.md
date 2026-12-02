@@ -21,7 +21,7 @@ cd android
 1. Lokal ausführen: `bash apps/android/create-keystore.sh` (JDK 17). Das Skript erzeugt `newagemmo-release.p12` und gibt Passwort, Fingerabdruck und den Befehl für die Base64-Datei aus. Die Datei und das Passwort sicher aufbewahren (Passwortmanager/Offline-Sicherung); `*.p12`/`*.jks` sind per `.gitignore` ausgeschlossen.
 2. GitHub → Settings → Secrets and variables → Actions: Secrets `NAM_ANDROID_KEYSTORE_B64`, `NAM_ANDROID_KEYSTORE_PASSWORD`, Variable `NAM_ANDROID_CERT_SHA256`.
 3. Actions → „Release (APK + PWA)“ → Run workflow. Ist die Konfiguration unvollständig, bricht der Lauf mit einer Fehlermeldung ab; fehlt sie ganz, entsteht weiterhin die `-test-debug.apk` als Ausweichlösung.
-Upgrade-Kompatibilität: gleiche App-ID `de.newagemmo.app`, gleiches Zertifikat (per Fingerabdruck erzwungen) und steigender `versionCode` (Workflow-Laufnummer). Lokale Solo-Spielstände (IndexedDB der App) bleiben bei Updates mit demselben Zertifikat erhalten. Beim ersten Wechsel von einer Debug-/Test-APK muss deinstalliert werden – vorher den Spielstand über „Optionen → Sicherung“ exportieren oder mit einem Cloud-Konto (docs/CLOUD_SETUP.md) synchronisieren.
+Upgrade-Kompatibilität: gleiche App-ID `de.newagemmo.app`, gleiches Zertifikat (per Fingerabdruck erzwungen) und steigender `versionCode` (Workflow-Laufnummer).
 
 ## Dauerhafte Signierung für öffentliche Releases
 
@@ -41,6 +41,6 @@ In **Settings → Secrets and variables → Actions** hinterlegen:
 
 `release.yml` baut eine Release-APK und veröffentlicht sie erst, wenn `apksigner` das festgelegte Zertifikat bestätigt. Folge-Builds verwenden denselben Schlüssel und die Workflow-Laufnummer als Versionscode. Solange die Konfiguration fehlt, erscheinen Pages und Web-ZIP separat.
 
-Die bisherigen APKs `v0.2.7` und `v0.2.8` haben unterschiedliche Debug-Signaturen. Wenn der bisherige private Schlüssel fehlt, verlangt Android beim ersten Wechsel zur neuen Release-Signatur eine Neuinstallation. Sichere den Solo-Spielstand vorher über die Exportfunktion, soweit die installierte Version sie anbietet, und spiele die Sicherung anschließend aus den Titeloptionen wieder ein.
+Die bisherigen APKs `v0.2.7` und `v0.2.8` haben unterschiedliche Debug-Signaturen. Wenn der bisherige private Schlüssel fehlt, verlangt Android beim ersten Wechsel zur neuen Release-Signatur eine Neuinstallation.
 
 Beim späteren Wechsel zu Google Play muss die dort ausgelieferte APK dieselbe App-ID und dasselbe Signaturzertifikat wie der geplante Update-Pfad besitzen. Bei Play App Signing sind Upload-Schlüssel und App-Signierschlüssel getrennte Rollen. Vor der ersten Store-Freigabe die von Google ausgelieferte Signatur mit dem bestehenden Fingerabdruck vergleichen. Die Schlüsseldatei und ihr Passwort gehören in getrennt geschützte Sicherungen. Der Fingerabdruck darf dokumentiert werden.

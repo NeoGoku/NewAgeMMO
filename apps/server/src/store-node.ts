@@ -40,12 +40,72 @@ class PgStore implements Store {
   kind = 'postgres'; pool: any; private writes = new WriteOrder();
   osmCache?: PostgresOsmCache;
   private nextOsmPrune = 0;
-  constructor(private url: string) {}
-  async init() { const pg = await import('pg'); this.pool = new (pg.default || pg).Pool({ connectionString: this.url, max: 8 }); const sql = fs.readdirSync(new URL('../../../database/migrations', import.meta.url)).filter(f => f.endsWith('.sql')).sort();
+  constructor(private url: string, private accountDatabase = false) {}
+  async init() { const pg = await import('pg'); this.pool = new (pg.default || pg).Pool({
+      connectionString: this.url, max: 8, keepAlive: true,
+      ...(this.accountDatabase && {
+        onConnect: (client: import('pg').ClientBase) => client.query('set search_path = nam_game, extensions, public'),
+      }),
+    });
+    if (this.accountDatabase) {
+      // Keep exactly one authoritative simulation attached to this database.
+      const owner = await this.pool.connect();
+      owner.on('error', () => process.exit(1));
+      const lock = await owner.query('select pg_try_advisory_lock(1828254631, 20261202) as acquired');
+      if (!lock.rows[0].acquired) {
+        owner.release();
+        throw new Error('Ein Spielserver ist bereits mit dieser Datenbank verbunden.');
+      }
+      await owner.query('create schema if not exists nam_game');
+      await owner.query('revoke all on schema nam_game from public, anon, authenticated');
+      const auth = await owner.query("select to_regclass('auth.sessions') as sessions");
+      if (!auth.rows[0].sessions) throw new Error('DATABASE_URL verweist auf keine Supabase-Auth-Datenbank.');
+      await owner.query('create schema if not exists extensions');
+      await owner.query(`do $$
+        begin
+          create extension if not exists postgis with schema extensions;
+        exception when others then
+          raise notice 'PostGIS nicht verfügbar';
+        end $$`);
+    }
+    const sql = fs.readdirSync(new URL('../../../database/migrations', import.meta.url)).filter(f => f.endsWith('.sql')).sort();
     await this.pool.query('create table if not exists schema_migrations (name text primary key, applied_at timestamptz default now())');
     for (const f of sql) { const done = await this.pool.query('select 1 from schema_migrations where name=$1', [f]); if (done.rowCount) continue; await this.pool.query(fs.readFileSync(new URL('../../../database/migrations/' + f, import.meta.url), 'utf8')); await this.pool.query('insert into schema_migrations(name) values($1)', [f]); console.log('[db] Migration angewendet:', f); }
+    if (this.accountDatabase) {
+      await this.pool.query(`
+        alter table nam_game.docs enable row level security;
+        alter table nam_game.docs add column if not exists owner_id uuid
+          generated always as (case coll when 'chars' then (data->>'accountId')::uuid
+            when 'accounts' then (data->>'id')::uuid end) stored references auth.users(id) on delete cascade;
+        create index if not exists docs_owner_idx on nam_game.docs(owner_id) where owner_id is not null;
+        create unique index if not exists docs_char_account_slot_idx
+          on nam_game.docs ((data->>'accountId'), (data->>'slot')) where coll = 'chars';
+        alter table nam_game.geo_objects enable row level security;
+        alter table nam_game.audit_log enable row level security;
+        alter table nam_game.schema_migrations enable row level security;
+        alter table nam_game.osm_regions enable row level security;
+        alter table nam_game.osm_points enable row level security;
+        alter table nam_game.osm_region_points enable row level security;
+        revoke all on all tables in schema nam_game from public, anon, authenticated;
+      `);
+    }
     this.osmCache = new PostgresOsmCache(this.pool, () => this.hasGis());
     this.pruneOsm();
+  }
+  async legacyStorageRetired() {
+    const result = await this.pool.query(`
+      select to_regclass('public.cloud_characters') is null
+         and to_regclass('public.cloud_profiles') is null
+         and to_regprocedure('public.cloud_push_character(text,bigint,jsonb,text,text,integer)') is null as ready
+    `);
+    return result.rows[0].ready === true;
+  }
+  async sessionExists(userId: string, sessionId: string) {
+    const result = await this.pool.query(
+      'select 1 from auth.sessions where user_id = $1 and id = $2 and (not_after is null or not_after > now())',
+      [userId, sessionId],
+    );
+    return result.rowCount === 1;
   }
   async get(c: string, id: string) { const r = await this.pool.query('select data from docs where coll=$1 and id=$2', [c, id]); return r.rows[0]?.data ?? null; }
   async put(c: string, id: string, doc: any) { const data = JSON.stringify(doc); await this.writes.run(c === 'chars' ? c : JSON.stringify([c, id]), () => this.pool.query('insert into docs(coll,id,data,updated_at) values($1,$2,$3,now()) on conflict (coll,id) do update set data=$3, updated_at=now()', [c, id, data])); }
@@ -74,3 +134,9 @@ class PgStore implements Store {
   async backup() { return 'Bitte pg_dump verwenden (scripts/backup.sh)'; }
 }
 export const makeStore = (): Store => process.env.DATABASE_URL ? new PgStore(process.env.DATABASE_URL) : new FileStore(process.env.DATA_DIR || path.resolve(process.cwd(), '../../data'));
+
+export function makeAccountStore() {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL für den Supabase-Spielstand fehlt.');
+  return new PgStore(url, true);
+}
