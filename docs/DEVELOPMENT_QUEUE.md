@@ -3,7 +3,7 @@
 ## Supabase-Spielkonten
 
 - Anmeldung, Registrierung und Passwortwiederherstellung führen in die zentrale Charakterauswahl. Der autoritative Spielserver speichert Spielfortschritt in einer eigenen Supabase-Datenbankstruktur. Alte Browser-Spielstände und manuelle Abgleichpfade entfallen.
-- Öffentliche Freigabe und Geräteabnahme benötigen einen erreichbaren Spielserver. Der einmalige Produktionsschnitt ist in [Kontokonfiguration](CLOUD_SETUP.md) beschrieben.
+- Pages prüft die veröffentlichte Build-ID vor dem Start der Anmeldung. Der Service Worker lädt Navigation und Versionsdaten aus dem Netz. Die APK verwendet ihr gebündeltes Web-Paket. [Kontokonfiguration](CLOUD_SETUP.md)
 
 ## Veröffentlichung und nächste Integrationen
 - [implementiert] World Expansion: gemeinsame Immobilienfilter für Liste und Karte, geografische Vermietung mit dauerhaftem Vertrag, virtuelle Baugrundstücke im Braunschweig-Offline-Katalog und regionale Kampfbegegnungen.

@@ -1,6 +1,6 @@
 name: Release (APK + PWA)
 on:
-  push: { branches: [main], tags: ['v*'], paths: ['apps/**', 'packages/**', 'database/**', 'package-lock.json', '.github/workflows/release.yml'] }
+  push: { branches: [main], tags: ['v*'], paths: ['apps/**', 'packages/**', 'database/**', 'package-lock.json', 'scripts/check-account-deployment.mjs', '.github/workflows/release.yml'] }
   workflow_dispatch: {}
 permissions: { contents: write }
 concurrency: { group: public-release, cancel-in-progress: false }
@@ -19,11 +19,11 @@ jobs:
       - name: Web-Build (APK, relative Pfade)
         run: node scripts/check-account-deployment.mjs && npm run build -w @nam/web
         env:
-          VITE_DEFAULT_SERVER: ${{ vars.NAM_SERVER_URL }}
+          VITE_DEFAULT_SERVER: ${{ vars.NAM_SERVER_URL || 'wss://newagemmo-server.onrender.com' }}
           VITE_VALHALLA_URL: ${{ vars.NAM_VALHALLA_URL }}
           VITE_ACCOUNT_REDIRECT_URL: https://neogoku.github.io/NewAgeMMO/
-          VITE_SUPABASE_URL: ${{ vars.NAM_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.NAM_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://kbsbvrhuyqeyrhlyjplj.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_iS-E9xqSvddbdT8U0pTMkQ_D-ZAlG6N
           VITE_PROPERTY_CATALOG_URL: ${{ vars.NAM_PROPERTY_CATALOG_URL }}
       - name: Release-Version und Web-ZIP
         run: |
@@ -45,7 +45,7 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Dauerhafte Android-Signierung fehlt. Nur das Web-ZIP wird veröffentlicht."
+            echo "::warning::Dauerhafte Android-Signierung fehlt. Eine Test-APK wird separat gekennzeichnet."
           fi
       - name: Android-Projekt erzeugen und Release-APK bauen
         if: steps.android.outputs.enabled == 'true'
@@ -68,7 +68,6 @@ jobs:
             "out/NewAgeMMO-${VERSION}.apk"
       - name: Test-APK (Debug-Signatur, nur ohne dauerhaften Signierschlüssel)
         if: steps.android.outputs.enabled != 'true'
-        continue-on-error: true
         working-directory: apps/android
         run: |
           npm install --no-audit --no-fund
@@ -78,7 +77,7 @@ jobs:
           (cd android && ./gradlew assembleDebug --no-daemon)
           cp android/app/build/outputs/apk/debug/app-debug.apk "../../out/NewAgeMMO-${VERSION}-test-debug.apk"
       - uses: actions/upload-artifact@v7
-        with: { name: release-files, path: out/* }
+        with: { name: release-files, path: out/*, if-no-files-found: error }
       - name: GitHub Release
         uses: softprops/action-gh-release@v3
         with:
@@ -87,6 +86,7 @@ jobs:
           name: NewAgeMMO ${{ env.VERSION }}
           make_latest: ${{ steps.android.outputs.enabled }}
           files: out/*
+          fail_on_unmatched_files: true
           generate_release_notes: true
           body: |
             ${{ steps.android.outputs.enabled == 'true' && 'Android-APK mit geprüftem dauerhaftem Signierschlüssel. Beim einmaligen Wechsel von einer älteren Debug-APK zuerst den Solo-Spielstand exportieren.' || 'Web-Release. Eine ggf. beiliegende *-test-debug.apk ist nur eine Testversion mit wechselnder Debug-Signatur (kein Update über frühere Installationen; Solo-Spielstand vorher exportieren). Die dauerhaft signierte APK folgt, sobald der Signierschlüssel eingerichtet ist (siehe apps/android/README.md).' }}

@@ -4,7 +4,7 @@
 ## Supabase-Spielkonten
 
 - Anmeldung, Registrierung und Passwortwiederherstellung führen in die zentrale Charakterauswahl. Der autoritative Spielserver speichert Spielfortschritt in einer eigenen Supabase-Datenbankstruktur. Alte Browser-Spielstände und manuelle Abgleichpfade entfallen.
-- Öffentliche Freigabe und Geräteabnahme benötigen einen erreichbaren Spielserver. Der einmalige Produktionsschnitt ist in [Kontokonfiguration](CLOUD_SETUP.md) beschrieben.
+- Pages prüft die veröffentlichte Build-ID vor dem Start der Anmeldung. Der Service Worker lädt Navigation und Versionsdaten aus dem Netz. Die APK verwendet ihr gebündeltes Web-Paket. [Kontokonfiguration](CLOUD_SETUP.md)
 
 ## World Expansion
 - Braunschweig umfasst 1.617 nach OSM-ID eindeutige Katalogobjekte. Vier davon sind virtuelle Grundstücke auf kartierten Entwicklungsflächen. Nordstadt und Bebelhof ergänzen die vier vorhandenen Referenzgebiete. Kauf, Innenraum und Ausbau nutzen Spielwährung. [Datenlauf](https://github.com/NeoGoku/NewAgeMMO/actions/runs/45770005899)

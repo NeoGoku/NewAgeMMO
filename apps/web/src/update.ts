@@ -25,8 +25,8 @@ const url = (file: string) => new URL(file, document.baseURI).href;
 export const critical = () => !['auth', 'chars'].includes(state.screen) ||
   state.recovering || state.conn === 'connecting' || net.hasRequests;
 
-async function remoteBuild(): Promise<string> {
-  const response = await fetch(url('version.json') + '?t=' + Date.now(), { cache: 'no-store', headers: { 'cache-control': 'no-cache' } });
+export async function remoteBuild(): Promise<string> {
+  const response = await fetch(url('version.json') + '?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error('version ' + response.status);
   const data = await response.json();
   if (!data || typeof data.buildId !== 'string' || !data.buildId) throw new Error('version ungültig');
@@ -34,19 +34,19 @@ async function remoteBuild(): Promise<string> {
 }
 
 /** Prüft, dass die neue Startseite und ihre Hauptdatei erreichbar sind (CDN-Verzögerung / fehlende Chunks). */
-async function remoteComplete(expected: string): Promise<boolean> {
-  const page = await fetch(url('./') + '?t=' + Date.now(), { cache: 'no-store' });
+export async function remoteComplete(expected: string): Promise<boolean> {
+  const page = await fetch(url('./') + '?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(8000) });
   if (!page.ok) return false;
   const html = new DOMParser().parseFromString(await page.text(), 'text/html');
   if (html.querySelector('meta[name="nam-build"]')?.getAttribute('content') !== expected) return false;
   const entries = Array.from(html.querySelectorAll('script[type="module"][src], link[rel="stylesheet"][href]'), node =>
     node.getAttribute('src') ?? node.getAttribute('href') ?? '');
   if (!entries.length) return false;
-  const checks = await Promise.all(entries.slice(0, 4).map(async file => (await fetch(new URL(file, page.url).href, { cache: 'no-store', method: 'HEAD' })).ok));
+  const checks = await Promise.all(entries.slice(0, 4).map(async file => (await fetch(new URL(file, page.url).href, { cache: 'no-store', method: 'HEAD', signal: AbortSignal.timeout(8000) })).ok));
   return checks.every(Boolean);
 }
 
-async function ensureWorker(): Promise<void> {
+export async function ensureWorker(): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration();
   if (registration) await registration.update().catch(() => undefined);
@@ -95,7 +95,9 @@ async function install(remote: string) {
   await activateWorker();
   if (critical()) return install(remote);
   try { sessionStorage.setItem(GUARD, JSON.stringify({ id: remote, n: attempts + 1, at: Date.now() })); } catch { /* Session-Speicher ist im privaten Modus optional. */ }
-  location.reload();
+  const next = new URL(location.href);
+  next.searchParams.set('build', remote);
+  location.replace(next.href);
 }
 
 export async function checkNow(manual = false): Promise<void> {
@@ -127,15 +129,14 @@ export async function checkNow(manual = false): Promise<void> {
 }
 
 /** Registrierung des Service Workers und Prüfzeitpunkte: Start, Vordergrund, pageshow (BFCache), online, Intervall. */
+export const nativeApp = !!(window as Window & { Capacitor?: { isNativePlatform(): boolean } }).Capacitor?.isNativePlatform();
+
 export function startUpdates() {
-  if (started || typeof window === 'undefined') return;
+  if (started || nativeApp) return;
   started = true;
   if ('serviceWorker' in navigator && BUILD.buildId !== 'dev') {
-    navigator.serviceWorker.register(url('sw.js'), { updateViaCache: 'none' }).then(async registration => {
-      // Startseite für Offline-Start vormerken (network-first-Cache des Workers)
-      try { await navigator.serviceWorker.ready; const page = await fetch(location.pathname, { cache: 'no-store' }); if (page.ok) await (await caches.open('nam-pages')).put(location.pathname, page); } catch { /* optional */ }
-      void registration.update().catch(() => undefined);
-    }).catch(() => { /* Das Spiel funktioniert auch ohne Service Worker. */ });
+    void navigator.serviceWorker.register(url('sw.js'), { updateViaCache: 'none' })
+      .then(registration => registration.update()).catch(() => undefined);
   }
   let last = 0;
   const maybe = (force = false) => {

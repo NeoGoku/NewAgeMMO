@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const url = import.meta.env?.VITE_SUPABASE_URL;
 const key = import.meta.env?.VITE_SUPABASE_ANON_KEY;
@@ -7,14 +7,19 @@ const hash = new URLSearchParams(globalThis.location?.hash.slice(1));
 export const recoveryLink = hash.get('type') === 'recovery' && hash.has('access_token') && hash.has('refresh_token');
 export const invalidLink = hash.has('error') || hash.has('error_code');
 
-export const supabase = url && key ? createClient(url, key, {
-  auth: {
-    storageKey: recoveryLink ? 'nam.auth.recovery' : accountStorage,
-    flowType: 'implicit',
-    persistSession: !recoveryLink,
-    autoRefreshToken: !recoveryLink,
-  },
-}) : null;
+export let supabase: SupabaseClient | null = null;
+
+export function initializeAccountClient() {
+  if (!url || !key || supabase) return;
+  supabase = createClient(url, key, {
+    auth: {
+      storageKey: recoveryLink ? 'nam.auth.recovery' : accountStorage,
+      flowType: 'implicit',
+      persistSession: !recoveryLink,
+      autoRefreshToken: !recoveryLink,
+    },
+  });
+}
 
 export const accountRedirect = () => import.meta.env?.VITE_ACCOUNT_REDIRECT_URL
   || (location.protocol === 'https:' && location.hostname !== 'localhost'
@@ -39,6 +44,5 @@ export function invalidateLegacySaves() {
     for (const key of Object.keys(localStorage)) {
       if (/^nam\.(token(?:\.|$)|cloud\.|server$)/.test(key)) localStorage.removeItem(key);
     }
-    indexedDB.deleteDatabase('newagemmo-solo');
   } catch { /* Alte Daten werden auch bei blockiertem Browserspeicher nie gelesen. */ }
 }

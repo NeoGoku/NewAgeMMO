@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { net } from './net';
 import { state, set, toast, saveSettings } from './store';
 import { audio } from './audio';
-import { recoveryLink, supabase } from './account';
+import { initializeAccountClient, recoveryLink, supabase } from './account';
 
 export const view = { snap: null as any, prev: null as any, snapAt: 0, me: '' as string, evts: [] as any[], mobs: new Map<string, any>() };
 let session: Session | null = null;
@@ -60,6 +60,7 @@ export async function showCharacters() {
 }
 
 export function startAccount() {
+  initializeAccountClient();
   supabase?.auth.onAuthStateChange((event, next) => {
     if (recoveryLink && next) {
       if (event === 'PASSWORD_RECOVERY') set({ recovering: true });

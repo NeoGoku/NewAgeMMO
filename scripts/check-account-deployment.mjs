@@ -17,15 +17,31 @@ if (server.protocol !== 'wss:' || supabase.protocol !== 'https:') {
 }
 const health = new URL('/health', server);
 health.protocol = 'https:';
-const [game, auth] = await Promise.all([
-  fetch(health, { signal: AbortSignal.timeout(20000) }),
-  fetch(new URL('/auth/v1/health', supabase), {
-    headers: { apikey: VITE_SUPABASE_ANON_KEY },
-    signal: AbortSignal.timeout(10000),
-  }),
-]);
-const status = game.ok ? await game.json() : {};
-if (status.accountSystem !== 'supabase' || !auth.ok) {
-  throw new Error('Der Spielserver mit Supabase Auth oder Supabase Auth selbst ist nicht erreichbar.');
+const auth = await fetch(new URL('/auth/v1/settings', supabase), {
+  headers: { apikey: key },
+  signal: AbortSignal.timeout(10000),
+});
+if (!auth.ok) throw new Error('Supabase Auth antwortet mit HTTP ' + auth.status + '.');
+const settings = await auth.json();
+if (!settings.external?.email || settings.disable_signup || settings.mailer_autoconfirm) {
+  throw new Error('Supabase Auth benötigt E-Mail-Anmeldung, Registrierung und Bestätigung.');
 }
-if (!status.cutoverReady) throw new Error('Der Produktionsschnitt in Supabase steht aus.');
+console.log('Supabase Auth: öffentlicher Schlüssel und E-Mail-Konfiguration geprüft.');
+
+const deadline = Date.now() + 120_000;
+let detail = '';
+do {
+  try {
+    const game = await fetch(health, { signal: AbortSignal.timeout(25_000) });
+    const status = game.ok ? await game.json() : {};
+    if (status.ok && status.accountSystem === 'supabase' && status.store === 'postgres' && status.cutoverReady) {
+      console.log('Render: Supabase-Spielserver und private PostgreSQL-Speicherung bereit.');
+      break;
+    }
+    detail = game.ok ? 'Supabase-Spielserver oder Produktionsschnitt noch nicht bereit' : 'HTTP ' + game.status;
+  } catch (error) {
+    detail = error.message;
+  }
+  if (Date.now() >= deadline) throw new Error('Render /health: ' + detail);
+  await new Promise(resolve => setTimeout(resolve, 5_000));
+} while (true);
