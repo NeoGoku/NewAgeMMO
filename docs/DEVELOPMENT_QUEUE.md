@@ -60,4 +60,4 @@
 
 ## Sitzung 6 – Stand
 Erledigt: Monster-Vielfalt/Legendäre/Regionale, Schmiede (Affixe, Sockel, Edelsteine, Verzauberung, Zerlegen), Überlaufpost, Auto-Farm-Logik, Endlosturm/Bossansturm, neue Pets/Reittiere, Gildenforschung, Erfolge, Legenden-Questkette.
-Phase 4 erledigt: Berufsspezialisierung, Meisterfertigung, Hausaufwertung, Runenschloss, Klassengeschichten, schillernde Pets, 4 Gebiete. Offen: Luftbild-/Routing-Quellen (nicht verifizierbar), 3D-Materialien, neue Dungeon-Karten, Geräteabnahme.
+Phase 4 erledigt (Sitzung 7+8): Berufe, Hausaufwertung, Runenschloss, Klassengeschichten, Pets (Varianten, Gene, Aspekte), Gebiete, zwei neue Dungeons mit Umweltgefahren, Marker-Raster, OSRM-Ausweichrouting, Test-APK-Fallback. Offen: Luftbild-Quellen (Probelauf nötig), Offline-Immobilienkatalog außerhalb Braunschweigs, Geräteabnahme.
