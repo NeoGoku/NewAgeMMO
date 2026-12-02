@@ -1,0 +1,32 @@
+import type { Account } from './state';
+
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+export function createSessionVerifier(
+  url: string,
+  publicKey: string,
+  sessionExists: (userId: string, sessionId: string) => Promise<boolean>,
+  request = fetch,
+) {
+  const endpoint = new URL('/auth/v1/user', url);
+  if (endpoint.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(endpoint.hostname)) {
+    throw new Error('Supabase Auth benötigt HTTPS.');
+  }
+  return async (token: string): Promise<Account | undefined> => {
+    if (!token || token.length > 12000) return;
+    let claims: { session_id?: string; sub?: string; exp?: number };
+    try { claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')); }
+    catch { return; }
+    if (!claims || !UUID.test(claims.session_id ?? '') || !claims.exp || claims.exp <= Date.now() / 1000) return;
+    // The claims become usable only after GoTrue validates the exact bearer token.
+    const response = await request(endpoint, {
+      headers: { apikey: publicKey, authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return;
+    const user = await response.json();
+    if (user.id !== claims.sub || !UUID.test(user.id) || !user.email_confirmed_at || !user.email || user.is_anonymous) return;
+    if (!await sessionExists(user.id, claims.session_id!)) return;
+    return { id: user.id, name: user.email, created: Date.parse(user.created_at), hash: '', salt: '', tokens: [] };
+  };
+}

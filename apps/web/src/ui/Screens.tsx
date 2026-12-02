@@ -2,41 +2,118 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CLASS_IDS, CLASS_BASE, ATTRS, ATTR_NAMES, NAME_RE, type ClassId, type Look } from '@nam/shared'; import { CLASSES } from '@nam/game-data';
 import { drawBackground, drawCharacter, portraitUrl, drawWeather } from '../render'; import { audio } from '../audio';
 import { UpdatePanel } from './UpdatePanel';
-import { state, set, useS, loadToken, saveSettings, saveToken } from '../store';
-import { isSoloServer, net } from '../net';
-import { exportSoloBackup, importSoloBackup } from '../solo/idbstore';
-import { parseSoloBackup } from '../solo/backup';
-import { authenticate, tryResume, enterGame, logoutAccount, applySettings, quit, call } from '../game';
-import { Win, Icon, Bar, skillIcon } from './kit';
+import { state, set, useS, saveSettings } from '../store';
+import { accountRedirect, accountStorage, authError, invalidLink, supabase } from '../account';
+import { showCharacters, enterGame, logoutAccount, applySettings, call } from '../game';
+import { Icon } from './kit';
 function useCanvas(draw: (c: CanvasRenderingContext2D, w: number, h: number, t: number) => void, deps: any[] = []) {
   const ref = useRef<HTMLCanvasElement>(null); const fn = useRef(draw); fn.current = draw;
   useEffect(() => { const cv = ref.current!; const ctx = cv.getContext('2d')!; let raf = 0; const rs = () => { const d = Math.min(2, window.devicePixelRatio || 1); cv.width = cv.clientWidth * d; cv.height = cv.clientHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0); }; rs(); const ro = new ResizeObserver(rs); ro.observe(cv);
     const loop = (t: number) => { try { fn.current(ctx, cv.clientWidth, cv.clientHeight, t); } catch { /* Zeichenfehler ignorieren */ } raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop); return () => { cancelAnimationFrame(raf); ro.disconnect(); }; }, deps);
   return ref;
 }
-export function Title() {
-  const ref = useCanvas((ctx, w, h, t) => { drawBackground(ctx, w, h, 'city', .02 + (t / 600000) % 1 * .0, 'clear', t, 'title'); drawWeather(ctx, w, h, 'rain', t); const x = (t / 40) % (w + 200) - 100; drawCharacter(ctx, x, h * .86, Math.max(.8, h / 600), { cls: 'dual_sword', look: { gender: 'f', face: 1, body: 1, hair: 3, hairColor: '#35e0ff', tattoo: 2, skin: '#e8c0a0' }, eq: { weapon: 'w_dual_sword_3', chest: 'a_chest_cloth_3', head: 'a_head_cloth_3' } as any, facing: 1, t, moving: true, attack: 0 }); });
-  const token = useS(s => s.token); const user = useS(s => s.user); const [busy, setBusy] = useState(false);
-  const moderationNotice = useS(s => s.toasts.find(notice => notice.kind === 'moderation'));
-  const loadGame = async () => { audio.sfx('click'); if (token) { setBusy(true); const e = await tryResume(); setBusy(false); if (!e) return; } set({ screen: 'auth', authMode: 'login' }); };
-  return <div className="app" onPointerDown={() => audio.unlock()}><canvas ref={ref} className="full" /><div className="title">
-    <div className="logo">NewAgeMMO</div><div className="tag">Aurelia · Anno 2030 · Magie ist öffentlich</div>
-    {moderationNotice && <div className="card err sm" role="alert">{moderationNotice.text}</div>}
-    <div className="menu"><button className="btn pri" onClick={() => { audio.unlock(); audio.sfx('click'); set({ screen: 'auth', authMode: 'register' }); }}>▶ Neues Spiel</button>
-      <button className="btn" disabled={busy} onClick={loadGame}>{busy ? 'Verbinde…' : '⟳ Spiel laden'}</button><button className="btn" onClick={() => { audio.sfx('click'); set({ screen: 'cloud' }); }}>☁ Cloud-Konto</button><button className="btn" onClick={() => { audio.sfx('click'); set({ screen: 'options' }); }}>⚙ Optionen</button><button className="btn dng" onClick={() => { audio.sfx('click'); quit(); }}>⏻ Verlassen</button></div>
-    <div className="dim xs" style={{ position: 'absolute', bottom: 'calc(10px + var(--sab))' }}>Kostenlos · Keine Echtgeld-Shops · Alles erspielbar · v0.2 Alpha · Modus: {state.settings.server.startsWith('solo') ? 'Solo (lokal im Browser)' : 'Online'}</div></div></div>;
-}
-export function Bye() { return <div className="app"><div className="title"><div className="logo" style={{ fontSize: 48 }}>Bis bald!</div><div className="dim">Danke fürs Spielen. Du kannst dieses Fenster / die App jetzt schließen.</div><button className="btn" onClick={() => set({ screen: 'title' })}>Zurück zum Titel</button></div></div>; }
+const authLabels = {
+  login: 'Anmelden',
+  register: 'Konto erstellen',
+  recover: 'Wiederherstellungslink anfordern',
+  password: 'Neues Passwort speichern',
+};
+
 export function Auth() {
-  const mode = useS(s => s.authMode); const [u, setU] = useState(''); const [p, setP] = useState(''); const [p2, setP2] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const bg = useCanvas((ctx, w, h, t) => { drawBackground(ctx, w, h, 'residential', .85, 'fog', t, 'auth'); });
-  const go = async () => { setErr(''); if (mode === 'register' && p !== p2) return setErr('Passwörter stimmen nicht überein'); if (!u || !p) return setErr('Bitte alles ausfüllen'); setBusy(true); const e = await authenticate(mode, u.trim(), p); setBusy(false); if (e) { setErr(e); audio.sfx('error'); } else audio.sfx('notify'); };
-  return <div className="app"><canvas ref={bg} className="full" /><div className="title"><div className="card col" style={{ width: 'min(380px,92vw)', background: 'var(--panel)' }}>
-    <div className="b" style={{ fontSize: 20 }}>{mode === 'register' ? 'Neues Spiel – Account anlegen' : 'Spiel laden – Anmelden'}</div>
-    <input type="text" placeholder="Benutzername" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" value={u} onChange={e => setU(e.target.value)} autoComplete="username" maxLength={20} /><input type="password" placeholder="Passwort (min. 6 Zeichen)" value={p} onChange={e => setP(e.target.value)} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} onKeyDown={e => e.key === 'Enter' && mode === 'login' && go()} />
-    {mode === 'register' && <input type="password" placeholder="Passwort wiederholen" value={p2} onChange={e => setP2(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()} />}
-    {err && <div className="err">{err}</div>}<button className="btn pri" disabled={busy} onClick={go}>{busy ? 'Bitte warten…' : mode === 'register' ? 'Account erstellen' : 'Anmelden'}</button>
-    <button className="btn sm" onClick={() => set({ authMode: mode === 'register' ? 'login' : 'register' })}>{mode === 'register' ? 'Ich habe schon einen Account' : 'Neuen Account anlegen'}</button><button className="btn sm" onClick={() => set({ screen: 'title' })}>← Zurück</button></div></div></div>;
+  const recovering = useS(s => s.recovering);
+  const moderation = useS(s => s.toasts.find(notice => notice.kind === 'moderation'));
+  const [mode, setMode] = useState<'login' | 'register' | 'recover'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(invalidLink ? 'Der Konto-Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.' : '');
+  const [notice, setNotice] = useState(() => {
+    try {
+      if (!sessionStorage.getItem('nam.passwordChanged')) return '';
+      sessionStorage.removeItem('nam.passwordChanged');
+      return 'Dein Passwort wurde geändert. Melde dich mit dem neuen Passwort an.';
+    } catch { return ''; }
+  });
+  const action = recovering ? 'password' : mode;
+  const newPassword = action === 'register' || action === 'password';
+  const bg = useCanvas((ctx, w, h, t) => drawBackground(ctx, w, h, 'city', .7, 'fog', t, 'auth'));
+
+  function changeMode(next: typeof mode) {
+    setMode(next);
+    setPassword('');
+    setConfirm('');
+    setError('');
+    setNotice('');
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy || !supabase) return;
+    if (newPassword && password !== confirm) {
+      setError('Die Passwörter stimmen nicht überein.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    const auth = supabase.auth;
+    try {
+      if (action === 'recover') {
+        const { error } = await auth.resetPasswordForEmail(email.trim(), { redirectTo: accountRedirect() });
+        if (error) return setError(authError(error));
+        setNotice('Wenn ein Konto zu dieser Adresse gehört, erhältst du einen Link per E-Mail.');
+      } else if (action === 'password') {
+        const { error } = await auth.updateUser({ password });
+        if (error) return setError(authError(error));
+        try {
+          localStorage.removeItem(accountStorage);
+          sessionStorage.setItem('nam.passwordChanged', '1');
+        } catch { /* Optional. */ }
+        await logoutAccount('global');
+      } else {
+        const credentials = { email: email.trim(), password };
+        const { data, error } = action === 'register'
+          ? await auth.signUp({ ...credentials, options: { emailRedirectTo: accountRedirect() } })
+          : await auth.signInWithPassword(credentials);
+        if (error) return setError(authError(error));
+        if (data.session) {
+          const connectionError = await showCharacters();
+          if (connectionError) setError(connectionError);
+        } else {
+          changeMode('login');
+          setNotice('Prüfe dein Postfach und bestätige deine E-Mail-Adresse.');
+        }
+      }
+    } catch {
+      setError('Die Verbindung ist fehlgeschlagen. Bitte versuche es erneut.');
+    } finally { setBusy(false); }
+  }
+
+  return <div className="app" onPointerDown={() => audio.unlock()}>
+    <canvas ref={bg} className="full" />
+    <div className="title">
+      <div className="logo">NewAgeMMO</div>
+      <form className="card col" style={{ width: 'min(380px,92vw)', background: 'var(--panel)', textAlign: 'left', maxHeight: '70dvh', overflow: 'auto' }} onSubmit={submit}>
+        <h1 className="b" style={{ fontSize: 20, margin: 0 }}>{authLabels[action]}</h1>
+        {moderation && <div className="err" role="alert">{moderation.text}</div>}
+        {!supabase && <div className="err" role="alert">Die Kontoanmeldung ist derzeit nicht konfiguriert.</div>}
+        {action !== 'password' && <label className="col">E-Mail-Adresse<input type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} onChange={event => setEmail(event.target.value)} /></label>}
+        {action !== 'recover' && <label className="col">{action === 'password' ? 'Neues Passwort' : 'Passwort'}<input type="password" autoComplete={newPassword ? 'new-password' : 'current-password'} minLength={newPassword ? 8 : undefined} required value={password} onChange={event => setPassword(event.target.value)} /></label>}
+        {newPassword && <label className="col">Passwort wiederholen<input type="password" autoComplete="new-password" minLength={8} required value={confirm} onChange={event => setConfirm(event.target.value)} /></label>}
+        {error && <div className="err" role="alert">{error}</div>}
+        {notice && <div role="status">{notice}</div>}
+        <button className="btn pri" disabled={busy || !supabase}>{busy ? 'Bitte warten…' : authLabels[action]}</button>
+        {!recovering && action !== 'login' && <button className="btn sm" type="button" disabled={busy} onClick={() => changeMode('login')}>Zur Anmeldung</button>}
+        {action === 'login' && <>
+          <button className="btn sm" type="button" disabled={busy} onClick={() => changeMode('register')}>Konto erstellen</button>
+          <button className="btn sm" type="button" disabled={busy} onClick={() => changeMode('recover')}>Passwort vergessen?</button>
+          <button className="btn sm" type="button" disabled={busy} onClick={() => set({ screen: 'options' })}>Optionen</button>
+        </>}
+        {recovering && <button className="btn sm" type="button" disabled={busy} onClick={() => void logoutAccount()}>Abbrechen</button>}
+      </form>
+    </div>
+  </div>;
 }
 export function CharSelect() {
   const chars = useS(s => s.chars); const user = useS(s => s.user); const [sel, setSel] = useState(state.createSlot); const [err, setErr] = useState(''); const [del, setDel] = useState(''); const [busy, setBusy] = useState(false);
@@ -45,7 +122,7 @@ export function CharSelect() {
   return <div className="app"><canvas ref={bg} className="full" /><div className="hud" style={{ pointerEvents: 'none' }}>
     <div className="card col" style={{ position: 'absolute', left: 'calc(10px + var(--sal))', top: 'calc(10px + var(--sat))', width: 'min(300px,50vw)' }}><div className="b">Charakterauswahl · {user}</div>
       {[0, 1, 2].map(i => { const ch = chars.find((ch, index) => (ch.slot ?? index) === i); return <div key={i} className={`card row${sel === i ? ' sel' : ''}`} style={{ cursor: 'pointer' }} onClick={() => { audio.sfx('click'); setSel(i); setDel(''); }}>{ch ? <><img src={portraitUrl(ch.cls, ch.look, ch.eq || {}, 56)} width={44} height={44} style={{ borderRadius: 8 }} /><div className="grow"><div className="b">{ch.name}</div><div className="dim xs">{CLASSES[ch.cls as ClassId].name} · Lv {ch.level}{ch.prestige ? ` · P${ch.prestige}` : ''}</div></div></> : <div className="dim grow">Leerer Platz {i + 1}</div>}</div>; })}
-      <button className="btn sm" onClick={() => set({ screen: 'cloud' })}>☁ Cloud-Konto</button><button className="btn sm" onClick={() => { logoutAccount(); }}>← Abmelden</button></div>
+      <button className="btn sm" disabled={busy} onClick={() => void logoutAccount()}>Abmelden</button></div>
     <div className="card col c" style={{ position: 'absolute', right: 'calc(10px + var(--sar))', bottom: 'calc(10px + var(--sab))', width: 'min(300px,60vw)', pointerEvents: 'auto' }}>
       {c ? <><div className="b" style={{ fontSize: 18 }}>{c.name}</div><div className="dim">{CLASSES[c.cls as ClassId].name} · Level {c.level}</div>{err && <div className="err">{err}</div>}<button className="btn pri" disabled={busy} onClick={play}>{busy ? 'Lade…' : '▶ Spielen'}</button>
         {del === '' ? <button className="btn sm dng" onClick={() => setDel(' ')}>Löschen…</button> : <><input type="text" placeholder={`„${c.name}“ eintippen zum Löschen`} value={del.trim()} onChange={e => setDel(e.target.value)} /><button className="btn sm dng" onClick={async () => { const r = await call('deleteChar', { id: c.id, confirm: del.trim() }); if (r) { set({ chars: r.chars }); setDel(''); setSel(0); } }}>Endgültig löschen</button></>}</>
@@ -73,111 +150,13 @@ export function CharCreate() {
       <div className="dim sm">Hautton</div><div className="row wrap">{SKIN.map(c => <div key={c} className={`swatch${look.skin === c ? ' on' : ''}`} style={{ background: c }} onClick={() => setLook(l => ({ ...l, skin: c }))} />)}</div>
       {err && <div className="err" role="alert">{err}</div>}<div className="col ccact"><button className="btn pri" disabled={busy} onClick={create}>{busy ? 'Erstelle…' : `✔ Charakter erstellen (Platz ${slot + 1})`}</button><button className="btn sm" onClick={() => set({ screen: 'chars' })}>← Abbrechen</button></div></div></div></div></div>;
 }
-const ONLINE_DEFAULT = ((import.meta as any).env?.VITE_DEFAULT_SERVER as string) || (location.protocol === 'https:' ? 'wss://' : 'ws://') + (location.hostname.endsWith('github.io') ? 'newagemmo.onrender.com' : location.host);
 const VOLUMES = [['master', 'Gesamtlautstärke'], ['music', 'Musik'], ['ambience', 'Umgebungsgeräusche'], ['sfx', 'Soundeffekte']] as const;
 
-interface CapacitorBackup {
-  isPluginAvailable(name: string): boolean;
-  Plugins: {
-    Filesystem: {
-      writeFile(options: { path: string; data: string; directory: 'CACHE'; encoding: 'utf8' }): Promise<{ uri: string }>;
-    };
-    Share: { share(options: { title: string; files: string[] }): Promise<unknown> };
-  };
-}
-
-async function saveBackupFile(json: string) {
-  const filename = 'newagemmo-solo-' + new Date().toISOString().slice(0, 10) + '.json';
-  const capacitor = (window as Window & { Capacitor?: CapacitorBackup }).Capacitor;
-  if (capacitor?.isPluginAvailable('Filesystem') && capacitor.isPluginAvailable('Share')) {
-    const { Filesystem, Share } = capacitor.Plugins;
-    const { uri } = await Filesystem.writeFile({ path: filename, data: json, directory: 'CACHE', encoding: 'utf8' });
-    await Share.share({ title: 'NewAgeMMO-Solo-Sicherung', files: [uri] });
-    return;
-  }
-
-  const file = new File([json], filename, { type: 'application/json' });
-  if (capacitor && navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file] });
-    return;
-  }
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function SoloBackupOptions() {
-  const input = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState<{ name: string; json: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null);
-
-  const run = async (action: () => Promise<void>) => {
-    setBusy(true);
-    setStatus(null);
-    try { await action(); } catch (error) {
-      setStatus({ text: error instanceof Error ? error.message : 'Der Solo-Spielstand konnte nicht verarbeitet werden.', error: true });
-    } finally { setBusy(false); }
-  };
-
-  const download = () => run(async () => {
-    await net.closeSolo();
-    await saveBackupFile(await exportSoloBackup());
-    setStatus({ text: 'Die Solo-Sicherung wurde erstellt.' });
-  });
-
-  const choose = (file: File) => run(async () => {
-    setPending(null);
-    const json = await file.text();
-    parseSoloBackup(json);
-    setPending({ name: file.name, json });
-  });
-
-  const restore = () => {
-    if (!pending) return;
-    void run(async () => {
-      await net.closeSolo();
-      await importSoloBackup(pending.json);
-      saveToken('solo:', '');
-      if (isSoloServer(state.settings.server)) set({ token: '' });
-      setPending(null);
-      setStatus({ text: 'Solo-Spielstand wiederhergestellt. Anmelden kannst du dich mit dem Benutzernamen und Passwort aus der Sicherung.' });
-    });
-  };
-
-  return <section className="col" aria-label="Solo-Spielstand sichern">
-    <div className="b">Solo-Spielstand</div>
-    <div className="dim xs">Sichere deine lokalen Konten, Charaktere und ihren Fortschritt als Datei. Bewahre sie privat auf.</div>
-    <div className="row wrap">
-      <button className="btn sm" disabled={busy} onClick={download}>Sicherung exportieren</button>
-      <button className="btn sm" disabled={busy} onClick={() => input.current?.click()}>Sicherung auswählen</button>
-    </div>
-    <input ref={input} type="file" accept=".json,application/json" hidden onChange={e => {
-      const file = e.currentTarget.files?.[0];
-      e.currentTarget.value = '';
-      if (file) void choose(file);
-    }} />
-    {pending && <div className="card col">
-      <div>„{pending.name}“ ersetzt den gesamten Solo-Spielstand in diesem Browser.</div>
-      <div className="row wrap">
-        <button className="btn sm dng" disabled={busy} onClick={restore}>Solo-Spielstand ersetzen</button>
-        <button className="btn sm" disabled={busy} onClick={() => setPending(null)}>Abbrechen</button>
-      </div>
-    </div>}
-    {status && <div className={status.error ? 'err' : 'dim sm'} role={status.error ? 'alert' : 'status'}>{status.text}</div>}
-  </section>;
-}
-
-export function OptionsBody({ ingame }: { ingame?: boolean }) {
+export function OptionsBody() {
   const s = useS(x => x.settings);
   const up = (p: Partial<typeof s>) => {
     const settings = { ...state.settings, ...p };
-    set(settings.server === state.settings.server ? { settings } : { settings, token: loadToken(settings.server) });
+    set({ settings });
     applySettings();
   };
   return <div className="col">{VOLUMES.map(([key, label]) => <label key={key}>
@@ -190,11 +169,8 @@ export function OptionsBody({ ingame }: { ingame?: boolean }) {
     <div className="row"><span className="grow">Grafikqualität (Partikel)</span><button className="btn sm" onClick={() => up({ quality: s.quality === 'high' ? 'low' : 'high' })}>{s.quality === 'high' ? 'Hoch' : 'Niedrig (Akku)'}</button></div>
     <div><div className="row"><span className="grow">Kartengrafik (3D-Gebäude)</span></div><div className="row wrap">{([['auto', 'Automatisch'], ['low', 'Niedrig'], ['medium', 'Mittel'], ['high', 'Hoch']] as const).map(([id, label]) => <button key={id} className={`btn sm${s.mapQuality === id ? ' on' : ''}`} onClick={() => up({ mapQuality: id })}>{label}</button>)}</div><div className="dim xs">Automatisch wählt nach Gerät und senkt die Qualität bei niedriger Bildrate. Niedrig spart Akku (weniger Gebäude, keine Schatten und Bäume).</div></div>
     <div><div className="row"><span className="grow">Oberflächengröße</span><span className="dim">{Math.round(s.uiScale * 100)}%</span></div><input type="range" min={.8} max={1.4} step={.05} value={s.uiScale} onChange={e => up({ uiScale: +e.target.value })} /></div>
-    {!ingame && <div><div className="dim sm">Spielmodus</div><div className="row wrap"><button className={`btn sm${isSoloServer(s.server) ? ' on' : ''}`} onClick={() => up({ server: 'solo:' })}>Solo (lokal, offline)</button><button className={`btn sm${isSoloServer(s.server) ? '' : ' on'}`} onClick={() => up({ server: ONLINE_DEFAULT })}>Online (Multiplayer)</button></div><div className="dim xs">Solo: dein Spielstand liegt lokal im Browser (IndexedDB), kein Server nötig. Online: gemeinsame Welt mit anderen Spielern.</div><div className="dim sm">Serveradresse (WebSocket)</div><input type="text" value={s.server} onChange={e => up({ server: e.target.value.trim() })} placeholder="wss://dein-server.example" /></div>}
-    {!ingame && isSoloServer(s.server) && <SoloBackupOptions />}
     <button className="btn sm" onClick={() => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { /* */ } }}>⛶ Vollbild</button>
     <div className="hr" /><UpdatePanel />
     <div className="dim xs">Steuerung: Tippen/Klicken auf Boden = laufen · auf Gegner = angreifen · Skills 1–6 / Tasten 1–6 · Leertaste = Auto-Angriff · I Inventar, C Charakter, M Karte, Q Quests, Enter Chat.</div></div>;
 }
-export function OptionsScreen() { return <div className="app" style={{ background: 'radial-gradient(circle at 50% 30%,#16254a,#080c1a)' }}><div className="title"><div className="card col" style={{ width: 'min(440px,94vw)', background: 'var(--panel)', textAlign: 'left', maxHeight: '92vh', overflow: 'auto' }}><div className="b" style={{ fontSize: 20 }}>⚙ Optionen</div><OptionsBody /><button className="btn pri" onClick={() => { saveSettings(); set({ screen: 'title' }); }}>Fertig</button></div></div></div>; }
-void Bar; void skillIcon;
+export function OptionsScreen() { return <div className="app" style={{ background: 'radial-gradient(circle at 50% 30%,#16254a,#080c1a)' }}><div className="title"><div className="card col" style={{ width: 'min(440px,94vw)', background: 'var(--panel)', textAlign: 'left', maxHeight: '92vh', overflow: 'auto' }}><div className="b" style={{ fontSize: 20 }}>⚙ Optionen</div><OptionsBody /><button className="btn pri" onClick={() => { saveSettings(); set({ screen: 'auth' }); }}>Fertig</button></div></div></div>; }

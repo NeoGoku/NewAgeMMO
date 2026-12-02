@@ -1,8 +1,17 @@
-import { CloudScreen } from './ui/Cloud';
 import React, { useEffect } from 'react';
-import { useS, state } from './store'; import { Title, Auth, CharSelect, CharCreate, OptionsScreen, Bye } from './ui/Screens'; import { Game } from './ui/Game'; import { applySettings } from './game';
+import { useS } from './store';
+import { Auth, CharSelect, CharCreate, OptionsScreen } from './ui/Screens';
+import { Game } from './ui/Game';
+import { applySettings } from './game';
+
 export function App() {
-  const screen = useS(s => s.screen); useEffect(() => { applySettings(); const f = () => { /* PWA-Registrierung automatisch via Plugin */ }; f(); }, []);
-  return screen === 'title' ? <Title /> : screen === 'auth' ? <Auth /> : screen === 'chars' ? <CharSelect /> : screen === 'create' ? <CharCreate /> : screen === 'options' ? <OptionsScreen /> : screen === 'cloud' ? <CloudScreen /> : screen === 'bye' ? <Bye /> : <Game />;
+  const screen = useS(s => s.screen);
+  useEffect(() => applySettings(), []);
+  switch (screen) {
+    case 'chars': return <CharSelect />;
+    case 'create': return <CharCreate />;
+    case 'options': return <OptionsScreen />;
+    case 'game': return <Game />;
+    default: return <Auth />;
+  }
 }
-void state;

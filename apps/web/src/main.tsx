@@ -3,12 +3,14 @@ import { createRoot } from 'react-dom/client';
 import { startUpdates } from './update';
 import { UpdateBanner } from './ui/UpdatePanel';
 import { App } from './App';
-import { startCloud } from './cloud/sync';
+import { startAccount } from './game';
+import { invalidateLegacySaves } from './account';
 import { startViewportSync } from './viewport';
 import './styles.css';
 
 startViewportSync();
-startCloud();
+invalidateLegacySaves();
+startAccount();
 
 function Client() {
   useEffect(() => { startUpdates(); }, []);

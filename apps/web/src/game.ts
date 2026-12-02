@@ -1,48 +1,155 @@
 import type { Msg, StateMsgStrict } from '@nam/shared';
-import { net } from './net'; import { state, set, toast, saveSettings, saveToken } from './store'; import { audio } from './audio'; import { kick } from './cloud/sync';
+import type { Session } from '@supabase/supabase-js';
+import { net } from './net';
+import { state, set, toast, saveSettings } from './store';
+import { audio } from './audio';
+import { recoveryLink, supabase } from './account';
+
 export const view = { snap: null as any, prev: null as any, snapAt: 0, me: '' as string, evts: [] as any[], mobs: new Map<string, any>() };
+let session: Session | null = null;
 let reconnecting = false;
-export async function connect(): Promise<string | null> {
-  set({ conn: 'connecting' }); try { await net.connect(state.settings.server); set({ conn: 'ok' }); return null; } catch (e: any) { set({ conn: 'lost' }); return e.message || 'Fehler'; }
+let connecting: { user: string; result: Promise<string | null> } | undefined;
+let connectedUser = '';
+
+export function tryResume(): Promise<string | null> {
+  const active = session;
+  if (!active || state.recovering) return Promise.resolve('Bitte melde dich zuerst an.');
+  if (connecting?.user === active.user.id) return connecting.result;
+  if (connectedUser === active.user.id && net.open) return Promise.resolve(null);
+  const result = resumeGame(active).finally(() => {
+    if (connecting?.result === result) connecting = undefined;
+  });
+  connecting = { user: active.user.id, result };
+  return result;
 }
-export async function authenticate(mode: 'login' | 'register', user: string, pass: string): Promise<string | null> {
-  const e = await connect(); if (e) return e; const r = await net.req(mode, { user, pass }); if (r.t === 'err') return r.err; saveToken(net.url, r.token); set({ user: r.user, token: r.token, chars: r.chars, admin: !!r.admin, screen: 'chars' }); kick(); return null;
+
+async function resumeGame(active: Session): Promise<string | null> {
+  set({ conn: 'connecting' });
+  try {
+    await net.connect();
+    if (session?.user.id !== active.user.id || state.recovering) return 'Anmeldung beendet.';
+    const result = await net.req('resume', { token: active.access_token });
+    if (session?.user.id !== active.user.id || state.recovering) return 'Anmeldung beendet.';
+    if (result.t === 'err') throw new Error(result.err);
+    connectedUser = active.user.id;
+    set({ conn: 'ok', user: result.user, chars: result.chars, admin: !!result.admin });
+    return null;
+  } catch (error) {
+    if (session?.user.id === active.user.id) set({ conn: 'lost' });
+    return error instanceof Error ? error.message : 'Der Spielserver ist nicht erreichbar.';
+  }
 }
-export async function tryResume(): Promise<string | null> {
-  if (!state.token) return 'Kein gespeicherter Login'; const e = await connect(); if (e) return e; const r = await net.req('resume', { token: state.token }); if (r.t === 'err') { if (r.err === 'Sitzung ungültig' || r.err === 'Sitzung abgelaufen') { saveToken(net.url, ''); set({ token: '' }); } return r.err; } set({ user: r.user, chars: r.chars, admin: !!r.admin, screen: 'chars' }); kick(); return null;
+
+function resetAccount() {
+  connectedUser = '';
+  connecting = undefined;
+  net.close();
+  view.snap = view.prev = null;
+  view.evts = [];
+  stopGameAudio();
+  set({ screen: 'auth', conn: 'lost', user: '', admin: false, chars: [], char: null, chat: [],
+    panel: null, dialog: null, snap: null, travel: null, died: null, inScene: false,
+    party: null, guild: null, guildList: [], friends: [], market: null, houses: null,
+    house: null, visitors: [], trade: null, profile: null, invites: [], createSlot: 0 });
 }
+
+export async function showCharacters() {
+  const error = await tryResume();
+  if (!error && session && !state.recovering) set({ screen: 'chars' });
+  return error;
+}
+
+export function startAccount() {
+  supabase?.auth.onAuthStateChange((event, next) => {
+    if (recoveryLink && next) {
+      if (event === 'PASSWORD_RECOVERY') set({ recovering: true });
+      return;
+    }
+    const previousUser = session?.user.id;
+    session = next;
+    if (!next || event === 'PASSWORD_RECOVERY' || (previousUser && previousUser !== next.user.id)) {
+      resetAccount();
+      set({ recovering: event === 'PASSWORD_RECOVERY' });
+    }
+    if (!next || state.recovering) return;
+    if (connectedUser === next.user.id && net.open) {
+      if (event === 'TOKEN_REFRESHED') {
+        void net.req('refreshSession', { token: next.access_token }).then(result => {
+          if (result.t === 'err' && session === next) resetAccount();
+        });
+      }
+      return;
+    }
+    if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+      void showCharacters().then(error => {
+        if (error && session === next) toast(error, 'moderation');
+      });
+    }
+  });
+}
+
 export async function enterGame(id: string): Promise<string | null> {
   const r = await net.req('enter', { id }); if (r.t === 'err') return r.err; view.me = id; set({ char: r.char, loc: r.loc, screen: 'game', chat: [], dialog: null, panel: null, snap: null, died: null, travel: null, house: null, party: null, guild: null }); audio.startMusic(themeOf(r.loc)); net.send('guildInfo'); net.send('friends');
   if (r.away > 60000) toast(`Willkommen zurück! Du warst ${Math.round(r.away / 60000)} Min. weg.`); return null;
 }
-export async function logoutChar() { const r = await net.req('logout'); if (r.t === 'err') { toast(r.err); return false; } set({ screen: 'chars', chars: r.chars, char: null, snap: null, panel: null, dialog: null }); stopGameAudio(); kick(); return true; }
-export function logoutAccount() { net.close(); saveToken(net.url, ''); set({ screen: 'title', token: '', user: '', admin: false, chars: [], char: null }); stopGameAudio(); }
+export async function logoutChar() { const r = await net.req('logout'); if (r.t === 'err') { toast(r.err); return false; } set({ screen: 'chars', chars: r.chars, char: null, snap: null, panel: null, dialog: null }); stopGameAudio(); return true; }
+export async function logoutAccount(scope: 'local' | 'global' = 'local') {
+  if (state.screen === 'game' && net.open && !await logoutChar()) return;
+  set({ recovering: false });
+  session = null;
+  resetAccount();
+  const result = await supabase?.auth.signOut({ scope });
+  if (result?.error) toast('Die Abmeldung konnte nicht bestätigt werden. Bitte versuche es erneut.', 'moderation');
+  else if (recoveryLink) location.replace(location.pathname + location.search);
+}
 function stopGameAudio() { audio.stopMusic(); audio.setAmbient('clear'); }
 import { LOCS } from '@nam/game-data';
 export const themeOf = (loc: string) => LOCS[loc]?.theme || 'city';
 export const act = (t: string, o: Record<string, any> = {}) => net.send(t, o);
 export async function call(t: string, o: Record<string, any> = {}, quiet = false) { const r = await net.req(t, o); if (r.t === 'err') { if (!quiet) { toast(r.err, 'err'); audio.sfx('error'); } return null; } return r; }
 export function pushChat(m: any) { set({ chat: [...state.chat.slice(-199), m] }); }
-net.onClose = () => { if (state.screen === 'game' && !reconnecting) { reconnecting = true; set({ conn: 'lost' }); void reconnectLoop(); } };
+net.onClose = () => {
+  if (state.screen !== 'game') {
+    resetAccount();
+    return;
+  }
+  if (!reconnecting) {
+    reconnecting = true;
+    set({ conn: 'lost' });
+    void reconnectLoop();
+  }
+};
 async function reconnectLoop() {
-  const id = state.char?.id; for (let i = 0; i < 40 && state.screen === 'game'; i++) { await new Promise(r => setTimeout(r, Math.min(5000, 800 + i * 400))); const e = await tryResumeSilent(); if (!e && id) { const r = await net.req('enter', { id }); if (r.t !== 'err') { set({ char: r.char, conn: 'ok', screen: 'game', snap: null }); reconnecting = false; toast('Verbindung wiederhergestellt', 'ok'); return; } } }
-  reconnecting = false; set({ screen: 'title', conn: 'lost' }); stopGameAudio(); toast('Verbindung verloren', 'err');
+  const id = state.char?.id;
+  const user = session?.user.id;
+  try {
+    for (let attempt = 0; attempt < 8 && session?.user.id === user && state.screen === 'game'; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, Math.min(5000, 800 + attempt * 400)));
+      if (session?.user.id !== user || state.screen !== 'game') return;
+      if (await tryResume() || !id) continue;
+      const result = await net.req('enter', { id });
+      if (result.t === 'err') continue;
+      set({ char: result.char, conn: 'ok', snap: null });
+      toast('Verbindung wiederhergestellt', 'ok');
+      return;
+    }
+    if (state.screen === 'game') {
+      resetAccount();
+      toast('Verbindung verloren', 'err');
+    }
+  } finally { reconnecting = false; }
 }
-async function tryResumeSilent() { try { await net.connect(state.settings.server); } catch (e: any) { return e.message; } const r = await net.req('resume', { token: state.token }); if (r.t === 'err') return r.err; set({ admin: !!r.admin }); return null; }
 const KIND_SFX: Record<string, string> = { crit: 'crit', dmg: 'hit', heal: 'heal', miss: 'miss', block: 'block' };
 net.on((m: Msg) => {
   switch (m.t) {
-    case 'kicked': {
-      if (m.banned) {
-        saveToken(net.url, '');
-        set({ token: '' });
-      }
-      net.close();
-      stopGameAudio();
-      set({ screen: 'title', admin: false, char: null, panel: null, dialog: null, snap: null, travel: null, died: null, inScene: false });
+    case 'sessionExpired':
+      resetAccount();
+      toast('Sitzung abgelaufen. Bitte melde dich erneut an.', 'moderation');
+      break;
+    case 'kicked':
+      resetAccount();
       toast(m.banned ? 'Dein Account wurde gesperrt.' : 'Die Moderation hat deine Verbindung getrennt.', 'moderation');
       break;
-    }
     case 'state': {
       const snapshot = m as StateMsgStrict;
       view.prev = view.snap; view.snap = m; view.snapAt = performance.now();
@@ -98,4 +205,3 @@ net.on((m: Msg) => {
   }
 });
 export function applySettings() { const s = state.settings; audio.setVolumes({ master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx }); saveSettings(); }
-export function quit() { stopGameAudio(); try { const cap = (window as any).Capacitor; if (cap?.Plugins?.App?.exitApp) { cap.Plugins.App.exitApp(); return; } } catch { /* */ } set({ screen: 'bye' }); try { window.close(); } catch { /* */ } }

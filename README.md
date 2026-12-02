@@ -10,28 +10,22 @@ Kostenloses, grafikbasiertes Point-and-Click-MMORPG im alternativen Jahr 2030 (s
 | **Android-APK** | [Aktueller Release](https://github.com/NeoGoku/NewAgeMMO/releases/latest), Datei `NewAgeMMO-*.apk` |
 | **Releases** | [Release-Archiv](https://github.com/NeoGoku/NewAgeMMO/releases) · Web-ZIP im jeweiligen Release |
 
-> Für öffentliche APKs gilt ein festgelegtes Signierzertifikat. Vor dem einmaligen Wechsel von einer anders signierten Alt-APK den Solo-Spielstand in den Titeloptionen exportieren. Details zum Upgrade stehen in der [Android-Dokumentation](apps/android/README.md).
+> Details zur Android-Signatur und zu Updates stehen in der [Android-Dokumentation](apps/android/README.md).
 
-### Spielmodi – ehrlich erklärt
-- **Solo (Standard auf GitHub Pages/APK):** Der komplette Spielserver läuft lokal im Browser (Web Worker, Spielstand in IndexedDB). Sofort spielbar ohne Server, aber ohne andere Spieler.
-- **Online-Multiplayer:** gemeinsame persistente Welt über den Node.js/PostgreSQL-Server. GitHub Pages kann keinen Server betreiben – der Server läuft extern (kostenlos z. B. Render + Neon, Blueprint `render.yaml`). Ist die Repository-Variable `NAM_SERVER_URL` gesetzt, nutzen Pages-Client und APK ihn automatisch als Standard; sonst Optionen → „Online“ → Serveradresse. **Aktuell ist kein öffentlicher Server aufgesetzt.**
+### Spielkonto
+
+Erstelle ein Konto mit E-Mail-Adresse, bestätige die Adresse und melde dich an. Deine Charaktere und ihr Fortschritt sind automatisch auf Android, iOS und Desktop verfügbar. Eine Internetverbindung ist erforderlich. Frühere lokale Spielstände können nicht übernommen werden.
 
 ## Schnellstart
 
+Für den Spielserver und den Client die [Supabase-Konfiguration](docs/CLOUD_SETUP.md) setzen.
+
 ```bash
-npm install
-npm run dev:server      # Server auf :8080 (Dateispeicher ./data)
+npm ci
+npm run dev:server      # Spielserver auf :8080
 npm run dev:web         # Client auf http://localhost:5173
-npm test                # Server-Integrationstest (Registrierung → Kampf → Persistenz → Multiplayer)
+npm test
 ```
-
-Produktion (alles in einem Container, mit PostgreSQL):
-
-```bash
-docker compose -f infrastructure/docker-compose.yml up --build   # http://localhost:8080
-```
-
-Der Server liefert den gebauten Web-Client (`apps/web/dist`) mit aus. Die APK nutzt eine **konfigurierbare Serveradresse** (Optionen → Serveradresse, z. B. `wss://dein-server`).
 
 ## Reale Erde
 
@@ -46,10 +40,6 @@ Das Kartensymbol rechts oberhalb der Zoomtasten und **Mehr → Einstellungen →
 Tippe im virtuellen Modus auf ein Ziel und wähle **Reise starten**, sobald eine Route und Reisezeit vorliegen. Straßen und Wege werden von einem konfigurierten Valhalla-Dienst geliefert. Der Joystick funktioniert ohne Routendienst. Eine gestartete Reise läuft nach Schließen der App zeitbasiert weiter, sofern sie nicht pausiert ist.
 
 **Mehr → Immobilien** zeigt bei eingerichtetem Katalog die verfügbare Region und den eigenen Schnellreisepunkt. Die angebotenen Gebäude sind virtuelle Spielobjekte. Einrichtung und Lager verwenden das bestehende Housing. Die [Konfiguration](docs/DEPLOYMENT.md) erklärt Routing und den Braunschweig-Import.
-
-## Solo-Spielstand sichern
-
-Im Titelmenü unter **Optionen → Solo-Spielstand** lässt sich die lokale Datenbank exportieren und nach Bestätigung wiederherstellen. Browserprofile, Browsersitzungen mit eigener Speicherung und die Android-App haben getrennte Daten. Für einen Wechsel zwischen solchen Installationen dient die Sicherungsdatei. Sie enthält lokale Kontodaten und sollte privat aufbewahrt werden. Online-Spielstände werden auf dem gewählten Server verwaltet.
 
 ## Aufbau
 

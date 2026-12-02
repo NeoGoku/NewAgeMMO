@@ -1,11 +1,16 @@
 # Implementierungsstatus (ehrlich, Stand Alpha 0.1)
 
 
+## Supabase-Spielkonten
+
+- Anmeldung, Registrierung und Passwortwiederherstellung führen in die zentrale Charakterauswahl. Der autoritative Spielserver speichert Spielfortschritt in einer eigenen Supabase-Datenbankstruktur. Alte Browser-Spielstände und manuelle Abgleichpfade entfallen.
+- Öffentliche Freigabe und Geräteabnahme benötigen einen erreichbaren Spielserver. Der einmalige Produktionsschnitt ist in [Kontokonfiguration](CLOUD_SETUP.md) beschrieben.
+
 ## World Expansion
 - Braunschweig umfasst 1.617 nach OSM-ID eindeutige Katalogobjekte. Vier davon sind virtuelle Grundstücke auf kartierten Entwicklungsflächen. Nordstadt und Bebelhof ergänzen die vier vorhandenen Referenzgebiete. Kauf, Innenraum und Ausbau nutzen Spielwährung. [Datenlauf](https://github.com/NeoGoku/NewAgeMMO/actions/runs/45770005899)
 - Immobilienfilter werden für Karte, Cluster und die Marktansicht gemeinsam verwendet. Bestehende Eigentumsdatensätze behalten ihre IDs. Abgelaufene Mietverträge mit Möbeln oder Lagerinhalt bleiben zur Räumung zugänglich.
 - Der Zoom-Knopf zentriert auf der Spielfigur und stellt mindestens Gameplay-Zoom 17,5 wieder her. Geländeabrufe priorisieren die Nähe zur Figur und verwenden maximal sechs parallele Anfragen. NRW und Sachsen-Anhalt ergänzen die hochauflösende Luftbildabdeckung.
-- Der Aktualisierungsdienst vergleicht Manifest und Einstiegseite auf dieselbe Build-ID. Installiert wird nach dem Wechsel zur Charakterauswahl oder zum Titelbildschirm und nach Abschluss der Solo-Speicherung.
+- Der Aktualisierungsdienst vergleicht Manifest und Einstiegseite auf dieselbe Build-ID. Installiert wird nach dem Wechsel zur Charakterauswahl oder zur Anmeldeseite, sobald keine Spielanfragen laufen.
 
 ## Smartphone-Integration
 
@@ -14,7 +19,7 @@
 - WASD und der Touch-Joystick teilen Richtungslogik, Fortbewegungswahl und serverseitige Begrenzung. Der GPS-Schalter liegt in der Kartenleiste. Die Kartenhöhe folgt der sichtbaren Browserhöhe.
 - Vier Standardgegner pro regionaler Rasterzelle verkürzen Wege. Die 96 nächsten normalen Gegner werden übertragen. Elitegegner und Bosse nutzen ihre eigenen Spawnregeln.
 - Virtueller Joystick und Routen teilen sich die serverseitigen Richtwerte 5 km/h beim Gehen, 10 km/h beim Rennen und 20 km/h auf dem Fahrrad. Ausgerüstete Reittiere variieren zwischen 25 und 40 km/h. Joystick-Eingaben laufen bei Unterbrechung ab. Questdetails markieren Geber, Zielgebiet und Abgabe.
-- Solo-Backups behalten das vorhandene IndexedDB-Format und werden ausschließlich aus dem Titelmenü eingespielt. Der Service Worker bietet Updates am Titelbildschirm an. Audio trennt Musik, Umgebung und Effekte.
+- Der Service Worker bietet Updates an der Anmeldeseite und in der Charakterauswahl an. Audio trennt Musik, Umgebung und Effekte.
 - Offen bleiben Live-Nachweis aller Kartenquellen, Installation auf einem physischen Android-Gerät sowie Live-Nachweis des externen Overpass-Endpunkts. Für künftige APK-Updates über dieselbe Installation muss dieselbe Signatur verwendet werden.
 
 ## Kartenmenü, persistente Reisen und Immobilien
@@ -43,7 +48,7 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 
 | Bereich | Status |
 |---|---|
-| Titelbildschirm (Neues Spiel / Spiel laden / Optionen / Verlassen) | ✔ |
+| Anmeldeseite (Anmelden / Konto erstellen / Passwort vergessen / Optionen) | ✔ |
 | Account, Login, Token-Resume, 3 Charakterplätze, Charaktererstellung mit Live-Vorschau | ✔ |
 | Szenen-Grafik (18 Orte, Tag/Nacht, Wetter, prozedural), Charakterebenen, 27 Monsterarten, Effekte, Schadenszahlen, Sound/Musik (WebAudio) | ✔ (Optik vorläufig, prozedural) |
 | Echtzeit-Point-and-Click-Kampf, 8 Klassen × 10 Skills, Passive, Ressourcen, Status/Buffs/DoT/Schilde, Summons | ✔ Kern geprüft; einzelne Skills ◐ |

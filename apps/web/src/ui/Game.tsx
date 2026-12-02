@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CLASS_BASE, expToNext, BAL } from '@nam/shared'; import { SKILLS, LOCS, MOBS, ITEMS } from '@nam/game-data';
-import { state, set, useS, toast } from '../store'; import { view, act, call, logoutChar, pushChat } from '../game'; import { audio } from '../audio'; import { portraitUrl } from '../render';
+import { state, set, useS, toast } from '../store'; import { view, act, call, logoutAccount, logoutChar, pushChat } from '../game'; import { audio } from '../audio'; import { portraitUrl } from '../render';
 import { GameCanvas } from './GameCanvas'; import { Bar, skillIcon, useTick, fmt, Icon } from './kit';
 import { Inventory, Character, MapPanel, QuestPanel } from './Panels1'; import { CraftPanel, PetsPanel, HousePanel, HousesList } from './Panels2'; import { GuildPanel, SocialPanel, MarketPanel, TradePanel, ProfilePanel, ArenaPanel } from './Panels3'; import { Dialog } from './Dialog';
 import { GeoScreen } from '../geo'; import { geoDo, geoBus } from '../geo/bus'; import { OptionsBody } from './Screens';
-import { isSoloServer, net } from '../net'; import { DungeonRunBar } from './DungeonRun';
+import { net } from '../net'; import { DungeonRunBar } from './DungeonRun';
 import { GeoPropertyPanel } from './GeoPropertyPanel';
 import { AdminPanel } from './AdminPanel'; import { AchievementPanel } from './Achievements'; import { BestiaryPanel } from './Bestiary'; import { EndgamePanel } from './Endgame';
 
@@ -34,7 +34,7 @@ export function Game() {
   const char = useS(s => s.char)!; const snap = useS(s => s.snap); const panel = useS(s => s.panel); const dialog = useS(s => s.dialog); const travel = useS(s => s.travel); const died = useS(s => s.died); const conn = useS(s => s.conn); const house = useS(s => s.house); const inScene = useS(s => s.inScene);
   const geoMode = useS(s => s.geoMode); const navPanel = useS(s => s.navPanel); const chatOpen = useS(s => s.hudChat); const scale = useS(s => s.settings.uiScale);
   const selectedProperty = useS(s => s.selected?.id as string | undefined);
-  const canAdmin = useS(s => s.admin && !isSoloServer(s.settings.server));
+  const canAdmin = useS(s => s.admin );
   useTick(250); const me = snap?.me; const cb = CLASS_BASE[char.cls]; const need = char.level >= BAL.maxLevel ? BAL.prestigeExp : expToNext(char.level); const expv = char.level >= BAL.maxLevel ? char.pexp : char.exp;
   const [more, setMore] = useState(false);
   const [geoRegion, setGeoRegion] = useState<string>();
@@ -80,7 +80,7 @@ export function Game() {
     {panel === 'guild' && <GuildPanel />}{panel === 'social' && <SocialPanel />}{panel === 'market' && <MarketPanel />}{panel === 'trade' && <TradePanel />}{panel === 'profile' && <ProfilePanel />}{panel === 'arena' && <ArenaPanel />}
     {panel === 'ach' && <AchievementPanel />}{panel === 'bestiary' && <BestiaryPanel />}{panel === 'endgame' && <EndgamePanel />}
     {panel === 'admin' && canAdmin && <AdminPanel />}
-    {panel === 'opt' && <div className="win c1" style={{ maxHeight: '86vh' }}><header><span>⚙ Menü</span><button className="btn sm x" onClick={() => set({ panel: null })}>✕</button></header><div className="body"><button className="btn" disabled={inScene} onClick={() => { set({ panel: null }); geoDo('mapSettings'); }}>Kartenansicht</button><div className="hr" /><OptionsBody ingame /><div className="hr" /><div className="row wrap"><button className="btn" onClick={() => { geoDo('wipe'); }}>Meine Standortdaten löschen</button><button className="btn" onClick={async () => { set({ panel: null }); await logoutChar(); }}>Charakter wechseln</button><button className="btn" onClick={async () => { if (await logoutChar()) set({ screen: 'title' }); }}>Zum Titelbildschirm</button></div></div></div>}
+    {panel === 'opt' && <div className="win c1" style={{ maxHeight: '86vh' }}><header><span>⚙ Menü</span><button className="btn sm x" onClick={() => set({ panel: null })}>✕</button></header><div className="body"><button className="btn" disabled={inScene} onClick={() => { set({ panel: null }); geoDo('mapSettings'); }}>Kartenansicht</button><div className="hr" /><OptionsBody /><div className="hr" /><div className="row wrap"><button className="btn" onClick={() => { geoDo('wipe'); }}>Meine Standortdaten löschen</button><button className="btn" onClick={async () => { set({ panel: null }); await logoutChar(); }}>Charakter wechseln</button><button className="btn" onClick={() => void logoutAccount()}>Konto abmelden</button></div></div></div>}
     {dialog && <Dialog />}
     {travel && <Travel />}{died && <Died />}
     {conn !== 'ok' && <div className="connection-status" role="status">Verbindung unterbrochen · erneuter Versuch</div>}

@@ -1,29 +1,15 @@
-# Cloud-Konten (Supabase, kostenloser Tarif)
+# Spielkonten und zentrale Spielstände
 
-Optional. Ohne Cloud läuft alles wie bisher als lokaler Gast (IndexedDB im Browser). Mit Cloud-Konto werden Charaktere
-(Inventar, Ausrüstung, Quests, Pets, Reittiere, Berufe, Erfolge, Gold, Immobilien/Haus) je Charakter mit Versionsnummer
-zwischen Geräten abgeglichen. Offline wird lokal weitergespielt; der Abgleich holt beim nächsten Start/Online-Ereignis nach
-(Takt 60 s, beim Verbergen der App, nach Anmeldung/Charakterwechsel; bei Fehlern mit Backoff).
+NewAgeMMO nutzt Supabase Auth mit bestätigter E-Mail-Adresse. Registrierung, Anmeldung und Passwortwiederherstellung befinden sich auf der Startseite. Nach der Anmeldung lädt die Charakterauswahl bis zu drei Figuren. Browser, iOS-PWA und Android-App verwenden dieselben Figuren und Spielstände.
 
-## Einrichtung (einmalig, ca. 10 Minuten, kostenlos)
-1. Auf <https://supabase.com> ein kostenloses Projekt anlegen (Region EU).
-2. **SQL Editor** → Inhalt von `database/supabase/migrations/20261203000000_cloud_saves.sql` einfügen → *Run*.
-3. **Authentication → Providers → Email**: „Confirm email“ aktiviert lassen (E-Mail-Verifizierung).
-   **Authentication → URL Configuration**: *Site URL* = `https://neogoku.github.io/NewAgeMMO/` und dieselbe Adresse unter *Redirect URLs* (Bestätigungs- und Passwort-Links). Für die Android-App zusätzlich die App-URL eintragen, falls verwendet.
-4. **Project Settings → API**: *Project URL* und den **öffentlichen `anon`-Schlüssel** kopieren. **Niemals** den `service_role`-Schlüssel verwenden – die App lehnt ihn ab.
-5. GitHub → Repository → *Settings → Secrets and variables → Actions → **Variables***: `NAM_SUPABASE_URL` und `NAM_SUPABASE_ANON_KEY` anlegen (der anon-Schlüssel ist öffentlich und durch Row Level Security geschützt; er gehört deshalb in *Variables*, nicht in Secrets). Danach Pages/Release neu laufen lassen.
-   Alternativ kann jeder Spieler URL und anon-Schlüssel im Menü „☁ Cloud-Konto“ eintragen (lokal gespeichert).
+Der Node-Spielserver empfängt Spielabsichten über WebSocket und speichert Fortschritt, Figuren und Weltzustand in PostgreSQL. Die private Datenbankstruktur `nam_game` hat RLS und sperrt den Zugriff für die öffentlichen Supabase-Rollen. Der Spielserver prüft Supabase-Zugriffstoken über GoTrue und die zugehörigen Sitzungen in PostgreSQL. Eine Datenbanksperre lässt nur eine autoritative Spielserver-Instanz zu. Pro Charakter kann nur eine Verbindung spielen. Charakterwechsel und bestätigte Kampfbelohnungen warten auf die Speicherung.
 
-## Sicherheitsmodell
-- Row Level Security: Jeder Nutzer sieht/ändert nur Zeilen mit `user_id = auth.uid()`. Direktes INSERT/UPDATE ist entzogen; Schreiben nur über `cloud_push_character` (SECURITY INVOKER, prüft Version `rev`).
-- Konflikterkennung: Push mit `base_rev` ≠ aktueller `rev` → Konflikt, nichts wird überschrieben; der Spieler wählt „Diesen Stand behalten“ oder „Cloud-Stand laden“.
-- Duplikatschutz: Primärschlüssel (`user_id`, `char_id`), Prüfsumme (SHA-256), gleiche Prüfsumme + Version = keine neue Version. Limit 12 Charaktere und 1 MB je Charakter.
-- Passwörter werden nur per HTTPS an Supabase gesendet (gehasht dort); im Spiel/Repository wird nichts gespeichert. Die Sitzung (Zugriffs-/Refresh-Token) liegt im lokalen Speicher des Geräts.
-- Das lokale Solo-Konto, das ein Cloud-Konto auf einem Gerät nutzt, hat zufällige Zugangsdaten nur auf diesem Gerät. Cloud-Daten werden vor der Übernahme serverseitig (im lokalen Spielkern) gegen dieselben Regeln wie Sicherungsdateien geprüft.
-- Mehrspieler: `cloud_profiles` ist vorbereitet (noch keine Funktion, kein Hosting).
+## Bereitstellung
 
-## Bedienung
-- Titelbild → **☁ Cloud-Konto**: Registrieren (Bestätigungsmail), Anmelden, Passwort vergessen. Auf einem neuen Gerät wird automatisch ein lokales Konto angelegt und die Charaktere werden aus der Cloud geladen.
-- Vorhandener lokaler Spielstand: Zuerst normal anmelden, dann in der Charakterauswahl **☁ Cloud-Konto** → Anmelden: alle lokalen Charaktere werden hochgeladen, lokal bleibt alles erhalten.
-- Gast-Modus bleibt unverändert; ohne Cloud-Anmeldung wird nichts übertragen.
-- Löschen eines Charakters wirkt nur lokal; die Cloud-Kopie erscheint unter „Nur in der Cloud“ und kann wiederhergestellt oder dort gelöscht werden.
+1. Im vorhandenen NewAgeMMO-Projekt E-Mail-Bestätigung aktivieren. Unter **Authentication → URL Configuration** die Site-URL und den erlaubten Redirect auf `https://neogoku.github.io/NewAgeMMO/` setzen. Bestätigungs- und Wiederherstellungsmails auf Deutsch konfigurieren. Die App öffnet den Wiederherstellungslink im Browser.
+2. Den Spielserver aus derselben Revision betreiben, zum Beispiel mit `render.yaml`. `SUPABASE_URL`, `SUPABASE_ANON_KEY` (öffentlicher Schlüssel) und `DATABASE_URL` (private direkte PostgreSQL-URL oder Supavisor im Sitzungsmodus auf Port 5432) setzen. Den Transaktionspooler auf Port 6543 nicht verwenden. Bei einer Aktualisierung die laufende Instanz vor dem Start der neuen Instanz anhalten, damit diese die Datenbanksperre übernehmen kann. Die PostgreSQL-Rolle braucht Zugriff auf `auth.sessions` sowie Eigentümerrechte für `nam_game`. Den Datenbankzugang nur im Spielserver hinterlegen.
+3. Das WebSocket-Ziel `wss://…` als GitHub-Actions-Variable `NAM_SERVER_URL` und die vorhandenen öffentlichen Werte als `NAM_SUPABASE_URL` und `NAM_SUPABASE_ANON_KEY` hinterlegen. Pages und Release prüfen diese Einstellungen und den Spielserver, bevor sie veröffentlichen.
+4. Den Kandidaten mit Testkonten in einer Testumgebung prüfen. Nach erfolgreicher Abnahme den Produktionsspielserver anhalten und den einmaligen Produktionsschnitt in `database/supabase/production-account-wipe.sql` gegen das NewAgeMMO-Produktionsprojekt ausführen. Danach den Produktionsspielserver neu starten und die öffentliche Anmeldung freigeben. Die SQL-Datei entfernt die früheren Cloud-Tabellen, deren Schreibfunktion und alle bestehenden Supabase-Auth-Konten.
+5. Die Live-Version anhand von `version.json` prüfen. Auf Gerät A anmelden, eine Figur erstellen, Fortschritt erspielen und zur Charakterauswahl wechseln. Auf Gerät B in einem unabhängigen Browserprofil anmelden und den Fortschritt prüfen. Mit einem zweiten Konto die getrennte Charakterliste und mit zwei parallelen Sitzungen die Sperre derselben Figur prüfen.
+
+Für lokale Entwicklung `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` für Vite sowie die Servervariablen für `npm run dev:server` setzen. `VITE_ACCOUNT_REDIRECT_URL` kann auf die in Supabase freigegebene lokale Client-URL zeigen. `ADMIN_USERS` enthält die bestätigten E-Mail-Adressen der Betreiberkonten als kommaseparierte Liste.

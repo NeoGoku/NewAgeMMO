@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { testAuth } from './legacy-auth';
 import { createCore, type SockLike } from '../src/core';
 import { makeStore } from '../src/store-node';
 import { MemoryStore } from '../src/store';
@@ -40,7 +41,7 @@ const oldEnvironment = process.env.ADMIN_USERS;
 process.env.DATA_DIR = tmp;
 process.env.ADMIN_USERS = 'Reserved';
 const store = makeStore();
-const core = await createCore(store, { adminUsers: () => process.env.ADMIN_USERS });
+const core = await createCore(store, { testAuth, adminUsers: () => process.env.ADMIN_USERS });
 
 try {
   const unauthenticated = new Client();
@@ -178,7 +179,7 @@ try {
   assert.equal((await keeper.request('admin', { cmd: 'dashboard' })).t, 'err', 'the server rechecks the active admin token');
 
   await core.shutdown();
-  const restarted = await createCore(makeStore(), { adminUsers: () => process.env.ADMIN_USERS });
+  const restarted = await createCore(makeStore(), { testAuth, adminUsers: () => process.env.ADMIN_USERS });
   try {
     const admin = new Client();
     const player = new Client();
@@ -200,7 +201,7 @@ try {
 
   const soloStore = new MemoryStore();
   await soloStore.put('accounts', 'keeper', { ...stored, admin: true });
-  const soloCore = await createCore(soloStore);
+  const soloCore = await createCore(soloStore, { testAuth });
   try {
     const solo = new Client();
     soloCore.onConnection(solo, 'solo');

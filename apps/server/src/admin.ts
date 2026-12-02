@@ -102,7 +102,7 @@ export async function createAdmin(
           !accountName && NAME_RE.test(name) ? [...G.chars.values()].find(c => c.name.toLowerCase() === name.toLowerCase()) : undefined;
         const accountKey = character
           ? (G.players.get(character.id)?.acc ?? (await store.all<Account>('accounts')).find(a => a.id === character.accountId))?.name.toLowerCase()
-          : request.target === undefined && ACC_RE.test(accountName) ? accountName.toLowerCase() : undefined;
+          : request.target === undefined && (ACC_RE.test(accountName) || /^[^@\s]+@[^@\s]+$/.test(accountName) && accountName.length <= 254) ? accountName.toLowerCase() : undefined;
         if (!accountKey) return 'Account nicht gefunden';
         return accounts.run(accountKey, async () => {
           const account = await store.get<Account>('accounts', accountKey);

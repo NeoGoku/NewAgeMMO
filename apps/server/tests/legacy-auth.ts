@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { ACC_RE } from '@nam/shared';
-import { G, now, uid, type Account } from './state';
+import { G, now, uid, type Account } from '../src/state';
 const scrypt = (pw: string, salt: string) => crypto.scryptSync(pw, salt, 32, { N: 16384 }).toString('hex');
 const hex = (t: string) => [...new TextEncoder().encode(t)].map(b => b.toString(16).padStart(2, '0')).join(''); const unhex = (h: string) => { try { return new TextDecoder().decode(new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)))); } catch { return ''; } };
 const safeEq = (a: string, b: string) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
@@ -32,3 +32,10 @@ export async function resume(token: string, mayResume: (account: Account, hash: 
   return acc.tokens.some(t => t.h === hash && t.exp > now()) ? { acc } : { err: 'Sitzung abgelaufen' };
 }
 function mkToken(acc: Account) { const token = hex(acc.name.toLowerCase()) + '.' + crypto.randomBytes(24).toString('hex'); acc.tokens = acc.tokens.filter(t => t.exp > now()).slice(-4); acc.tokens.push({ h: sha(token), exp: now() + 30 * 864e5 }); return token; }
+
+export const testAuth = {
+  key: resumeAccountKey,
+  register,
+  login,
+  resume,
+};

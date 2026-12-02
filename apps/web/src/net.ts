@@ -1,48 +1,102 @@
 import type { Msg } from '@nam/shared';
-import { SoloSocket } from './solo/SoloSocket';
-type Fn = (m: Msg) => void;
-export function defaultServer(): string {
-  try { const s = localStorage.getItem('nam.server'); if (s) return s; } catch { /* kein Storage */ }
-  const cap = !!(window as any).Capacitor; if (!cap && location.protocol.startsWith('http') && location.port !== '5173' && !location.hostname.endsWith('github.io')) return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
-  return (import.meta as any).env?.VITE_DEFAULT_SERVER || 'solo:';
+
+type Listener = (message: Msg) => void;
+
+function serverUrl(): string {
+  const configured = import.meta.env?.VITE_DEFAULT_SERVER;
+  if (configured) return configured;
+  if (['localhost', '127.0.0.1'].includes(location.hostname) && location.port === '5173') {
+    return 'ws://' + location.hostname + ':8080';
+  }
+  if (!location.protocol.startsWith('http') || location.hostname.endsWith('github.io')) {
+    throw new Error('Der Spielserver ist nicht konfiguriert.');
+  }
+  return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
 }
+
 class Net {
-  ws: WebSocket | null = null; rid = 0; pend = new Map<number, (m: Msg) => void>(); fns = new Set<Fn>(); onClose: (() => void) | null = null; url = '';
-  private soloClosing?: Promise<Error | undefined>;
-  async connect(url: string): Promise<void> {
+  private socket: WebSocket | null = null;
+  private cancelConnect?: () => void;
+  private rid = 0;
+  private readonly pending = new Map<number, Listener>();
+  private readonly listeners = new Set<Listener>();
+  onClose: (() => void) | null = null;
+
+  get open() { return this.socket?.readyState === WebSocket.OPEN; }
+  get hasRequests() { return this.pending.size > 0; }
+
+  async connect(): Promise<void> {
     this.close();
-    if (isSoloServer(url)) await this.soloClosing;
-    this.url = url;
-    return new Promise((res, rej) => {
-      let ws: WebSocket; try { ws = (isSoloServer(url) ? new SoloSocket() : new WebSocket(url)) as any; } catch { return rej(new Error('Ungültige Serveradresse')); } this.ws = ws; this.rid = 0; const to = setTimeout(() => { rej(new Error('Zeitüberschreitung – Server nicht erreichbar')); ws.close(); }, 8000);
-      ws.onopen = () => { clearTimeout(to); res(); }; ws.onerror = event => { clearTimeout(to); rej(event instanceof Error ? event : new Error('Server nicht erreichbar')); };
-      ws.onmessage = e => { if (this.ws !== ws) return; let m: Msg; try { m = JSON.parse(e.data); } catch { return; } if (m.rid && this.pend.has(m.rid)) { this.pend.get(m.rid)!(m); this.pend.delete(m.rid); } this.fns.forEach(f => f(m)); };
-      ws.onclose = () => { if (this.ws === ws) { this.close(); this.onClose?.(); } };
+    const socket = new WebSocket(serverUrl());
+    this.socket = socket;
+    return new Promise((resolve, reject) => {
+      const finish = (error?: Error) => {
+        clearTimeout(timeout);
+        this.cancelConnect = undefined;
+        if (error) reject(error);
+        else resolve();
+      };
+      this.cancelConnect = () => finish(new Error('Verbindung getrennt'));
+      const timeout = setTimeout(() => {
+        finish(new Error('Zeitüberschreitung – Spielserver nicht erreichbar'));
+        this.close();
+      }, 10000);
+
+      socket.onopen = () => finish();
+      socket.onerror = () => {
+        if (!this.cancelConnect) return;
+        finish(new Error('Spielserver nicht erreichbar'));
+        this.close();
+      };
+      socket.onclose = () => {
+        if (this.socket !== socket) return;
+        this.close();
+        this.onClose?.();
+      };
+      socket.onmessage = event => {
+        if (this.socket !== socket) return;
+        let message: Msg;
+        try { message = JSON.parse(event.data); } catch { return; }
+        if (message.rid) this.pending.get(message.rid)?.(message);
+        for (const listener of this.listeners) listener(message);
+      };
     });
   }
-  get open() { return !!this.ws && this.ws.readyState === 1; }
+
   close() {
-    const w = this.ws;
-    this.ws = null;
-    if (w) {
-      if (w instanceof SoloSocket) {
-        const closing = this.soloClosing = w.closed;
-        void closing.then(() => { if (this.soloClosing === closing) this.soloClosing = undefined; });
-      }
-      w.onclose = null;
-      w.close();
+    this.cancelConnect?.();
+    const socket = this.socket;
+    this.socket = null;
+    if (socket) {
+      socket.onopen = socket.onerror = socket.onmessage = socket.onclose = null;
+      socket.close();
     }
-    for (const f of this.pend.values()) f({ t: 'err', err: 'Verbindung getrennt' });
-    this.pend.clear();
+    for (const resolve of this.pending.values()) resolve({ t: 'err', err: 'Verbindung getrennt' });
   }
-  async closeSolo() {
-    if (this.ws instanceof SoloSocket) this.close();
-    const error = await this.soloClosing;
-    if (error) throw error;
+
+  send(t: string, fields: Record<string, unknown> = {}) {
+    if (this.open) this.socket!.send(JSON.stringify({ t, rid: ++this.rid, ...fields }));
   }
-  send(t: string, o: Record<string, any> = {}) { if (this.open) this.ws!.send(JSON.stringify({ t, rid: ++this.rid, ...o })); }
-  req(t: string, o: Record<string, any> = {}): Promise<Msg> { return new Promise(res => { if (!this.open) return res({ t: 'err', err: 'Nicht verbunden' }); const rid = ++this.rid; this.pend.set(rid, res); this.ws!.send(JSON.stringify({ t, rid, ...o })); setTimeout(() => { if (this.pend.delete(rid)) res({ t: 'err', err: 'Zeitüberschreitung' }); }, 10000); }); }
-  on(f: Fn) { this.fns.add(f); return () => { this.fns.delete(f); }; }
+
+  req(t: string, fields: Record<string, unknown> = {}): Promise<Msg> {
+    return new Promise(resolve => {
+      if (!this.open) return resolve({ t: 'err', err: 'Nicht verbunden' });
+      const rid = ++this.rid;
+      const finish = (message: Msg) => {
+        clearTimeout(timeout);
+        this.pending.delete(rid);
+        resolve(message);
+      };
+      const timeout = setTimeout(() => finish({ t: 'err', err: 'Zeitüberschreitung' }), 10000);
+      this.pending.set(rid, finish);
+      this.socket!.send(JSON.stringify({ t, rid, ...fields }));
+    });
+  }
+
+  on(listener: Listener) {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  }
 }
+
 export const net = new Net();
-export const isSoloServer = (url: string) => url.startsWith('solo');

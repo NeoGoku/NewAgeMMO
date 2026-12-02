@@ -1,16 +1,17 @@
 services:
-  db:
-    image: postgres:16-alpine
-    environment: { POSTGRES_USER: nam, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-change-me-locally}", POSTGRES_DB: nam }
-    volumes: [pgdata:/var/lib/postgresql/data]
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U nam"], interval: 5s, retries: 10 }
   server:
-    build: { context: .., dockerfile: infrastructure/Dockerfile }
-    depends_on: { db: { condition: service_healthy } }
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile
+      args:
+        VITE_SUPABASE_URL: "${SUPABASE_URL:?SUPABASE_URL setzen}"
+        VITE_SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY setzen}"
+        VITE_ACCOUNT_REDIRECT_URL: "${VITE_ACCOUNT_REDIRECT_URL:-}"
     environment:
-      DATABASE_URL: "postgres://nam:${POSTGRES_PASSWORD:-change-me-locally}@db:5432/nam"
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL setzen}"
+      SUPABASE_URL: "${SUPABASE_URL:?SUPABASE_URL setzen}"
+      SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY setzen}"
       ADMIN_USERS: "${ADMIN_USERS:-}"
       VALHALLA_URL: "${VALHALLA_URL:-}"
     ports: ["8080:8080"]
     restart: unless-stopped
-volumes: { pgdata: {} }

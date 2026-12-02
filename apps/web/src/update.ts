@@ -5,7 +5,7 @@ import { net } from './net';
 /**
  * Automatisches Web-Update: vergleicht die eingebettete Build-ID mit der veröffentlichten `version.json`
  * (immer vom Netz, ohne HTTP-/Service-Worker-Cache), stellt die neue Version bereit und lädt – sobald kein kritischer
- * Vorgang läuft – genau einmal neu. Spielstände liegen in IndexedDB/localStorage/Server und bleiben unberührt.
+ * Vorgang läuft – genau einmal neu. Der Spielserver speichert den Fortschritt zentral.
  */
 export const BUILD = typeof __NAM_BUILD__ === 'undefined' ? { buildId: 'dev', commit: '', release: '', builtAt: '' } : __NAM_BUILD__;
 export type UpdateStatus = 'idle' | 'checking' | 'current' | 'preparing' | 'pending' | 'reloading' | 'offline' | 'error';
@@ -22,8 +22,8 @@ let running = false, retryTimer: number | undefined, safeTimer: number | undefin
 const url = (file: string) => new URL(file, document.baseURI).href;
 
 /** Kampf, Szene, Handel, Reise, Tod oder Dialog: Neuladen wird vorgemerkt. */
-export const critical = () => !['title', 'chars', 'bye'].includes(state.screen) ||
-  state.conn === 'connecting' || net.pend.size > 0;
+export const critical = () => !['auth', 'chars'].includes(state.screen) ||
+  state.recovering || state.conn === 'connecting' || net.hasRequests;
 
 async function remoteBuild(): Promise<string> {
   const response = await fetch(url('version.json') + '?t=' + Date.now(), { cache: 'no-store', headers: { 'cache-control': 'no-cache' } });
@@ -91,8 +91,6 @@ async function install(remote: string) {
   const wait = attempts ? 5000 * 2 ** attempts : 0;
   set({ status: 'reloading', message: wait ? `Neue Version wird geladen (Versuch ${attempts + 1}) …` : 'Neue Version wird geladen …' });
   if (wait) await new Promise(r => setTimeout(r, wait));
-  if (critical()) return install(remote);
-  await net.closeSolo();
   if (critical()) return install(remote);
   await activateWorker();
   if (critical()) return install(remote);

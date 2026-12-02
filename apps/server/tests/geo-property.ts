@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { testAuth } from './legacy-auth';
 import { createCore, type SockLike } from '../src/core';
 import { MemoryStore } from '../src/store';
 import { G } from '../src/state';
@@ -88,7 +89,7 @@ class FailableStore extends MemoryStore {
 }
 
 const store = new FailableStore();
-const core = await createCore(store, { propertyCatalog: imported });
+const core = await createCore(store, { testAuth, propertyCatalog: imported });
 let buyerId = '';
 let restoredTenantId = '';
 try {
@@ -255,7 +256,7 @@ try {
 }
 G.chars.clear();
 G.houses.clear();
-const restarted = await createCore(store);
+const restarted = await createCore(store, { testAuth });
 try {
   const owner = G.chars.get(buyerId)!;
   const house = G.houses.get(owner.houseId!);
