@@ -10,10 +10,10 @@ SOURCES = [
     ('sn', 'https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest', 'sn_dop_020', 51.051, 13.738),
     ('st', 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest',
         'lsa_lvermgeo_dop20_2', 52.1304, 11.635),
-    # Kandidaten (offene Landesdaten, noch NICHT in AERIAL_SOURCES): erst nach grünem Probelauf mit Pages-CORS übernehmen.
-    ('bb', 'https://isk.geobasis-bb.de/ows/dop20c_wms', 'bb_dop20c', 52.3906, 13.0645),
-    ('be', 'https://gdi.berlin.de/services/wms/dop', 'dop', 52.5200, 13.4050),
-    ('hh', 'https://geodienste.hamburg.de/HH_WMS_DOP20', 'dop20', 53.5511, 9.9937),
+    ('by', 'https://geoservices.bayern.de/od/wms/dop/v1/dop40', 'by_dop40c', 48.1351, 11.582),
+    ('sh', 'https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD', 'sh_dop20_rgb', 54.3233, 10.1228),
+    ('mv', 'https://www.geodaten-mv.de/dienste/adv_dop', 'mv_dop', 54.0887, 12.1405),
+    ('bb', 'https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms', 'bebb_dop20c', 52.3906, 13.0645),
 ]
 PAGES = 'https://neogoku.github.io'
 

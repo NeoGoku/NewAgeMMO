@@ -1,4 +1,4 @@
-import { GEO, PROPERTY_SOURCE, PROPERTY_BUILDINGS, type GeoObj, type GeoPropertyBuilding } from '@nam/shared';
+import { GEO, PROPERTY_SOURCE, PROPERTY_BUILDINGS, validPropertyId, supportedPropertyBuilding, type GeoObj, type GeoPropertyBuilding } from '@nam/shared';
 import { nearbyBuildings, parsePropertyBuilding, propertyCatalog } from './geo-property-data';
 import { readPropertyCatalogResponse } from './property-catalog-response';
 
@@ -36,7 +36,10 @@ interface OverpassBuilding {
   geometry?: { lat?: number; lon?: number }[];
 }
 
+/** Optionaler dauerhafter Zwischenspeicher (z. B. IndexedDB im Solo-Modus): Regionen überleben Neustarts und verringern Overpass-Aufrufe. */
+export interface RegionPersist { get(id: string): Promise<{ until: number; buildings: GeoPropertyBuilding[] } | undefined>; put(id: string, value: { until: number; buildings: GeoPropertyBuilding[] }): Promise<void> }
 export class RegionalProperties {
+  persist?: RegionPersist;
   private readonly cache = new Map<string, Region>();
   private loading?: { id: string; promise: Promise<void> };
   private nextRequest = 0;
@@ -46,6 +49,15 @@ export class RegionalProperties {
   async load(lat: number, lon: number) {
     const { id, box } = regionFor(lat, lon);
     if ((this.cache.get(id)?.until ?? 0) > Date.now()) return;
+    if (this.persist && !this.cache.has(id)) {
+      try {
+        const saved = await this.persist.get(id);
+        if (saved && saved.until > Date.now() && Array.isArray(saved.buildings)) {
+          const ok = saved.buildings.filter(b => b && validPropertyId(b.id) && (supportedPropertyBuilding(b.building) || b.building === 'virtual_plot') && Number.isFinite(b.lat) && Number.isFinite(b.lon));
+          this.cache.set(id, { buildings: new Map(ok.map(b => [b.id, b])), until: Math.min(saved.until, Date.now() + TTL_MS) }); return;
+        }
+      } catch { /* Cache nicht lesbar: neu laden */ }
+    }
     if (this.loading?.id === id) return this.loading.promise;
     if (this.loading || Date.now() < this.nextRequest) return;
     this.nextRequest = Date.now() + REQUEST_GAP_MS;
@@ -53,6 +65,7 @@ export class RegionalProperties {
       const previous = this.cache.get(id);
       this.cache.delete(id);
       if (this.cache.size >= MAX_CATALOGS) this.cache.delete(this.cache.keys().next().value!);
+      if (region && this.persist) void this.persist.put(id, { until: Date.now() + 7 * 864e5, buildings: [...region.buildings.values()] }).catch(() => undefined);
       this.cache.set(id, region ?? {
         buildings: previous?.buildings ?? new Map(), until: Date.now() + RETRY_MS, unavailable: true,
       });
@@ -94,8 +107,9 @@ export class RegionalProperties {
 }
 
 let regional: RegionalProperties | undefined;
-export const configureRegionalProperties = (endpoint?: string) => {
+export const configureRegionalProperties = (endpoint?: string, persist?: RegionPersist) => {
   regional = endpoint ? new RegionalProperties(endpoint) : undefined;
+  if (regional) regional.persist = persist;
 };
 export const loadRegionalProperties = (lat: number, lon: number) => regional?.load(lat, lon);
 export const regionalPropertyStatus = (lat: number, lon: number) => {
