@@ -11,7 +11,7 @@ permissions:
 jobs:
   braunschweig:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 15
     env:
       COMPOSE_FILE: infrastructure/docker-compose.yml:infrastructure/docker-compose.routing.yml
       VALHALLA_TILE_URLS: ''
@@ -23,9 +23,9 @@ jobs:
           work="$RUNNER_TEMP/routing"
           mkdir "$work"
           # Download a city-sized OSM road graph before trying the full regional extract.
-          query='[out:xml][timeout:60];way["highway"](52.246,10.504,52.285,10.555);(._;>;);out;'
-          for endpoint in https://overpass-api.de/api/interpreter https://overpass.kumi.systems/api/interpreter; do
-            if curl --fail --silent --show-error --max-time 95 --data-urlencode "data=$query" "$endpoint" --output "$RUNNER_TEMP/roads.osm" &&
+          query='[out:xml][timeout:25];way["highway"](52.246,10.504,52.285,10.555);(._;>;);out;'
+          for endpoint in https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter; do
+            if curl --fail --silent --show-error --max-time 35 --data-urlencode "data=$query" "$endpoint" --output "$RUNNER_TEMP/roads.osm" &&
               ! grep -q '<remark>' "$RUNNER_TEMP/roads.osm" &&
               osmium cat "$RUNNER_TEMP/roads.osm" -f pbf -o "$work/braunschweig.osm.pbf" --overwrite &&
               osmium fileinfo --extended --get=data.count.ways "$work/braunschweig.osm.pbf" | awk '$1 > 100 { found=1 } END { exit !found }'; then
@@ -34,7 +34,27 @@ jobs:
             rm -f "$work/braunschweig.osm.pbf"
           done
           if [[ ! -s "$work/braunschweig.osm.pbf" ]]; then
-            curl --fail --silent --show-error --location --retry 1 --max-time 180 \
+            # The OSM read API's map call is capped at 50,000 nodes, so use small overlapping boxes.
+            pieces=()
+            for bounds in 10.507,52.250,10.527,52.267 10.526,52.250,10.550,52.267 \
+                          10.507,52.266,10.527,52.284 10.526,52.266,10.550,52.284; do
+              piece="$RUNNER_TEMP/osm-${#pieces[@]}"
+              if ! curl --fail --silent --show-error --retry 1 --max-time 25 \
+                "https://api.openstreetmap.org/api/0.6/map?bbox=$bounds" --output "$piece.osm"; then
+                pieces=()
+                break
+              fi
+              osmium sort "$piece.osm" -f pbf -o "$piece.osm.pbf"
+              pieces+=("$piece.osm.pbf")
+            done
+            if (( ${#pieces[@]} == 4 )); then
+              osmium merge "${pieces[@]}" -f pbf -o "$RUNNER_TEMP/merged.osm.pbf"
+              osmium tags-filter "$RUNNER_TEMP/merged.osm.pbf" w/highway r/type=restriction \
+                -o "$work/braunschweig.osm.pbf"
+            fi
+          fi
+          if [[ ! -s "$work/braunschweig.osm.pbf" ]]; then
+            curl --fail --silent --show-error --location --max-time 120 \
               https://download.geofabrik.de/europe/germany/niedersachsen-latest.osm.pbf \
               --output "$RUNNER_TEMP/niedersachsen.osm.pbf"
             osmium extract --bbox 10.45,52.21,10.62,52.34 --strategy complete_ways \

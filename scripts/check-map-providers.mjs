@@ -20,16 +20,18 @@ const checks = [
     assert.equal(data.code, 'Ok');
     assert.ok(data.routes[0].distance > 500 && data.routes[0].geometry.coordinates.length > 3);
   }, false],
-  ['Overpass', 'https://overpass-api.de/api/interpreter?' + new URLSearchParams({
-    data: '[out:json][timeout:12];way["building"](52.267,10.526,52.268,10.528);out ids 1;',
-  }), async response => {
-    const data = await response.json();
-    assert.ok(data.elements.some(element => element.type === 'way'));
-  }, false],
+  ...['overpass-api.de', 'overpass.private.coffee'].map(host => [
+    'Overpass ' + host, 'https://' + host + '/api/interpreter', async response => {
+      const data = await response.json();
+      assert.ok(data.elements.some(element => element.type === 'way'));
+    }, false, { method: 'POST', body: new URLSearchParams({
+      data: '[out:json][timeout:12];way["building"](52.267,10.526,52.268,10.528);out ids 1;',
+    }) },
+  ]),
 ];
 
-const results = await Promise.allSettled(checks.map(async ([name, url, validate, cors]) => {
-  const response = await fetch(url, { headers: { origin, 'user-agent': userAgent }, signal: AbortSignal.timeout(25000) });
+const results = await Promise.allSettled(checks.map(async ([name, url, validate, cors, options]) => {
+  const response = await fetch(url, { ...options, headers: { origin, 'user-agent': userAgent }, signal: AbortSignal.timeout(25000) });
   assert.ok(response.ok, 'HTTP ' + response.status);
   if (cors) assert.ok(['*', origin].includes(response.headers.get('access-control-allow-origin')), 'CORS');
   await validate(response);
