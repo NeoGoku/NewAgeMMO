@@ -10,7 +10,7 @@ export interface Player {
   target: string | null; auto: boolean; autoFarm: { until: number; hx: number; hy: number } | null; atkAt: number; cd: Record<string, number>; fx: Fx[];
   partyId: string | null; combatUntil: number; travel: { to: string; until: number; from: string } | null; gather: { uid: string; until: number } | null; pending: { kind: 'gather' | 'crate'; uid: string } | null;
   emote?: { k: string; until: number }; rid: number; tokens: number; tokAt: number; summons: { kind: string; until: number; next: number; pow: number }[]; dead: boolean; deadUntil: number;
-  st: Derived; pvpSt: Derived | null; mods: any; manualAt?: number; duel: { opp: string; until: number } | null; trade: Trade | null; lastChat: number; evq: EvtView[]; petAt: number; hits: number; resAcc: number;
+  st: Derived; pvpSt: Derived | null; mods: any; manualAt?: number; hazardAt?: number; duel: { opp: string; until: number } | null; trade: Trade | null; lastChat: number; evq: EvtView[]; petAt: number; hits: number; resAcc: number;
   skillChainUntil?: number; houseId: string | null; houseFloor: number; online: boolean; shield: number; lastMsgSec: number; stunnedUntil: number; invites: { kind: string; from: string; until: number; data?: any }[]; dirty: boolean; lastAct: number; geo?: GeoState; inScene?: boolean; mapEncounter?: MapEncounter; dungeon?: DungeonVisit;
 }
 export interface GeoState {

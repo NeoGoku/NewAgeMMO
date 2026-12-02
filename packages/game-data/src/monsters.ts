@@ -76,6 +76,9 @@ E('omega_sentinel','Omega-Wächter','robot',90,'turret','#35e0ff',{ arcane: .5, 
 E('eclipse_priest','Finsterpriester','human',94,'cultist','#3a1a5a',{ shadow: .6, holy: -.6 },[H('drain',6,1.3),H('poison',9,1.2)]);
 E('void_leviathan','Leerenschlund','magic',96,'titan','#7a30ff',{ shadow: .6, arcane: .4, holy: -.5 },[H('heavy',5,2.2)]);
 E('ancient_guardian','Urwächter','robot',98,'mech','#ffd34d',{ fire: .3, ice: .3, arcane: -.5 },[H('heavy',5,2.2),H('stun',12,.8)]);
+// Dungeon-Bosse der neuen Dungeons
+M('wurzelkoenig','Wurzelkönig Thorn','magic',18,'boss','golem','#4a8a3a',{ res: { nature: .6, fire: -.5 }, skills: [H('heavy',5,2),H('poison',8,1)], phases: [{ hp: .5, text: 'Der Wurzelkönig lässt Ranken aus dem Boden brechen!', skills: [H('heavy',4,2.2),H('poison',6,1.2),H('summon',14,1)] }] }); MOBS['wurzelkoenig'].weak = 'fire';
+M('kristallkoenigin','Kristallkönigin Prisma','magic',60,'boss','golem','#a8e8ff',{ res: { ice: .5, arcane: .4, shadow: -.4 }, skills: [H('heavy',5,2.1),H('chill',7,1.1)], phases: [{ hp: .6, text: 'Prisma bricht das Licht – Splitter fliegen!', skills: [H('heavy',4,2.3),H('aoe',6,1.4),H('chill',6,1.2)] }, { hp: .3, text: 'Die Königin zerspringt in gleißende Fragmente!', skills: [H('heavy',3,2.6),H('aoe',4,1.7),H('enrage',10,.4)] }] }); MOBS['kristallkoenigin'].weak = 'shadow';
 // Seltene Gegner (erscheinen mit eigener Kennzeichnung, bessere Beute)
 const R = (id: string, name: string, fam: Family, lvl: number, kind: string, color: string, res: Record<string, number>, skills: MobSkill[], drop: string[], o: Parameters<typeof M>[7] = {}) => {
   M(id, name, fam, lvl, 'elite', kind, color, { scale: 1.5, hpMul: 1.4, exp: 1.6, ...o, res, skills, drop, tag: 'rare' }); MOBS[id].drops.push({ id: ['m_rare_star','m_rare_moon','m_rare_root'][id.length % 3], p: .35 });

@@ -100,7 +100,7 @@ export class Buildings3DLayer implements CustomLayerInterface {
     this.geos = { broad: broadleafGeo(), conifer: coniferGeo(), hedge: hedgeGeo(), lamp: lampGeo(), glow: glowGeo() };
     this.applyTier(this.tier, false); this.loadAtlas();
     for (const ev of ['move', 'moveend', 'zoomend', 'idle'] as const) map.on(ev, this.onMapEvent);
-    this.idleTimer = setInterval(() => { if (!this.removed && map.getZoom() >= MIN_ZOOM) map.triggerRepaint(); }, 1500);
+    this.idleTimer = setInterval(() => { if (!this.removed && !document.hidden && map.getZoom() >= MIN_ZOOM) map.triggerRepaint(); }, 1500);
     this.ready = true; this.schedule(0);
   }
   onRemove() {

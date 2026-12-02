@@ -102,6 +102,7 @@ type Cluster<T> = GeoCoord & { members: T[] };
 export function clusterMarkers<T extends MarkerPoint>(points: readonly T[], project: (lon: number, lat: number) => Pixel, centerLon: number): Cluster<T>[] {
   type Group = Cluster<T> & { seed: T; pixels: Pixel; sumLon: number; sumLat: number };
   const groups: Group[] = [];
+  const cell = Math.max(48, 2 * points.reduce((m, q) => Math.max(m, q.radius), 0) + 8); const grid = new Map<string, number[]>();
   const byId = (a: T, b: T) => a.id.localeCompare(b.id);
   const merge = (group: Group, members: T[], sumLon: number, sumLat: number) => {
     group.members.push(...members);
@@ -114,9 +115,15 @@ export function clusterMarkers<T extends MarkerPoint>(points: readonly T[], proj
     // Project the copy of the world nearest the camera, including at ±180°.
     const lon = point.lon + 360 * Math.round((centerLon - point.lon) / 360);
     const pixels = project(lon, point.lat);
-    const group = groups.find(other => Math.hypot(pixels.x - other.pixels.x, pixels.y - other.pixels.y) < Math.max(40, point.radius + other.seed.radius + 6));
+    // Raster-Index statt linearer Suche (O(n) statt O(n²)); wählt wie zuvor die zuerst angelegte passende Gruppe.
+    const cx = Math.floor(pixels.x / cell), cy = Math.floor(pixels.y / cell); let group: Group | undefined, gi = Infinity;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const idx of grid.get(`${cx + dx},${cy + dy}`) ?? []) {
+      if (idx >= gi) continue; const other = groups[idx];
+      if (Math.hypot(pixels.x - other.pixels.x, pixels.y - other.pixels.y) < Math.max(40, point.radius + other.seed.radius + 6)) { group = other; gi = idx; }
+    }
     if (!group) {
       groups.push({ seed: point, pixels, members: [point], lat: point.lat, lon: point.lon, sumLon: lon, sumLat: point.lat });
+      const key = `${cx},${cy}`; const list = grid.get(key); if (list) list.push(groups.length - 1); else grid.set(key, [groups.length - 1]);
       continue;
     }
     merge(group, [point], lon, point.lat);

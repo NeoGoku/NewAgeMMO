@@ -61,6 +61,17 @@ jobs:
           bash apps/android/sign-release.sh \
             apps/android/android/app/build/outputs/apk/release/app-release-unsigned.apk \
             "out/NewAgeMMO-${VERSION}.apk"
+      - name: Test-APK (Debug-Signatur, nur ohne dauerhaften Signierschlüssel)
+        if: steps.android.outputs.enabled != 'true'
+        continue-on-error: true
+        working-directory: apps/android
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          node prepare.mjs
+          npx cap sync android
+          (cd android && ./gradlew assembleDebug --no-daemon)
+          cp android/app/build/outputs/apk/debug/app-debug.apk "../../out/NewAgeMMO-${VERSION}-test-debug.apk"
       - uses: actions/upload-artifact@v7
         with: { name: release-files, path: out/* }
       - name: GitHub Release
@@ -73,5 +84,5 @@ jobs:
           files: out/*
           generate_release_notes: true
           body: |
-            ${{ steps.android.outputs.enabled == 'true' && 'Android-APK mit geprüftem dauerhaftem Signierschlüssel. Beim einmaligen Wechsel von einer älteren Debug-APK zuerst den Solo-Spielstand exportieren.' || 'Web-Release. Die Android-APK folgt, sobald der dauerhafte Signierschlüssel eingerichtet ist.' }}
+            ${{ steps.android.outputs.enabled == 'true' && 'Android-APK mit geprüftem dauerhaftem Signierschlüssel. Beim einmaligen Wechsel von einer älteren Debug-APK zuerst den Solo-Spielstand exportieren.' || 'Web-Release. Eine ggf. beiliegende *-test-debug.apk ist nur eine Testversion mit wechselnder Debug-Signatur (kein Update über frühere Installationen; Solo-Spielstand vorher exportieren). Die dauerhaft signierte APK folgt, sobald der Signierschlüssel eingerichtet ist (siehe apps/android/README.md).' }}
             Browser und Windows-PWA sind über GitHub Pages verfügbar.

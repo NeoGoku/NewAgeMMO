@@ -105,3 +105,17 @@ Blockiert / offen:
 - Luftbilder: weitere freie Quellen (Brandenburg, Berlin, Hamburg, Bayern) konnten aus dieser Umgebung nicht verifiziert werden (Abfragen der Capabilities lieferten 404 bzw. wurden blockiert). Es wurde keine unverifizierte Quelle ergänzt.
 - Routing außerhalb des gebündelten Fußwegnetzes braucht weiterhin einen eigenen Valhalla-Dienst (`VALHALLA_URL`); kein kostenloser öffentlicher Dienst ist für den Dauerbetrieb zulässig. Luftlinien-Fallback (PR #22) unverändert.
 - Nicht umgesetzt: 3D-Gebäudematerialien/Marker-Performance (ohne visuelle Abnahme nicht verantwortbar), neue Dungeon-Karten mit eigener Optik, Immobilien-Datenquellen außerhalb Braunschweigs, Geräteabnahme iOS/Android.
+
+## Sitzung 8 (Rest von Phase 4)
+Umgesetzt:
+- Release/APK: Ursache der fehlenden APK ist der nicht eingerichtete dauerhafte Signierschlüssel (Secrets `NAM_ANDROID_KEYSTORE_B64`, `NAM_ANDROID_KEYSTORE_PASSWORD`, Variable `NAM_ANDROID_CERT_SHA256`; die dauerhaft signierte APK wird bewusst nur mit Schlüssel gebaut). Neu: ohne Schlüssel baut `release.yml` zusätzlich eine **Test-APK** (`…-test-debug.apk`, Debug-Signatur des Runners, `continue-on-error`) – kein Update über frühere Installationen, Solo-Spielstand vorher exportieren. Keine Schlüssel im Repository. Einrichtung: `apps/android/README.md`.
+- Dungeons: zwei neue Dungeons – Wurzelhöhle (Stufe 8–22, Gift, Boss Wurzelkönig Thorn, Schwäche Feuer) und Kristallgrotte (Stufe 50–66, Frost und Entladungen, Boss Kristallkönigin Prisma, Schwäche Schatten) – mit eigenen Kammern, Umweltgefahren (`RoomDef.hazard`: alle 2 s Schaden, Elementarresistenz mindert, Frost verlangsamt, Anzeige in der Kammerleiste), Runenschloss, Wächter und exklusiver Beute (Ringe, Amulette, Klassenwaffen). Die Eingänge erscheinen automatisch als regionale Dungeoneingänge auf der Karte.
+- Pets: Erbgene (Angriff/Leben/Tempo, 0,85–1,30; Mittel der Eltern, 8 % Durchbruch), Anzeige in der Liste; Aspekte nach der letzten Entwicklung (Wildheit, Wächter, Windläufer; einmalig 20.000 Gold).
+- Karte: Marker-Clustering mit Rasterindex (O(n) statt O(n²), Ergebnis unverändert); Repaint-Takt der 3D-Ebene pausiert bei verdecktem Tab. 3D-Gebäude: größere Fassaden- und Dachpaletten, regionale Bauweise (Klinker im Norden, Putz im Süden).
+- Routing: kostenloser OSRM-kompatibler Ausweichdienst (Standard FOSSGIS `routing.openstreetmap.de`, `OSRM_URL`, leer = aus; Drosselung 1,2 s, Zwischenspeicher). Reihenfolge: Valhalla → gebündeltes Gehwegenetz → OSRM → Luftlinien-Fallback (PR #22 unverändert).
+- Mobil: Startmenü im Querformat (≤ 480 px Höhe) in zwei Spalten, „Verlassen“ wieder erreichbar (mit Chromium bei 360×640, 640×360, 390×844, 844×390 geprüft; Registrierung ohne Überlauf).
+Blockiert / offen:
+- Luftbilder: Kandidaten Brandenburg, Berlin, Hamburg stehen in `scripts/check-aerial-sources.py`; aus der Sandbox sind die Dienste nicht erreichbar. Übernahme in `AERIAL_SOURCES` erst nach grünem Probelauf (Workflow „OSM-Katalog …“ mit `aerial_probe`).
+- Bundesweite Immobilien: Online-Server lädt Gebäude regional nach (Overpass, ODbL). Der Solo-/Offline-Katalog bleibt auf Braunschweig begrenzt; Overpass ist aus der Sandbox nicht erreichbar, ein weiterer Offline-Katalog wäre ein eigener CI-Importlauf (Geofabrik-Extrakte), nicht hier prüfbar.
+- OSRM-Ausweichdienst gilt nur für den Online-Server; im Solo-Browser fehlen CORS-Zusagen, dort bleibt Luftlinie.
+- Nicht geprüft: Geräteabnahme iOS/Android, Darstellung der neuen Dungeons auf Geräten, Grafik der 3D-Gebäude (nur Unit-Tests).

@@ -173,3 +173,9 @@ button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
   .scroll, .win { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   .win { scroll-padding-bottom: 40vh; }
 }
+/* Querformat auf dem Handy: Startmenü kompakt (zwei Spalten), damit „Verlassen“ erreichbar bleibt */
+@media (max-height: 480px) and (orientation: landscape) {
+  .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(520px, 92vw); }
+  .menu .btn { min-height: 44px; padding: 8px; font-size: 15px; }
+  .logo { max-height: 22vh; width: auto; }
+}

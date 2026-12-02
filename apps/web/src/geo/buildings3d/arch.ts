@@ -28,9 +28,11 @@ function chooseKind(b: RawBuilding, h: number, aspect: number, r: () => number):
 }
 /** Baujahr aus OSM `start_date` (Jahreszahl), sonst undefined. */
 export const buildYear = (tags: OsmTags | undefined) => { const m = /(\d{4})/.exec(tags?.start_date ?? ''); return m ? parseInt(m[1], 10) : undefined; };
-function chooseMaterial(kind: Kind, tags: OsmTags | undefined, r: () => number): number {
+function chooseMaterial(kind: Kind, tags: OsmTags | undefined, r: () => number, lat = 50): number {
   const t = tags?.['building:material'] ?? tags?.['building:facade:material']; if (t && MATERIAL_TAGS[t] !== undefined) return MATERIAL_TAGS[t];
-  const x = r(), year = buildYear(tags);
+  let x = r(); const year = buildYear(tags);
+  // Regionale Bauweise: im Norden (Küste, Tiefland) überwiegt Klinker, im Süden Putz
+  if (kind === 'house' || kind === 'apartments') { if (lat > 52 && x < .25) return 1; if (lat < 49.5 && x > .8) x = .1; }
   if (year !== undefined && kind !== 'industrial' && kind !== 'church') {
     if (year < 1920) return kind === 'house' ? (x < 0.45 ? 1 : 0) : (x < 0.6 ? 0 : 1); // Gründerzeit: Putz/Klinker
     if (year >= 1950 && year < 1990 && kind !== 'house') return x < 0.5 ? 2 : 0; // Nachkriegsmoderne
@@ -78,7 +80,7 @@ export function describeBuilding(b: RawBuilding): Arch {
   }
   const wallH = Math.max(2, total - roofH - minH);
   const floors = Math.max(1, Math.round(levels ?? wallH / floorH));
-  const material = chooseMaterial(kind, tags, r);
+  const material = chooseMaterial(kind, tags, r, b.lat);
   const tagCol = parseColour(tags?.['building:colour']) ?? parseColour(b.props.colour);
   const base = pick(PALETTES[['plaster', 'brick', 'concrete', 'glass', 'wood', 'metal'][material]], seed >>> 5);
   const facadeCol = parseColour(tags?.['building:facade:colour']);

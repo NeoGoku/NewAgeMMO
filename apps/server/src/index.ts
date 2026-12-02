@@ -1,3 +1,4 @@
+import { configureOsrm } from './geo-routing';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
@@ -20,6 +21,7 @@ async function main() {
   const core = await createCore(store, { propertyCatalog: await readPropertyCatalog(catalogPath),
     adminUsers: () => process.env.ADMIN_USERS, routingUrl: process.env.VALHALLA_URL, walkingNetwork });
   const overpass = process.env.OSM_OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter';
+  configureOsrm(process.env.OSRM_URL ?? 'https://routing.openstreetmap.de');
   configureTerrain(process.env.OSM_TERRAIN_ENABLED !== '0');
   configureOsm(overpass, store.osmCache);
   configureRegionalProperties(process.env.PROPERTY_OVERPASS_URL ?? overpass);
