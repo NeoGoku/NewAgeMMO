@@ -1,7 +1,5 @@
-export const OPEN_OVERPASS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter',
-] as const;
+const EUROPE_OVERPASS = 'https://ovp.dresel.systems/api/interpreter';
+export const OPEN_OVERPASS = [EUROPE_OVERPASS, 'https://overpass.private.coffee/api/interpreter'] as const;
 
 export class OverpassPool {
   private retryAt = new Map<string, number>();
@@ -11,8 +9,12 @@ export class OverpassPool {
     private readonly fetcher: typeof fetch = fetch,
   ) {}
 
-  async query<T>(data: string, timeout: number, read: (response: Response) => Promise<T | undefined>): Promise<T | undefined> {
+  async query<T>(data: string, timeout: number, read: (response: Response) => Promise<T | undefined>,
+    area?: readonly number[]): Promise<T | undefined> {
     for (const endpoint of this.endpoints) {
+      // This instance serves a Europe extract. Use it only inside its central coverage.
+      if (endpoint === EUROPE_OVERPASS && area &&
+          (area[0] < 43 || area[1] < -7 || area[2] > 64 || area[3] > 26)) continue;
       if ((this.retryAt.get(endpoint) ?? 0) > Date.now()) continue;
       let cooldown = 60_000;
       try {
@@ -20,9 +22,11 @@ export class OverpassPool {
         const signal = AbortSignal.timeout(timeout);
         // Keep private/custom endpoints on POST. Public mirrors accept short GET queries.
         const publicQuery = OPEN_OVERPASS.some(url => url === endpoint) && body.toString().length < 1800;
+        const headers = publicQuery && typeof window === 'undefined'
+          ? { 'user-agent': 'NewAgeMMO (https://neogoku.github.io/NewAgeMMO/)' } : undefined;
         const response = publicQuery
-          ? await this.fetcher(endpoint + '?' + body, { signal })
-          : await this.fetcher(endpoint, { method: 'POST', body, signal });
+          ? await this.fetcher(endpoint + '?' + body, { signal, headers })
+          : await this.fetcher(endpoint, { method: 'POST', body, signal, headers });
         if (response.ok) {
           const result = await read(response);
           if (result !== undefined) return result;

@@ -68,7 +68,7 @@ export function requestEnrichment(lat: number, lon: number, anchor: Anchor, read
         const data = await providers.query(overpassQuery(s, w, s + CELL, w + CELL), 7500, async response => {
           const value = await readOverpassJson(response, 256 * 1024);
           if (!value?.remark && Array.isArray(value?.elements) && value.elements.length <= 250) return { elements: value.elements };
-        });
+        }, [s, w, s + CELL, w + CELL]);
         done.delete(k);
         if (done.size >= 48) done.delete(done.keys().next().value!);
         done.set(k, { data, until: Date.now() + (data ? 24 * 3600_000 : 5 * 60_000) });

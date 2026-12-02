@@ -21,7 +21,7 @@ const checks = [
     assert.equal(data.code, 'Ok');
     assert.ok(data.routes[0].distance > 500 && data.routes[0].geometry.coordinates.length > 3);
   }, false],
-  ...['overpass-api.de', 'overpass.private.coffee'].map(host => [
+  ...['ovp.dresel.systems', 'overpass.private.coffee'].map(host => [
     'Overpass ' + host, 'https://' + host + '/api/interpreter?' + new URLSearchParams({
       data: '[out:json][timeout:6];way["building"](52.267,10.526,52.268,10.528);out ids 1;',
     }), async response => {

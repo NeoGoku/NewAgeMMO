@@ -100,7 +100,7 @@ export class OsmPoints {
       if (Array.isArray(data?.elements) && !data.remark) {
         return { points: parsePoints(data, region.box), until: Date.now() + CACHE_TTL_MS };
       }
-    });
+    }, region.box);
     this.remember(region.id, fresh ?? { points: this.tiles.get(region.id)?.points || [], until: Date.now() + RETRY_MS });
     if (fresh && this.persistence) {
       try { await this.persistence.putRegion(region.id, fresh); }

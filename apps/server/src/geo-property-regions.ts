@@ -89,7 +89,7 @@ export class RegionalProperties {
         };
         if (candidate?.generator?.startsWith('Overpass API') && !candidate.remark &&
           Array.isArray(candidate.elements) && candidate.elements.length <= MAX_BUILDINGS) return candidate.elements;
-      });
+      }, box.map(Number));
       if (!raw) return;
       const [south, west, north, east] = box.map(Number);
       const buildings = new Map<string, GeoPropertyBuilding>();
