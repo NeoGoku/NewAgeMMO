@@ -1,6 +1,17 @@
 #!/usr/bin/env bash
-# Backup: PostgreSQL per pg_dump, ohne DATABASE_URL Kopie des data-Ordners.  Restore: psql "$DATABASE_URL" < backup.sql
+# Back up game data from the private PostgreSQL schema. Supabase Auth is backed up separately.
 set -euo pipefail
-OUT="${1:-backups}"; mkdir -p "$OUT"; TS=$(date +%Y%m%d-%H%M%S)
-if [ -n "${DATABASE_URL:-}" ]; then pg_dump "$DATABASE_URL" > "$OUT/nam-$TS.sql"; else tar czf "$OUT/nam-$TS.tgz" data; fi
-echo "Backup: $OUT"
+
+: "${DATABASE_URL:?DATABASE_URL muss auf die Supabase-Spieldatenbank zeigen.}"
+umask 077
+out="${1:-backups}"
+mkdir -p "$out"
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+temporary=$(mktemp "$out/.nam-$stamp.XXXXXX")
+trap 'rm -f -- "$temporary"' EXIT
+destination="$out/nam-$stamp.sql"
+
+pg_dump --dbname="$DATABASE_URL" --schema=nam_game --strict-names --file="$temporary"
+test -s "$temporary"
+ln -- "$temporary" "$destination"
+echo "Backup: $destination"

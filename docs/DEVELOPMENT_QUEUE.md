@@ -21,12 +21,12 @@
 - [implementiert] P1: gemeinsame Dungeon-Instanzen an den drei vorhandenen Eingängen mit getrennten Kämpfen und täglichen Bossbelohnungen.
 
 1. [teilweise] Release-Signierung prüft den festen Zertifikatsfingerabdruck. Betreiber muss Key und Fingerabdruck in GitHub hinterlegen; erster Release und physisches Update bleiben zu prüfen.
-2. [geprüft] PostgreSQL 16/PostGIS, Migrationen, Speicherung und OSM-Cache. Compose-Bereitstellung siehe Deployment.
+2. [geprüft] PostgreSQL 16/PostGIS, Migrationen, Speicherung und OSM-Cache. Compose-Start und erneute Anmeldung mit isolierter Auth-Fixture geprüft.
 3. [teilweise] Balance-Pass (Mob-Schaden/Elite/Boss, EXP-Kurve) per Simulation + Spieltest.
 4. [implementiert] WebSocket-Lasttest mit 75 Bot-Clients, Tickzeit und p95-Antwortzeit im CI.
 5. [geprüft] Integrationstests für Gildengebiete, Handelsabschluss, Haus-Möbel, Crafting, Pets und Quest-Abgabe.
 6. [teilweise] Tutorial (`Game.tsx`, einmalig, überspringbar) und tägliche Anmeldebelohnung mit Serie (`chars.ts: dailyLogin`) umgesetzt. Questtexte vertiefen und mehr Dialoge stehen aus.
-7. [teilweise] Online-Adminoberfläche mit Audit, Ankündigungen, Kick sowie dauerhaftem Mute/Ban und Aufhebung. Backup-Automation steht aus.
+7. [teilweise] Online-Adminoberfläche mit Audit, Ankündigungen, Kick sowie dauerhaftem Mute/Ban und Aufhebung. Backup und Restore lokal geprüft. Zeitplan und geschütztes Ziel benötigen Betreiber-Host.
 8. [offen] Android-UX: Gesten, Akku-Modus, Landscape-Feintuning; Zielgerät testen.
 9. [offen] Handgemachte Endassets (siehe ASSET_LICENSES.md).
 
@@ -73,5 +73,5 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 - [implementiert] Duellanfrage, Annahme und Auflösung beim Abmelden im Test. Handel prüft einen fehlgeschlagenen Schreibvorgang, unveränderte Bestände bis zur Bestätigung und einen atomaren Wiederholungsversuch.
 - [implementiert] CI-Messung mit 75 angemeldeten WebSocket-Clients. PostgreSQL-/PostGIS-Tests prüfen Migrationen, Fortschritt, Wiederanmeldung und den OSM-Cache.
 - [Prüfung automatisiert] GitHub Actions prüft OpenFreeMap, OSM, Sentinel-2, OSRM und Overpass ohne den Cloud-Proxy. Valhalla prüft Fuß- und Autorouten aus einem kleinen Braunschweig-OSM-Extrakt mit Geofabrik als Ausweichquelle.
-- [Geräteabnahme offen] Native Android-APK, iOS Safari/PWA, Windows-Installation, Update einer installierten PWA und Audioausgabe auf den Zielgeräten.
+- [Geräteabnahme offen] Native Android-APK, iOS Safari/PWA, Windows-Installation und Audioausgabe auf den Zielgeräten. Der installierte Service Worker und das Update über zwei Builds sind automatisiert in Chromium geprüft.
 - [Live-Kontoabnahme offen] Bestätigungsmail und Passwort-Reset mit separat kontrollierbarem Postfach. Danach denselben Spielstand über zwei unabhängige Gerätesitzungen prüfen.

@@ -33,11 +33,13 @@ const results = await Promise.allSettled(checks.map(async ([name, url, validate,
   assert.ok(response.ok, 'HTTP ' + response.status);
   if (cors) assert.ok(['*', origin].includes(response.headers.get('access-control-allow-origin')), 'CORS');
   await validate(response);
-  console.log(name + ' OK');
+  console.log(process.env.GITHUB_ACTIONS ? '::notice title=' + name + '::OK' : name + ' OK');
 }));
 
 for (const [index, result] of results.entries()) {
   if (result.status === 'fulfilled') continue;
-  console.error(checks[index][0] + ' failed: ' + result.reason.message);
+  const name = checks[index][0];
+  const reason = result.reason.message + (result.reason.cause?.code ? ' (' + result.reason.cause.code + ')' : '');
+  console.error(process.env.GITHUB_ACTIONS ? '::error title=' + name + '::' + reason : name + ': ' + reason);
   process.exitCode = 1;
 }

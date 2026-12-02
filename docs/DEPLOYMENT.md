@@ -19,6 +19,10 @@ Siehe README „Reale Erde“; Standortdaten werden nicht dauerhaft präzise ges
 ## Online-Moderation
 Die Online-Servervariable `ADMIN_USERS` enthält die bestätigten E-Mail-Adressen der Betreiberkonten (kommasepariert). Verifiziere das Konto vor dem Eintragen. Das Dashboard zeigt Serverstatus und Audit und erlaubt Ankündigungen, Kick, dauerhaften Mute und Ban sowie deren Aufhebung.
 
+## Sicherung des Spielstands
+
+`scripts/backup.sh /geschütztes/backup-verzeichnis` erstellt über `DATABASE_URL` einen SQL-Dump der privaten Struktur `nam_game`. Ein Betreiber-Host mit kompatiblem `pg_dump` kann das Skript regelmäßig ausführen. Das Zielverzeichnis und die Datenbankverbindung müssen für den Backup-Benutzer geschützt sein. Supabase Auth separat über die Projekt-Sicherung sichern. Für einen Restore zuerst die zugehörigen Auth-Benutzer übernehmen und den Dump in einer isolierten Datenbank mit `psql -v ON_ERROR_STOP=1` prüfen.
+
 ## Straßenrouting und Immobilienkatalog
 
 **Routing.** Valhalla verwendet denselben OSM-Straßengraphen für Fußverkehr, Fahrräder, Motorräder und Autos. Das optionale Compose-Paket startet das offizielle Valhalla-Image und baut den Graphen aus dem [OSM-Auszug für Niedersachsen von Geofabrik](https://download.geofabrik.de/europe/germany/niedersachsen.html). Der erste Aufbau benötigt je nach Auszug freien Speicher und Zeit. Der Dienst bleibt im Compose-Netz erreichbar. Die weitergeleitete Debug-Schnittstelle ist an die Loopback-Adresse gebunden.

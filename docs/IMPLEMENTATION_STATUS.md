@@ -10,7 +10,9 @@
 
 - Das Spielprotokoll akzeptiert Supabase-Sitzungen. Dateispeicher und simulierte Sitzungen bleiben als Test-Fixtures verfügbar. Produktive Spielstände liegen weiterhin in `nam_game`.
 - Handel speichert beide Figuren gemeinsam, bevor der Server den Abschluss meldet. Der Regressionstest prüft einen Speicherausfall und die erneute Bestätigung. Der Duelltest prüft Annahme und Auflösung beim Abmelden.
-- CI misst Tick- und Antwortzeit mit 75 WebSocket-Clients. Die Live-Workflows prüfen öffentliche Karten- und Routing-Endpunkte von GitHub Actions aus.
+- CI misst Tick- und Antwortzeit mit 75 WebSocket-Clients. Chromium prüft den Service-Worker-Wechsel über zwei produktive Builds. Die Live-Workflows prüfen öffentliche Karten- und Routing-Endpunkte von GitHub Actions aus.
+
+- Compose startet mit PostgreSQL/PostGIS und isolierter Auth-Fixture. Ein Dump von `nam_game` wurde mit demselben Testkonto in einer separaten Datenbank wiederhergestellt.
 
 ## World Expansion
 - Braunschweig umfasst 1.617 nach OSM-ID eindeutige Katalogobjekte. Vier davon sind virtuelle Grundstücke auf kartierten Entwicklungsflächen. Nordstadt und Bebelhof ergänzen die vier vorhandenen Referenzgebiete. Kauf, Innenraum und Ausbau nutzen Spielwährung. [Datenlauf](https://github.com/NeoGoku/NewAgeMMO/actions/runs/45770005899)

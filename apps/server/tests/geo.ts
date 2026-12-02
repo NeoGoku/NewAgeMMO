@@ -82,8 +82,8 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms)); let fail = 0;
   r = await req('geoPos', { lat: 52.5219, lon: 13.4132, acc: 10, mode: 'gps' }); ok(r.t === 'ok', 'GPS-Position akzeptiert'); await sleep(1200);
   r = await req('geoPos', { lat: 52.9, lon: 13.9, acc: 10, mode: 'gps' }); ok(r.t === 'err', 'Teleport abgelehnt (Manipulationsschutz)');
   await req('geoPos', { lat: 52.5219, lon: 13.4132, acc: 10, mode: 'gps' }); await sleep(2300); console.log('objs', geo.objs.length, geo.objs.map((o: any) => o.k).join(','));
-  ok(geo.objs.some((o: any) => o.k === 'city' && o.def === 'aurelia_plaza'), 'Stadt-Anker sichtbar'); const mob = geo.objs.find((o: any) => o.k === 'mob' && haversine(geo.me.lat, geo.me.lon, o.lat, o.lon) > GEO.interactM); ok(!!mob, 'Dynamische Monster-Spawns');
-  if (mob) { r = await req('geoInteract', { id: mob.id }); ok(r.t === 'err' && /weit/.test(r.err) || r.t === 'ok', 'Interaktion prüft Distanz: ' + (r.err || 'ok')); }
+  ok(geo.objs.some((o: any) => o.k === 'city' && o.def === 'aurelia_plaza'), 'Stadt-Anker sichtbar'); const mob = geo.objs.find((o: any) => o.k === 'mob' && haversine(geo.me.lat, geo.me.lon, o.lat, o.lon) > GEO.interactM + (o.r || 0) + 160); ok(!!mob, 'Dynamische Monster-Spawns');
+  if (mob) { r = await req('geoInteract', { id: mob.id }); ok(r.t === 'err' && /weit/.test(r.err), 'Interaktion prüft Distanz: ' + (r.err || 'ok')); }
   const portal = geo.objs.find((o: any) => o.k === 'teleporter' && o.def === 'aurelia_plaza');
   ok(!!portal, 'Eigenständiger Teleporter auf der Karte');
   r = await req('geoInteract', { id: 'x:tp:aurelia_plaza', to: 'port_nocturne' });
