@@ -87,7 +87,7 @@ export async function planRoute(origin: GeoCoord, target: GeoCoord, mode: GeoTra
 }
 
 /** Kostenloser Ausweichdienst (OSRM-kompatibel, z. B. die FOSSGIS-Instanz routing.openstreetmap.de; faire Nutzung: höchstens ein Aufruf je 1,2 s, Ergebnisse werden zwischengespeichert). Nur serverseitig und nur, wenn aktiviert. */
-let osrmBase: string | undefined; let osrmNext = 0; const osrmCache = new Map<string, { points: GeoCoord[]; durationS: number }>();
+let osrmBase: string | undefined; let osrmNext = 0; const osrmHour: number[] = []; const OSRM_MAX_PER_HOUR = 90; const IS_NODE = typeof (globalThis as any).process?.versions?.node === 'string'; const osrmCache = new Map<string, { points: GeoCoord[]; durationS: number }>();
 export function configureOsrm(base?: string) { osrmBase = undefined; osrmCache.clear(); const b = base?.trim().replace(/\/$/, ''); if (!b) return; const u = new URL(b); if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) throw new Error('Ungültige OSRM-Basis-URL'); osrmBase = b; }
 const OSRM_PROFILE = { walk: 'foot', run: 'foot', mount: 'foot', bike: 'bike', motorbike: 'car', car: 'car' } as const;
 async function osrmRoute(origin: GeoCoord, target: GeoCoord, mode: Exclude<GeoTravelMode, 'fly'>, limitMps: number) {
@@ -96,10 +96,11 @@ async function osrmRoute(origin: GeoCoord, target: GeoCoord, mode: Exclude<GeoTr
   let hit = osrmCache.get(key);
   if (!hit) {
     if (Date.now() < osrmNext) return 'Der Ausweich-Routendienst ist gerade ausgelastet'; osrmNext = Date.now() + 1200;
+    while (osrmHour.length && osrmHour[0] < Date.now() - 36e5) osrmHour.shift(); if (osrmHour.length >= OSRM_MAX_PER_HOUR) return 'Das stündliche Kontingent des kostenlosen Routendienstes ist aufgebraucht. Nutze die Luftlinie oder versuche es später erneut.'; osrmHour.push(Date.now());
     const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), ROUTING_TIMEOUT_MS);
     try {
       const url = `${osrmBase}/routed-${OSRM_PROFILE[mode]}/route/v1/driving/${origin.lon},${origin.lat};${target.lon},${target.lat}?overview=full&geometries=geojson&steps=false`;
-      const response = await fetch(url, { signal: controller.signal, redirect: 'error', headers: { 'user-agent': 'NewAgeMMO-Server (Routing-Ausweichdienst)' } });
+      const response = await fetch(url, { signal: controller.signal, redirect: 'error', ...(IS_NODE ? { headers: { 'user-agent': 'NewAgeMMO-Server (Routing-Ausweichdienst)' } } : {}) });
       if (!response.ok) return;
       const body = await response.text(); if (body.length > MAX_BODY) return;
       const route = JSON.parse(body)?.routes?.[0]; const coords: unknown = route?.geometry?.coordinates;

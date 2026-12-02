@@ -61,4 +61,14 @@ assert.ok(Object.values(MOBS).filter(m => m.weak).length >= 20); pass('Schwäche
   assert.match(String(H.profSpec(p, { prof: 'smithing', id: 'armor' })), /Wechsel kostet/); p.c.gold = 30000; assert.deepEqual(H.profSpec(p, { prof: 'smithing', id: 'armor' }), { ok: true }); assert.equal(p.c.gold, 5000);
   assert.equal(H.profSpec(p, { prof: 'mining', id: 'x' }), 'Unbekannte Spezialisierung'); pass('Berufsspezialisierung: Stufe, Wechselkosten, Validierung');
 }
+// OSRM-Ausweichrouting (Fake-Antwort): Geometrie, Gehgeschwindigkeit bleibt, Drosselung
+{
+  const { configureOsrm, planRoute } = await import('../src/geo-routing'); const real = globalThis.fetch; let calls = 0;
+  globalThis.fetch = (async () => { calls++; return new Response(JSON.stringify({ code: 'Ok', routes: [{ duration: 1000, distance: 1200, geometry: { coordinates: [[10.5000, 52.2000], [10.5050, 52.2020], [10.5100, 52.2040]] } }] })); }) as any;
+  configureOsrm('https://routing.example.org'); const o = { lat: 52.2, lon: 10.5 }, t = { lat: 52.204, lon: 10.51 };
+  const r: any = await planRoute(o, t, 'walk'); assert.ok(r.points?.length === 3 && Math.abs(r.speedMps - 5 / 3.6) < .01, JSON.stringify(r)); pass('OSRM-Route im Browser/Server: Geometrie übernommen, Gehtempo 5 km/h bleibt');
+  await planRoute(o, t, 'walk'); assert.equal(calls, 1); pass('Wiederholte Route kommt aus dem Zwischenspeicher');
+  const far: any = await planRoute(o, { lat: 52.3, lon: 10.6 }, 'walk'); assert.equal(typeof far, 'string'); pass('Zu schnelle Folgeanfrage wird gedrosselt (faire Nutzung)');
+  configureOsrm(undefined); globalThis.fetch = real;
+}
 console.log(`${ok} Prüfungen bestanden`);
