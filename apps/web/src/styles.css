@@ -179,3 +179,5 @@ button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
   .menu .btn { min-height: 44px; padding: 8px; font-size: 15px; }
   .logo { max-height: 22vh; width: auto; }
 }
+/* Fenster nie über der unteren Navigationsleiste: Bereich oberhalb der Leiste nutzen, damit Tabs jederzeit erreichbar bleiben */
+.win.c1 { max-height: calc(100% - 16px - var(--sat) - var(--navh) - var(--sab)); top: calc(50% + (var(--sat) - var(--navh) - var(--sab)) / 2); }

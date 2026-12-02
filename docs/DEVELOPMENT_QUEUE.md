@@ -60,4 +60,4 @@
 
 ## Sitzung 6 – Stand
 Erledigt: Monster-Vielfalt/Legendäre/Regionale, Schmiede (Affixe, Sockel, Edelsteine, Verzauberung, Zerlegen), Überlaufpost, Auto-Farm-Logik, Endlosturm/Bossansturm, neue Pets/Reittiere, Gildenforschung, Erfolge, Legenden-Questkette.
-Phase 4 erledigt (Sitzung 7+8): Berufe, Hausaufwertung, Runenschloss, Klassengeschichten, Pets (Varianten, Gene, Aspekte), Gebiete, zwei neue Dungeons mit Umweltgefahren, Marker-Raster, OSRM-Ausweichrouting, Test-APK-Fallback. Offen: Luftbild-Quellen (Probelauf nötig), Offline-Immobilienkatalog außerhalb Braunschweigs, Geräteabnahme.
+Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobilien regional, 4 weitere Luftbildquellen, OSRM im Solo-Browser, Mobil-Fixes, Schlüssel-Skript. Offen: Supabase-Projekt+Variablen, Signierschlüssel, Geräteabnahme, ALKIS/Gebäudezugang.

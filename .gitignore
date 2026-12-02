@@ -7,3 +7,5 @@ data/
 /android/
 apps/android/android
 apps/android/www
+*.p12
+*.jks

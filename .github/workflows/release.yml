@@ -21,6 +21,8 @@ jobs:
         env:
           VITE_DEFAULT_SERVER: ${{ vars.NAM_SERVER_URL }}
           VITE_VALHALLA_URL: ${{ vars.NAM_VALHALLA_URL }}
+          VITE_SUPABASE_URL: ${{ vars.NAM_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.NAM_SUPABASE_ANON_KEY }}
           VITE_PROPERTY_CATALOG_URL: ${{ vars.NAM_PROPERTY_CATALOG_URL }}
       - name: Release-Version und Web-ZIP
         run: |
@@ -36,6 +38,8 @@ jobs:
           NAM_ANDROID_CERT_SHA256: ${{ vars.NAM_ANDROID_CERT_SHA256 }}
         shell: bash
         run: |
+          set_count=0; for v in "$NAM_ANDROID_KEYSTORE_B64" "$NAM_ANDROID_KEYSTORE_PASSWORD" "$NAM_ANDROID_CERT_SHA256"; do [[ -n "$v" ]] && set_count=$((set_count+1)); done
+          if (( set_count > 0 && set_count < 3 )); then echo "::error::Android-Signierung unvollständig: NAM_ANDROID_KEYSTORE_B64, NAM_ANDROID_KEYSTORE_PASSWORD (Secrets) und NAM_ANDROID_CERT_SHA256 (Variable) müssen alle gesetzt sein."; exit 1; fi
           if [[ -n "$NAM_ANDROID_KEYSTORE_B64" && -n "$NAM_ANDROID_KEYSTORE_PASSWORD" && -n "$NAM_ANDROID_CERT_SHA256" ]]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else

@@ -7,7 +7,7 @@ export interface Settings { master: number; music: number; ambience: number; sfx
 export interface S {
   inScene: boolean; geoMode: string; geoWalking: boolean; navPanel: string; hudChat: boolean;
   propertyFilters: PropertyFilters;
-  screen: 'title' | 'auth' | 'chars' | 'create' | 'options' | 'game' | 'bye'; authMode: 'login' | 'register'; user: string; token: string; chars: any[]; createSlot: number; char: Character | null; loc: string; snap: StateMsg | null;
+  screen: 'title' | 'auth' | 'chars' | 'create' | 'options' | 'game' | 'bye' | 'cloud'; authMode: 'login' | 'register'; user: string; token: string; chars: any[]; createSlot: number; char: Character | null; loc: string; snap: StateMsg | null;
   chat: { ch: string; from: string; text: string; at: number; to?: string; cls?: string }[]; dialog: any; panel: string | null; toasts: Toast[]; invites: any[]; party: any; guild: any; guildList: any[]; friends: any[]; market: any; houses: any; house: any; visitors: any[]; trade: any; profile: any;
   settings: Settings; conn: 'ok' | 'lost' | 'connecting'; travel: { to: string; ms: number; start: number; from: string } | null; died: { until: number } | null; autoFarm: number; target: any; admin: boolean; selected: any; stationProf: string | null; tracked: string | null; menuOpen: boolean; combatLog: string[]; levelUp: number; fps: number;
 }

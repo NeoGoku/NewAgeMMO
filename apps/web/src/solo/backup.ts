@@ -112,3 +112,7 @@ export function parseSoloBackup(json: string): SoloData {
   if (!validData(backup.data)) throw new Error('Der Spielstand in der Solo-Sicherung ist unvollständig oder beschädigt.');
   return backup.data;
 }
+
+/** Einzelprüfung für Cloud-Abgleich: Charakter- und Hausdokumente derselben Strenge wie bei der Sicherung. */
+export const validCharacterDoc = (c: unknown, accountId: string): c is Doc => record(c) && text(c.id) && character(c, c.id, new Set([accountId]));
+export const validHouseDoc = (h: unknown): h is Doc => record(h) && text(h.id) && house(h, h.id);

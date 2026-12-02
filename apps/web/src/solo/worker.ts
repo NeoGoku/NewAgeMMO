@@ -1,6 +1,9 @@
 /// <reference lib="webworker" />
 import { createCore, type SockLike } from '../../../server/src/core';
 import { IdbStore, withSoloLock } from './idbstore';
+import { configureRegionalProperties } from '../../../server/src/geo-property-regions';
+import { idbRegionCache } from './geocache';
+import { configureOsrm } from '../../../server/src/geo-routing';
 import { WalkingNetwork, WALKING_NETWORK_MAX_BYTES } from '../../../server/src/walking-network';
 import { readPropertyCatalogResponse } from '../../../server/src/property-catalog-response';
 
@@ -45,7 +48,12 @@ async function open() {
             console.warn('solo_property_catalog', String(error));
           }
         }
+        // Regionaler Immobilien-Nachlader (Overpass, ODbL) auch im Solo-Modus; Ergebnis wird dauerhaft zwischengespeichert. VITE_SOLO_OVERPASS=0 schaltet ab.
+        const overpass = import.meta.env.VITE_SOLO_OVERPASS === '0' ? '' : (import.meta.env.VITE_SOLO_OVERPASS || 'https://overpass-api.de/api/interpreter');
         core = await createCore(store, { routingUrl: import.meta.env.VITE_VALHALLA_URL, walkingNetwork, propertyCatalog });
+        configureRegionalProperties(overpass, idbRegionCache);
+        // Kostenloses Straßenrouting im Browser (FOSSGIS-OSRM, CORS erlaubt; höchstens 1 Aufruf/1,2 s und 90/Stunde). VITE_SOLO_OSRM=0 schaltet ab.
+        configureOsrm(import.meta.env.VITE_SOLO_OSRM === '0' ? undefined : (import.meta.env.VITE_SOLO_OSRM || 'https://routing.openstreetmap.de'));
         if (sock.readyState !== 1) {
           await core.shutdown();
           return;

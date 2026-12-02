@@ -1,4 +1,5 @@
 import { registerGuildTerritories, restoreTerritories, saveTerritoryChanges, tickTerritories } from './guild-territories';
+import { cloudExport, cloudImport, CLOUD_SCHEMA } from './cloud';
 import { pendingCharacterTransaction, pendingReward, saveCharacter } from './character-save';
 import { configureProperties } from './geo-property-data';
 import { discardPropertyHouse, mustResolvePropertyLease, restorePropertyHouses, tickPropertyRentals } from './geo-property';
@@ -106,6 +107,8 @@ export async function createCore(store: Store, opts: { backupEveryMs?: number; p
     if (typeof m.rid === 'number') { if (m.rid <= conn.rid) return R('Wiederholte Anfrage'); conn.rid = m.rid; }
     switch (m.t) {
       case 'chars': return R({ chars: charList(conn.acc) });
+      case 'cloudExport': return R({ entries: cloudExport(conn.acc), schema: CLOUD_SCHEMA });
+      case 'cloudImport': { const r = await cloudImport(conn.acc, m.entries, m.overwrite, m.schema); return 'err' in r ? R(r.err) : R(r); }
       case 'createChar': {
         const mine = [...G.chars.values()].filter(c => c.accountId === conn.acc!.id); if (mine.length >= 3) return R('Maximal 3 Charakterplätze'); const name = String(m.name || '').trim(); if (!NAME_RE.test(name)) return R('Name: 3–16 Zeichen (Buchstaben, Zahlen, _ - Leerzeichen)');
         if ([...G.chars.values()].some(c => c.name.toLowerCase() === name.toLowerCase())) return R('Name bereits vergeben'); if (!CLASS_IDS.includes(m.cls)) return R('Ungültige Klasse'); if (!LOOK_OK(m.look)) return R('Ungültiges Aussehen');
