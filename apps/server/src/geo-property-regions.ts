@@ -1,4 +1,4 @@
-import { GEO, PROPERTY_SOURCE, PROPERTY_BUILDINGS, validPropertyId, supportedPropertyBuilding, type GeoObj, type GeoPropertyBuilding } from '@nam/shared';
+import { OverpassPool, GEO, PROPERTY_SOURCE, PROPERTY_BUILDINGS, validPropertyId, supportedPropertyBuilding, type GeoObj, type GeoPropertyBuilding } from '@nam/shared';
 import { nearbyBuildings, parsePropertyBuilding, propertyCatalog } from './geo-property-data';
 import { readPropertyCatalogResponse } from './property-catalog-response';
 
@@ -44,7 +44,10 @@ export class RegionalProperties {
   private loading?: { id: string; promise: Promise<void> };
   private nextRequest = 0;
 
-  constructor(private readonly endpoint: string, private readonly request: typeof fetch = fetch) {}
+  private readonly providers: OverpassPool;
+  constructor(endpoint: string | readonly string[], request: typeof fetch = fetch) {
+    this.providers = new OverpassPool(typeof endpoint === 'string' ? [endpoint] : endpoint, request);
+  }
 
   async load(lat: number, lon: number) {
     const { id, box } = regionFor(lat, lon);
@@ -80,17 +83,17 @@ export class RegionalProperties {
       const data = '[out:json][timeout:5][maxsize:2097152];(way["building"~"^(' +
         PROPERTY_BUILDINGS.join('|') + ')$"]' + bounds + ';way["landuse"="greenfield"]["access"!~"^(no|private)$"]' +
         bounds + ';);out geom ' + MAX_BUILDINGS + ';';
-      const response = await this.request(this.endpoint, {
-        method: 'POST', body: new URLSearchParams({ data }), signal: AbortSignal.timeout(6500),
+      const raw = await this.providers.query(data, 6500, async response => {
+        const candidate = await readPropertyCatalogResponse(response, 1024 * 1024) as {
+          generator?: string; remark?: unknown; elements?: OverpassBuilding[];
+        };
+        if (candidate?.generator?.startsWith('Overpass API') && !candidate.remark &&
+          Array.isArray(candidate.elements) && candidate.elements.length <= MAX_BUILDINGS) return candidate.elements;
       });
-      const raw = await readPropertyCatalogResponse(response, 1024 * 1024) as {
-        generator?: string; remark?: unknown; elements?: OverpassBuilding[];
-      };
-      if (!raw?.generator?.startsWith('Overpass API') || raw.remark || !Array.isArray(raw.elements) ||
-        raw.elements.length > MAX_BUILDINGS) return;
+      if (!raw) return;
       const [south, west, north, east] = box.map(Number);
       const buildings = new Map<string, GeoPropertyBuilding>();
-      for (const el of raw.elements) {
+      for (const el of raw) {
         if (el?.type !== 'way' || !Number.isSafeInteger(el.id) || !Array.isArray(el.geometry)) continue;
         const building = parsePropertyBuilding({
           type: 'Feature', id: `way/${el.id}`, properties: el.tags,
@@ -107,8 +110,8 @@ export class RegionalProperties {
 }
 
 let regional: RegionalProperties | undefined;
-export const configureRegionalProperties = (endpoint?: string, persist?: RegionPersist) => {
-  regional = endpoint ? new RegionalProperties(endpoint) : undefined;
+export const configureRegionalProperties = (endpoint?: string | readonly string[], persist?: RegionPersist) => {
+  regional = endpoint?.length ? new RegionalProperties(endpoint) : undefined;
   if (regional) regional.persist = persist;
 };
 export const loadRegionalProperties = (lat: number, lon: number) => regional?.load(lat, lon);

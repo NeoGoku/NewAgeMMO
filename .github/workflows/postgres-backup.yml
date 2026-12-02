@@ -1,0 +1,64 @@
+name: Encrypted PostgreSQL backup
+on:
+  schedule:
+    - cron: '29 2 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nam-postgres-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.event_name == 'workflow_dispatch' || vars.NAM_BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check backup configuration
+        id: config
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.NAM_BACKUP_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ vars.NAM_BACKUP_AGE_RECIPIENT }}
+        run: |
+          if [[ -z "$BACKUP_DATABASE_URL" || -z "$AGE_RECIPIENT" ]]; then
+            echo "::error::Set the read-only NAM_BACKUP_DATABASE_URL secret and NAM_BACKUP_AGE_RECIPIENT public variable."
+            exit 1
+          fi
+          [[ "$AGE_RECIPIENT" =~ ^age1[0-9a-z]+$ ]]
+          node --input-type=module <<'JS'
+          try {
+            const url = new URL(process.env.BACKUP_DATABASE_URL);
+            if (!['postgres:', 'postgresql:'].includes(url.protocol) || url.search || url.hash ||
+                !url.username || !url.password) throw new Error();
+          } catch {
+            console.error('Use a PostgreSQL connection URI with a user and password and without query parameters.');
+            process.exitCode = 1;
+          }
+          JS
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends age
+      - name: Encrypt the PostgreSQL dump in transit from pg_dump to disk
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.NAM_BACKUP_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ vars.NAM_BACKUP_AGE_RECIPIENT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          dest="$RUNNER_TEMP/nam-game.dump.age"
+          trap 'rm -f -- "$dest"' ERR
+          docker run --rm --env BACKUP_DATABASE_URL -e PGSSLMODE=verify-full -e PGSSLROOTCERT=system -e PGCONNECT_TIMEOUT=15 postgres:17-alpine \
+            sh -ec '
+              test "$(psql "$BACKUP_DATABASE_URL" -XAtq -v ON_ERROR_STOP=1 -c "select current_user from pg_roles where rolname = current_user and not rolsuper and not rolbypassrls")" = nam_backup
+              pg_dump --dbname="$BACKUP_DATABASE_URL" --schema=nam_game --strict-names --format=custom --enable-row-security --inserts --lock-wait-timeout=30s' |
+            age --encrypt --recipient "$AGE_RECIPIENT" --output "$dest"
+          test -s "$dest"
+          test "$(stat -c %s "$dest")" -le 20000000
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nam-game-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/nam-game.dump.age
+          if-no-files-found: error
+          retention-days: 7

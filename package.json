@@ -15,7 +15,7 @@
     "typecheck": "tsc -p packages/shared && tsc -p packages/game-data && tsc -p apps/server && tsc -p apps/web",
     "test": "npm run test -w @nam/server && tsx apps/web/tests/map.ts && tsx apps/web/tests/buildings3d.ts",
     "start": "npm run start -w @nam/server",
-    "test:browser": "node apps/web/tests/map-browser.mjs && node apps/web/tests/pwa-update.mjs"
+    "test:browser": "node apps/web/tests/map-browser.mjs && node apps/web/tests/pwa-update.mjs && node apps/web/tests/account-recovery.mjs"
   },
   "devDependencies": {
     "playwright": "1.65.2",

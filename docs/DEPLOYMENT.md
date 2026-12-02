@@ -13,7 +13,7 @@ Siehe README „Reale Erde“; Standortdaten werden nicht dauerhaft präzise ges
 
 ## Karten und Android-Updates
 - `OSRM_URL` (Standard `https://routing.openstreetmap.de`, FOSSGIS, kostenlos, faire Nutzung) ist der kostenlose Ausweichdienst für Straßenrouting, wenn weder Valhalla noch das gebündelte Gehwegenetz eine Route liefern; leer = aus. Der Luftlinien-Fallback bleibt erhalten.
-- `OSM_OVERPASS_URL` setzt auf dem Online-Server den Overpass-Endpunkt. Standard ist `https://overpass-api.de/api/interpreter`. Ein leerer Wert deaktiviert den Import. Anfragen verwenden gerundete Regionsgrenzen. PostgreSQL speichert bis zu 512 Regionen mit 24 Stunden Gültigkeit, PostGIS indiziert zusätzlich die Kartenpositionen. Der Speicher-Cache bleibt als Ausfallpfad erhalten.
+- `OSM_OVERPASS_URL` setzt auf dem Online-Server den Overpass-Endpunkt. Standard ist ein Pool aus overpass-api.de und Private Coffee. Benutzerdefinierte Endpunkte können als durch Kommas getrennte Liste gesetzt werden. Ein leerer Wert deaktiviert den Import. Anfragen verwenden gerundete Regionsgrenzen. PostgreSQL speichert bis zu 512 Regionen mit 24 Stunden Gültigkeit, PostGIS indiziert zusätzlich die Kartenpositionen. Der Speicher-Cache bleibt als Ausfallpfad erhalten.
 - Für Android-Updates über dieselbe Installation den vorhandenen Signierschlüssel wiederverwenden. Die nötigen Actions-Secrets und die feste Zertifikatsvariable sind in [apps/android/README.md](../apps/android/README.md) dokumentiert.
 
 ## Online-Moderation
@@ -22,6 +22,14 @@ Die Online-Servervariable `ADMIN_USERS` enthält die bestätigten E-Mail-Adresse
 ## Sicherung des Spielstands
 
 `scripts/backup.sh /geschütztes/backup-verzeichnis` erstellt über `DATABASE_URL` einen SQL-Dump der privaten Struktur `nam_game`. Ein Betreiber-Host mit kompatiblem `pg_dump` kann das Skript regelmäßig ausführen. Das Zielverzeichnis und die Datenbankverbindung müssen für den Backup-Benutzer geschützt sein. Supabase Auth separat über die Projekt-Sicherung sichern. Für einen Restore zuerst die zugehörigen Auth-Benutzer übernehmen und den Dump in einer isolierten Datenbank mit `psql -v ON_ERROR_STOP=1` prüfen.
+
+### Verschlüsselte GitHub-Actions-Sicherung
+
+Die Sicherung läuft täglich um 02:29 UTC, sobald `NAM_BACKUP_ENABLED=true` gesetzt ist. Nur das mit age verschlüsselte Archiv wird als GitHub-Actions-Artefakt gespeichert. Größenlimit 20 MB, Aufbewahrung sieben Tage. Die PostgreSQL-Verbindung verwendet TLS mit Hostname-Prüfung. Das private age-Schlüsselpaar bleibt beim Betreiber; GitHub erhält nur den öffentlichen Empfänger.
+
+1. Als Datenbankeigentümer `psql -f database/operations/backup-role.sql` ausführen und dem Konto `nam_backup` lokal mit `\password nam_backup` ein Passwort geben. Künftige Tabellen brauchen explizite Leserechte und bei RLS eine Lesepolicy für diese Rolle.
+2. In GitHub Actions `NAM_BACKUP_DATABASE_URL` als Secret mit der URL des Session-Poolers und der Backup-Rolle hinterlegen. Die URI hat keine Query-Parameter. `NAM_BACKUP_AGE_RECIPIENT` ist die öffentliche age-Adresse als Repository-Variable.
+3. **Encrypted PostgreSQL backup** manuell starten, das Archiv herunterladen und mit dem privaten Schlüssel auf einem geschützten Rechner prüfen. Beispiel `age -d -i /sicherer/pfad/identity.txt nam-game.dump.age | pg_restore --list`. Danach `NAM_BACKUP_ENABLED=true` setzen. Supabase-Auth-Konten benötigen eine separate, vom Betreiber geschützte Sicherung.
 
 ## Straßenrouting und Immobilienkatalog
 

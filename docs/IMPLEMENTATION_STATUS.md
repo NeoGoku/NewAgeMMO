@@ -14,6 +14,9 @@
 
 - Compose startet mit PostgreSQL/PostGIS und isolierter Auth-Fixture. Ein Dump von `nam_game` wurde mit demselben Testkonto in einer separaten Datenbank wiederhergestellt.
 
+- Öffentliche OSM-Abfragen wechseln bei Fehlern zwischen Overpass-Anbietern. Gebäudetags werden vor der Projektion zwischengespeichert, damit ein Kartenursprungswechsel die Antworten weiterverwenden kann.
+- Ein verschlüsselter und zeitlich begrenzter GitHub-Actions-Backup-Pfad und eine lokale Android-Schlüsselerstellung mit geschützten Dateien sind vorbereitet. Der verschlüsselte Dump wurde in einer isolierten Datenbank wiederhergestellt. Chromium prüft den Passwort-Reset einschließlich Link, Speicherung und Abmeldung mit einer Auth-Fixture.
+
 ## World Expansion
 - Braunschweig umfasst 1.617 nach OSM-ID eindeutige Katalogobjekte. Vier davon sind virtuelle Grundstücke auf kartierten Entwicklungsflächen. Nordstadt und Bebelhof ergänzen die vier vorhandenen Referenzgebiete. Kauf, Innenraum und Ausbau nutzen Spielwährung. [Datenlauf](https://github.com/NeoGoku/NewAgeMMO/actions/runs/45770005899)
 - Immobilienfilter werden für Karte, Cluster und die Marktansicht gemeinsam verwendet. Bestehende Eigentumsdatensätze behalten ihre IDs. Abgelaufene Mietverträge mit Möbeln oder Lagerinhalt bleiben zur Räumung zugänglich.

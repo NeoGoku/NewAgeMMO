@@ -736,7 +736,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
           {rejected && <div className="bad">⚠ Bewegung abgelehnt ({info.flags.join(', ')})</div>}
           {gpsErr && <div className="bad">{gpsErr}</div>}
           {mapError && <div>{mapError}</div>}
-          {imageryNote && <div>Keine hochauflösenden Luftbilder in diesem Gebiet (Abdeckung: Niedersachsen, Thüringen, Hessen, Rheinland-Pfalz, Schleswig-Holstein, Mecklenburg-Vorpommern) – Straßenkarte als Ersatz.</div>}
+          {imageryNote && <div>Hier sind Sentinel-2-Satellitenbilder verfügbar. Hochauflösende regionale Luftbilder fehlen.</div>}
           {!info.hasMe && <div>Warte auf Position…</div>}
         </div>
 

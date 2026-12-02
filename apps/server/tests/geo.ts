@@ -48,6 +48,18 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms)); let fail = 0;
   });
   await Promise.all([osm.load(queryPoint.lat, queryPoint.lon), osm.load(queryPoint.lat, queryPoint.lon)]);
   ok(requests === 1 && query.includes('[bbox:') && query.includes('out center 80') && !query.includes(String(queryPoint.lat)), 'OSM-Import verwendet eine gerundete, begrenzte Region und bündelt Anfragen');
+  const providerCalls: string[] = [];
+  const failover = new OsmPoints(['https://first.example', 'https://second.example'], async url => {
+    providerCalls.push(String(url));
+    return providerCalls.length === 1
+      ? Response.json({ remark: 'upstream timeout', elements: [] })
+      : Response.json({ elements: [{ type: 'node', id: 8, ...queryPoint, tags: { leisure: 'park', name: 'Ersatzpark' } }] });
+  });
+  await Promise.all([failover.load(queryPoint.lat, queryPoint.lon), failover.load(queryPoint.lat, queryPoint.lon)]);
+  await failover.load(queryPoint.lat, queryPoint.lon);
+  ok(providerCalls.join(',') === 'https://first.example,https://second.example'
+    && failover.nearby(queryPoint.lat, queryPoint.lon, 1200)[0]?.name === 'Ersatzpark',
+  'Overpass wechselt bei unvollständiger Antwort den Anbieter und speichert das Ergebnis');
   const imported = osm.nearby(queryPoint.lat, queryPoint.lon, 1200);
   ok(imported.length === 1 && imported[0].name === 'Testpark' && imported[0].id === 'osm:node:1', 'OSM-Import verwirft entfernte und private Objekte');
   const regions = new Map();

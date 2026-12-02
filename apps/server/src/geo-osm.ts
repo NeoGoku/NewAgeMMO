@@ -1,4 +1,4 @@
-import { GEO, haversine, rad, type GeoObj } from '@nam/shared';
+import { OverpassPool, readOverpassJson, GEO, haversine, rad, type GeoObj } from '@nam/shared';
 import type { OsmBounds, OsmCache, OsmRegion } from './store';
 
 const TILE_DEGREES = .025;
@@ -31,21 +31,6 @@ function regionAt(lat: number, lon: number) {
       fixed(Math.min(85, south + TILE_DEGREES + .013)), fixed(Math.min(180, west + TILE_DEGREES + lonPad)),
     ] as OsmBounds,
   };
-}
-
-async function readJson(response: Response) {
-  const reader = response.body?.getReader();
-  if (!reader) return undefined;
-  let bytes = 0;
-  let raw = '';
-  const decoder = new TextDecoder();
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) return JSON.parse(raw + decoder.decode());
-    bytes += value.byteLength;
-    if (bytes > MAX_BYTES) { await reader.cancel(); return undefined; }
-    raw += decoder.decode(value, { stream: true });
-  }
 }
 
 interface OverpassElement {
@@ -84,7 +69,10 @@ export class OsmPoints {
   private loading?: { id: string; promise: Promise<void> };
   private nextRequest = 0;
 
-  constructor(private readonly endpoint: string, private readonly request: typeof fetch = fetch, private readonly persistence?: OsmCache) {}
+  private readonly providers: OverpassPool;
+  constructor(endpoint: string | readonly string[], request: typeof fetch = fetch, private readonly persistence?: OsmCache) {
+    this.providers = new OverpassPool(typeof endpoint === 'string' ? [endpoint] : endpoint, request);
+  }
 
   load(lat: number, lon: number): Promise<void> | undefined {
     const region = regionAt(lat, lon);
@@ -107,18 +95,12 @@ export class OsmPoints {
     this.nextRequest = time + REQUEST_GAP_MS;
     const filters = tagKinds.map(([key, value]) => `nwr["${key}"="${value}"]["name"]["access"!~"^(no|private|customers)$"];`).join('');
     const query = `[out:json][timeout:5][maxsize:1048576][bbox:${region.box.join(',')}];(${filters});out center ${OSM_POINT_LIMIT};`;
-    let fresh: OsmRegion | undefined;
-    try {
-      const response = await this.request(this.endpoint, {
-        method: 'POST', body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(6500),
-      });
-      if (response.ok) {
-        const data = await readJson(response);
-        if (Array.isArray(data?.elements) && !data.remark) {
-          fresh = { points: parsePoints(data, region.box), until: Date.now() + CACHE_TTL_MS };
-        }
+    const fresh = await this.providers.query(query, 6500, async response => {
+      const data = await readOverpassJson(response, MAX_BYTES);
+      if (Array.isArray(data?.elements) && !data.remark) {
+        return { points: parsePoints(data, region.box), until: Date.now() + CACHE_TTL_MS };
       }
-    } catch { /* Public POIs are optional. Procedural gameplay continues during outages. */ }
+    });
     this.remember(region.id, fresh ?? { points: this.tiles.get(region.id)?.points || [], until: Date.now() + RETRY_MS });
     if (fresh && this.persistence) {
       try { await this.persistence.putRegion(region.id, fresh); }
@@ -139,6 +121,6 @@ export class OsmPoints {
 }
 
 let osm: OsmPoints | undefined;
-export function configureOsm(endpoint: string, persistence?: OsmCache) { osm = endpoint ? new OsmPoints(endpoint, fetch, persistence) : undefined; }
+export function configureOsm(endpoints: readonly string[], persistence?: OsmCache) { osm = endpoints.length ? new OsmPoints(endpoints, fetch, persistence) : undefined; }
 export function loadOsmPoints(lat: number, lon: number) { void osm?.load(lat, lon); }
 export function osmObjects(lat: number, lon: number, radius = GEO.viewM) { return osm?.nearby(lat, lon, radius) || []; }

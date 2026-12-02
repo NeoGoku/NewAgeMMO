@@ -18,14 +18,14 @@ cd android
 ```
 
 ## Schnellstart: dauerhafte Signierung einrichten (einmalig, kostenlos)
-1. Lokal ausführen: `bash apps/android/create-keystore.sh` (JDK 17). Das Skript erzeugt `newagemmo-release.p12` und gibt Passwort, Fingerabdruck und den Befehl für die Base64-Datei aus. Die Datei und das Passwort sicher aufbewahren (Passwortmanager/Offline-Sicherung); `*.p12`/`*.jks` sind per `.gitignore` ausgeschlossen.
+1. Lokal ausführen: `bash apps/android/create-keystore.sh` (JDK 17). Das Skript legt Schlüssel und Passwort in zwei Dateien mit Modus 600 ab und zeigt nur den Zertifikatsfingerabdruck. Die Datei und das Passwort sicher aufbewahren (Passwortmanager/Offline-Sicherung); `*.p12`/`*.jks` sind per `.gitignore` ausgeschlossen.
 2. GitHub → Settings → Secrets and variables → Actions: Secrets `NAM_ANDROID_KEYSTORE_B64`, `NAM_ANDROID_KEYSTORE_PASSWORD`, Variable `NAM_ANDROID_CERT_SHA256`.
 3. Actions → „Release (APK + PWA)“ → Run workflow. Ist die Konfiguration unvollständig, bricht der Lauf mit einer Fehlermeldung ab; fehlt sie ganz, entsteht weiterhin die `-test-debug.apk` als Ausweichlösung.
 Upgrade-Kompatibilität: gleiche App-ID `de.newagemmo.app`, gleiches Zertifikat (per Fingerabdruck erzwungen) und steigender `versionCode` (Workflow-Laufnummer).
 
 ## Dauerhafte Signierung für öffentliche Releases
 
-Ein Betreiber erstellt den privaten Schlüssel einmal und sichert ihn außerhalb des Repositorys. Wer den Schlüssel einer bereits installierten APK besitzt, kann ihn als PKCS#12 mit dem Alias `newagemmo` übernehmen. So bleibt das Zertifikat erhalten.
+Ein Betreiber prüft zuerst, ob bereits ein dauerhafter Schlüssel existiert. Für die Ersteinrichtung erstellt er den privaten Schlüssel einmal und sichert ihn außerhalb des Repositorys. Wer den Schlüssel einer bereits installierten APK besitzt, kann ihn als PKCS#12 mit dem Alias `newagemmo` übernehmen. So bleibt das Zertifikat erhalten.
 
 ```bash
 keytool -genkeypair -alias newagemmo -keyalg RSA -keysize 3072 -validity 10000 \

@@ -75,3 +75,10 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 - [Prüfung automatisiert] GitHub Actions prüft OpenFreeMap, OSM, Sentinel-2, OSRM und Overpass ohne den Cloud-Proxy. Valhalla prüft Fuß- und Autorouten aus einem kleinen Braunschweig-OSM-Extrakt aus Overpass, der OSM-API oder Geofabrik.
 - [Geräteabnahme offen] Native Android-APK, iOS Safari/PWA, Windows-Installation und Audioausgabe auf den Zielgeräten. Audio-Freigabe nach Nutzeraktion, Signal und Stummschaltung sind in Chromium geprüft. Der installierte Service Worker und das Update über zwei Builds sind automatisiert in Chromium geprüft.
 - [Live-Kontoabnahme offen] Bestätigungsmail und Passwort-Reset mit separat kontrollierbarem Postfach. Danach denselben Spielstand über zwei unabhängige Gerätesitzungen prüfen.
+
+## Produktionshärtung
+
+- Overpass-Pool für OSM-Punkte, Immobilien und 3D-Tags mit zeitweiser Sperre ausgefallener Anbieter und begrenzten Caches. Gebündelte Kataloge und Vektorkacheln stehen bei Ausfällen weiter zur Verfügung.
+- Sentinel-2 bleibt unter regionalen Luftbildern verfügbar. WebView blendet den bestätigten CORS-Fehler des Schleswig-Holstein-Dienstes aus.
+- Verschlüsselter Backup-Workflow bereit. Aktivierung benötigt die Nur-Lese-Verbindung und den öffentlichen age-Empfänger des Betreibers.
+- Android-Schlüsselerstellung ohne Ausgabe privater Daten. Das Produktionszertifikat wird über die bestehenden GitHub-Secrets hinterlegt.

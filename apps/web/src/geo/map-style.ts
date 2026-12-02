@@ -65,10 +65,6 @@ export const AERIAL_SOURCES: AerialSource[] = [
     attribution: credit('https://lvermgeo.rlp.de/', 'Luftbilder © GeoBasis-DE / LVermGeoRP', 'dl-de/by-2-0', 'https://www.govdata.de/dl-de/by-2-0') },
   { id: 'by', name: 'Bayern (DOP40, 40 cm)', layer: 'by_dop40c', format: 'image/png', url: 'https://geoservices.bayern.de/od/wms/dop/v1/dop40', bounds: [8.891584, 46.980003, 14.193229, 50.715246],
     attribution: credit('https://geodaten.bayern.de/opengeodata/', 'Luftbilder © Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.de') },
-  { id: 'sh-dop20', name: 'Schleswig-Holstein (DOP20)', layer: 'sh_dop20_rgb', format: 'image/png', url: 'https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD', bounds: [7.85, 53.36, 11.32, 55.06],
-    attribution: credit('https://www.schleswig-holstein.de/DE/landesregierung/ministerien-behoerden/LVERMGEO', 'Luftbilder © GeoBasis-DE/LVermGeo SH', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.de') },
-  { id: 'mv-dop20', name: 'Mecklenburg-Vorpommern (DOP20)', layer: 'mv_dop', format: 'image/png', url: 'https://www.geodaten-mv.de/dienste/adv_dop', bounds: [10.33942, 53.039183, 14.47699, 54.820921],
-    attribution: credit('https://www.geodaten-mv.de/', 'Luftbilder © GeoBasis-DE/M-V', 'Quellenvermerk gemäß Lizenz', 'https://www.geodaten-mv.de/') },
   { id: 'bb', name: 'Brandenburg und Berlin (DOP20)', layer: 'bebb_dop20c', format: 'image/png', url: 'https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms', bounds: [11.152768, 51.263517, 15.009068, 53.610049],
     attribution: credit('https://geobroker.geobasis-bb.de/', 'Luftbilder © GeoBasis-DE/LGB (Berlin: © Geoportal Berlin)', 'dl-de/by-2-0', 'https://www.govdata.de/dl-de/by-2-0') },
   { id: 'sh', name: 'Schleswig-Holstein (DOP20)', layer: 'sh_dop20_rgb', format: 'image/png', url: 'https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD', bounds: [7.823156, 53.298791, 11.415539, 55.154323],
@@ -77,8 +73,13 @@ export const AERIAL_SOURCES: AerialSource[] = [
     attribution: credit('https://www.geodaten-mv.de/', 'Luftbilder © GeoBasis-DE/M-V', 'Quellenvermerk', 'https://www.geodaten-mv.de/') }
 ];
 export const DOP_BOUNDS = AERIAL_SOURCES[0].bounds;
-export const dopCovers = (lon: number, lat: number) => AERIAL_SOURCES.some(({ bounds: [w, s, e, n] }) => lon >= w && lon <= e && lat >= s && lat <= n);
-export const aerialLayerIds = AERIAL_SOURCES.map(source => 'satellite-dop-' + source.id);
+// The SH WMS serves Pages but denies Capacitor's HTTP localhost origin.
+const androidOrigin = (globalThis as typeof globalThis & {
+  Capacitor?: { getPlatform?: () => string };
+}).Capacitor?.getPlatform?.() === 'android';
+const usableAerialSources = AERIAL_SOURCES.filter(source => !androidOrigin || source.id !== 'sh');
+export const dopCovers = (lon: number, lat: number) => usableAerialSources.some(({ bounds: [w, s, e, n] }) => lon >= w && lon <= e && lat >= s && lat <= n);
+export const aerialLayerIds = usableAerialSources.map(source => 'satellite-dop-' + source.id);
 const imageryTile = 'https://tiles.maps.eox.at/wms?service=WMS&version=1.1.1&request=GetMap' +
   '&layers=s2cloudless-2024_3857&styles=&format=image/jpeg&srs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}';
 export interface MapPreferences {
@@ -137,7 +138,7 @@ export function mapStyle(preferences: MapPreferences): StyleSpecification {
         tiles: [new URL(publicAsset('satellite-overview.jpg'), typeof location === 'undefined' ? 'http://localhost/' : location.href).href],
         attribution: '<a href="https://worldview.earthdata.nasa.gov/">NASA Worldview · Blue Marble</a>'
       },
-      ...Object.fromEntries(AERIAL_SOURCES.map(source => ['satellite-dop-' + source.id, { type: 'raster' as const, tileSize: 256, minzoom: 11, maxzoom: 19, bounds: source.bounds, tiles: [wms(source.url, source.layer, source.format)], attribution: source.attribution }])),
+      ...Object.fromEntries(usableAerialSources.map(source => ['satellite-dop-' + source.id, { type: 'raster' as const, tileSize: 256, minzoom: 11, maxzoom: 19, bounds: source.bounds, tiles: [wms(source.url, source.layer, source.format)], attribution: source.attribution }])),
       satellite: {
         type: 'raster', tileSize: 256, maxzoom: 15,
         tiles: [imageryTile],
@@ -152,10 +153,10 @@ export function mapStyle(preferences: MapPreferences): StyleSpecification {
         paint: { 'raster-brightness-max': brightness } },
       { id: 'satellite-street-fallback', type: 'raster', source: 'osm', minzoom: 8,
         layout: { visibility: visible(satellite) }, paint: { 'raster-brightness-max': brightness } },
-      // Sentinel-2 (10 m) nur als regionale Übersicht; darüber hinaus nie hochskaliert anzeigen
-      { id: 'satellite', type: 'raster', source: 'satellite', maxzoom: 14, layout: { visibility: visible(satellite) },
+      // Sentinel-2 bleibt bei Ausfall eines regionalen Dienstes unter den DOP-Kacheln sichtbar.
+      { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: visible(satellite) },
         paint: { 'raster-brightness-max': brightness } },
-      ...AERIAL_SOURCES.map(source => ({ id: 'satellite-dop-' + source.id, type: 'raster' as const, source: 'satellite-dop-' + source.id, minzoom: 11, layout: { visibility: visible(satellite) as 'visible' | 'none' },
+      ...usableAerialSources.map(source => ({ id: 'satellite-dop-' + source.id, type: 'raster' as const, source: 'satellite-dop-' + source.id, minzoom: 11, layout: { visibility: visible(satellite) as 'visible' | 'none' },
         paint: { 'raster-brightness-max': brightness, 'raster-resampling': 'linear' as const, 'raster-fade-duration': 150 } }))
     ]
   };

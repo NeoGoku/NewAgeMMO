@@ -1,3 +1,4 @@
+import { overpassEndpoints } from '@nam/shared';
 import { configureOsrm } from './geo-routing';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,11 +57,11 @@ export async function startGameServer(
     throw error;
   });
   server.off('request', standby);
-  const overpass = process.env.OSM_OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter';
+  const overpass = overpassEndpoints(process.env.OSM_OVERPASS_URL);
   configureOsrm(process.env.OSRM_URL ?? 'https://routing.openstreetmap.de');
   configureTerrain(process.env.OSM_TERRAIN_ENABLED !== '0');
   configureOsm(overpass, store.osmCache);
-  configureRegionalProperties(process.env.PROPERTY_OVERPASS_URL ?? overpass);
+  configureRegionalProperties(process.env.PROPERTY_OVERPASS_URL === undefined ? overpass : overpassEndpoints(process.env.PROPERTY_OVERPASS_URL));
   server.on('request', (req, res) => {
     const cors = { 'access-control-allow-origin': '*' };
     if (req.url === '/health') {
