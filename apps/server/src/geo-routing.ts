@@ -77,10 +77,41 @@ export async function planRoute(origin: GeoCoord, target: GeoCoord, mode: GeoTra
   if (endpoint) {
     const road = await valhallaRoute(endpoint, origin, target, mode, limitMps);
     if (typeof road !== 'string') return road;
-    return await localWalk(origin, target, mode, limitMps) ?? road;
+    const walked = await localWalk(origin, target, mode, limitMps); if (walked && typeof walked !== 'string') return walked;
+    const alt = await osrmRoute(origin, target, mode, limitMps); if (alt && typeof alt !== 'string') return alt;
+    return walked ?? road;
   }
-  return await localWalk(origin, target, mode, limitMps) ??
-    'Straßenrouting ist für dieses Gebiet oder dieses Verkehrsmittel nicht eingerichtet';
+  const walked = await localWalk(origin, target, mode, limitMps); if (walked && typeof walked !== 'string') return walked;
+  const alt = await osrmRoute(origin, target, mode, limitMps); if (alt && typeof alt !== 'string') return alt;
+  return walked ?? 'Straßenrouting ist für dieses Gebiet oder dieses Verkehrsmittel nicht eingerichtet';
+}
+
+/** Kostenloser Ausweichdienst (OSRM-kompatibel, z. B. die FOSSGIS-Instanz routing.openstreetmap.de; faire Nutzung: höchstens ein Aufruf je 1,2 s, Ergebnisse werden zwischengespeichert). Nur serverseitig und nur, wenn aktiviert. */
+let osrmBase: string | undefined; let osrmNext = 0; const osrmCache = new Map<string, { points: GeoCoord[]; durationS: number }>();
+export function configureOsrm(base?: string) { osrmBase = undefined; osrmCache.clear(); const b = base?.trim().replace(/\/$/, ''); if (!b) return; const u = new URL(b); if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) throw new Error('Ungültige OSRM-Basis-URL'); osrmBase = b; }
+const OSRM_PROFILE = { walk: 'foot', run: 'foot', mount: 'foot', bike: 'bike', motorbike: 'car', car: 'car' } as const;
+async function osrmRoute(origin: GeoCoord, target: GeoCoord, mode: Exclude<GeoTravelMode, 'fly'>, limitMps: number) {
+  if (!osrmBase) return;
+  const r = (n: number) => n.toFixed(4); const key = `${mode}:${r(origin.lat)},${r(origin.lon)}>${r(target.lat)},${r(target.lon)}`;
+  let hit = osrmCache.get(key);
+  if (!hit) {
+    if (Date.now() < osrmNext) return 'Der Ausweich-Routendienst ist gerade ausgelastet'; osrmNext = Date.now() + 1200;
+    const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), ROUTING_TIMEOUT_MS);
+    try {
+      const url = `${osrmBase}/routed-${OSRM_PROFILE[mode]}/route/v1/driving/${origin.lon},${origin.lat};${target.lon},${target.lat}?overview=full&geometries=geojson&steps=false`;
+      const response = await fetch(url, { signal: controller.signal, redirect: 'error', headers: { 'user-agent': 'NewAgeMMO-Server (Routing-Ausweichdienst)' } });
+      if (!response.ok) return;
+      const body = await response.text(); if (body.length > MAX_BODY) return;
+      const route = JSON.parse(body)?.routes?.[0]; const coords: unknown = route?.geometry?.coordinates;
+      if (!Array.isArray(coords) || coords.length < 2 || coords.length > MAX_POINTS || !between(route?.duration, Number.EPSILON, Infinity)) return;
+      const points: GeoCoord[] = [];
+      for (const c of coords) { const p = { lat: Number(c?.[1]), lon: Number(c?.[0]) }; if (!validCoord(p)) return; if (!points.length || geoDistance(points[points.length - 1], p) > 0) points.push(p); }
+      if (points.length < 2 || geoDistance(origin, points[0]) > SNAP_M || geoDistance(target, points[points.length - 1]) > SNAP_M) return;
+      hit = { points, durationS: route.duration }; if (osrmCache.size >= 200) osrmCache.delete(osrmCache.keys().next().value!); osrmCache.set(key, hit);
+    } catch { return; } finally { clearTimeout(timeout); }
+  }
+  const length = routeLength(hit.points); if (length < 1) return 'Du bist bereits am Ziel';
+  return { points: hit.points, speedMps: mode === 'motorbike' || mode === 'car' ? Math.min(limitMps, length / hit.durationS) : limitMps };
 }
 
 async function localWalk(origin: GeoCoord, target: GeoCoord, mode: GeoTravelMode, speedMps: number) {
