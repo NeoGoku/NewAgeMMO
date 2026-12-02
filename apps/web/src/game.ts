@@ -1,21 +1,21 @@
 import type { Msg, StateMsgStrict } from '@nam/shared';
-import { net } from './net'; import { state, set, toast, saveSettings, saveToken } from './store'; import { audio } from './audio';
+import { net } from './net'; import { state, set, toast, saveSettings, saveToken } from './store'; import { audio } from './audio'; import { kick } from './cloud/sync';
 export const view = { snap: null as any, prev: null as any, snapAt: 0, me: '' as string, evts: [] as any[], mobs: new Map<string, any>() };
 let reconnecting = false;
 export async function connect(): Promise<string | null> {
   set({ conn: 'connecting' }); try { await net.connect(state.settings.server); set({ conn: 'ok' }); return null; } catch (e: any) { set({ conn: 'lost' }); return e.message || 'Fehler'; }
 }
 export async function authenticate(mode: 'login' | 'register', user: string, pass: string): Promise<string | null> {
-  const e = await connect(); if (e) return e; const r = await net.req(mode, { user, pass }); if (r.t === 'err') return r.err; saveToken(net.url, r.token); set({ user: r.user, token: r.token, chars: r.chars, admin: !!r.admin, screen: 'chars' }); return null;
+  const e = await connect(); if (e) return e; const r = await net.req(mode, { user, pass }); if (r.t === 'err') return r.err; saveToken(net.url, r.token); set({ user: r.user, token: r.token, chars: r.chars, admin: !!r.admin, screen: 'chars' }); kick(); return null;
 }
 export async function tryResume(): Promise<string | null> {
-  if (!state.token) return 'Kein gespeicherter Login'; const e = await connect(); if (e) return e; const r = await net.req('resume', { token: state.token }); if (r.t === 'err') { if (r.err === 'Sitzung ungültig' || r.err === 'Sitzung abgelaufen') { saveToken(net.url, ''); set({ token: '' }); } return r.err; } set({ user: r.user, chars: r.chars, admin: !!r.admin, screen: 'chars' }); return null;
+  if (!state.token) return 'Kein gespeicherter Login'; const e = await connect(); if (e) return e; const r = await net.req('resume', { token: state.token }); if (r.t === 'err') { if (r.err === 'Sitzung ungültig' || r.err === 'Sitzung abgelaufen') { saveToken(net.url, ''); set({ token: '' }); } return r.err; } set({ user: r.user, chars: r.chars, admin: !!r.admin, screen: 'chars' }); kick(); return null;
 }
 export async function enterGame(id: string): Promise<string | null> {
   const r = await net.req('enter', { id }); if (r.t === 'err') return r.err; view.me = id; set({ char: r.char, loc: r.loc, screen: 'game', chat: [], dialog: null, panel: null, snap: null, died: null, travel: null, house: null, party: null, guild: null }); audio.startMusic(themeOf(r.loc)); net.send('guildInfo'); net.send('friends');
   if (r.away > 60000) toast(`Willkommen zurück! Du warst ${Math.round(r.away / 60000)} Min. weg.`); return null;
 }
-export async function logoutChar() { const r = await net.req('logout'); if (r.t === 'err') { toast(r.err); return false; } set({ screen: 'chars', chars: r.chars, char: null, snap: null, panel: null, dialog: null }); stopGameAudio(); return true; }
+export async function logoutChar() { const r = await net.req('logout'); if (r.t === 'err') { toast(r.err); return false; } set({ screen: 'chars', chars: r.chars, char: null, snap: null, panel: null, dialog: null }); stopGameAudio(); kick(); return true; }
 export function logoutAccount() { net.close(); saveToken(net.url, ''); set({ screen: 'title', token: '', user: '', admin: false, chars: [], char: null }); stopGameAudio(); }
 function stopGameAudio() { audio.stopMusic(); audio.setAmbient('clear'); }
 import { LOCS } from '@nam/game-data';
