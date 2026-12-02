@@ -1,4 +1,4 @@
-import fs from 'node:fs'; import path from 'node:path'; import type { Store } from './store';
+import fs from 'node:fs'; import path from 'node:path'; import { GameStoreBusyError, type Store } from './store';
 import type { Character } from '@nam/shared';
 import { PostgresOsmCache } from './osm-store-pg';
 import { WriteOrder } from './write-order';
@@ -50,16 +50,18 @@ class PgStore implements Store {
     if (this.accountDatabase) {
       // Keep exactly one authoritative simulation attached to this database.
       const owner = await this.pool.connect();
-      owner.on('error', () => process.exit(1));
       const lock = await owner.query('select pg_try_advisory_lock(1828254631, 20261202) as acquired');
       if (!lock.rows[0].acquired) {
         owner.release();
-        throw new Error('Ein Spielserver ist bereits mit dieser Datenbank verbunden.');
+        await this.pool.end();
+        throw new GameStoreBusyError('Ein Spielserver ist bereits mit dieser Datenbank verbunden.');
       }
+      owner.on('error', () => process.exit(1));
       await owner.query('create schema if not exists nam_game');
       await owner.query('revoke all on schema nam_game from public, anon, authenticated');
       const auth = await owner.query("select to_regclass('auth.sessions') as sessions");
       if (!auth.rows[0].sessions) throw new Error('DATABASE_URL verweist auf keine Supabase-Auth-Datenbank.');
+      owner.on('error', () => process.exit(1));
       await owner.query('create schema if not exists extensions');
       await owner.query(`do $$
         begin

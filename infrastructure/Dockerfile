@@ -17,4 +17,4 @@ COPY --from=build /app /app
 ENV NODE_ENV=production PORT=8080 WEB_DIST=/app/apps/web/dist
 WORKDIR /app/apps/server
 EXPOSE 8080
-CMD ["npx","tsx","src/index.ts"]
+CMD ["node","--import","tsx","src/index.ts"]

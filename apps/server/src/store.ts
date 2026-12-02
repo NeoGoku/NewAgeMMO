@@ -26,3 +26,5 @@ export class MemoryStore implements Store {
   async flush() {}
   async backup() { return 'memory'; }
 }
+
+export class GameStoreBusyError extends Error {}

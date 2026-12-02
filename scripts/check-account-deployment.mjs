@@ -26,7 +26,17 @@ const settings = await auth.json();
 if (!settings.external?.email || settings.disable_signup || settings.mailer_autoconfirm) {
   throw new Error('Supabase Auth benötigt E-Mail-Anmeldung, Registrierung und Bestätigung.');
 }
-console.log('Supabase Auth: öffentlicher Schlüssel und E-Mail-Konfiguration geprüft.');
+const probe = await fetch(new URL('/auth/v1/token?grant_type=password', supabase), {
+  method: 'POST',
+  headers: { apikey: key, 'content-type': 'application/json' },
+  body: JSON.stringify({ email: 'deployment-check@example.invalid', password: crypto.randomUUID() }),
+  signal: AbortSignal.timeout(10000),
+});
+const denial = await probe.json();
+if (probe.status !== 400 || denial.error_code !== 'invalid_credentials') {
+  throw new Error('Supabase Auth: unerwartete Antwort auf ungültige Anmeldung (HTTP ' + probe.status + ').');
+}
+console.log('Supabase Auth: E-Mail-Konfiguration und Ablehnung ungültiger Anmeldedaten geprüft.');
 
 const deadline = Date.now() + 120_000;
 let detail = '';
