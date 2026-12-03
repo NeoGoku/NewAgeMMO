@@ -6,6 +6,8 @@ import { view, act, call } from '../game'; import { state, set, toast } from '..
 interface D { x: number; y: number; fx: number; face: 1 | -1; atk: number; flash: number; lastX: number; hp: number; dead: number; seen: number; def?: any }
 const disp = new Map<string, D>(); const ghosts: { id: string; def: any; d: D; t0: number }[] = [];
 const sc = (y: number, h: number) => Math.max(.5, (.66 + (y - 50) / 44 * .52)) * (h / 600);
+/** Die skalierte Stufe kommt vom Server; die Basisstufe der Art ist nur Notlösung für ältere Zustandsnachrichten. */
+const mobLevel = (m: { lvl?: number; def: string }) => m.lvl ?? MOBS[m.def]?.lvl;
 export function GameCanvas() {
   const ref = useRef<HTMLCanvasElement>(null); const hits = useRef<{ k: string; id: string; x: number; y: number; w: number; h: number; r?: number; data?: any }[]>([]); const hover = useRef<string>(''); const shake = useRef(0);
   useEffect(() => {
@@ -14,6 +16,7 @@ export function GameCanvas() {
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; fpsN++; if (now - fpsT > 1000) { state.fps = fpsN; fpsN = 0; fpsT = now; }
       const w = cv.clientWidth, h = cv.clientHeight; const snap = view.snap; const loc = LOCS[state.loc]; if (!loc) return;
+      if (snap) cv.dataset.mobLevels = snap.mobs.map((m: any) => mobLevel(m)).join(',');
       const local = snap?.players.find((p: { id: string }) => p.id === view.me);
       const camera = snap?.run ? dungeonCamera(local?.x ?? 0, snap.run.total) : 0;
       const X = (x: number) => (x - camera) / 100 * w, Y = (y: number) => y / 100 * h; hits.current = [];
@@ -41,7 +44,7 @@ export function GameCanvas() {
         for (const m of snap.mobs) { seen.add(m.uid); const md = MOBS[m.def]; let d = disp.get(m.uid); if (!d) disp.set(m.uid, d = { x: m.x, y: m.y, fx: m.x, face: -1, atk: 0, flash: 0, lastX: m.x, hp: m.hp, dead: 0, seen: now, def: md }); const k = 1 - Math.exp(-dt * 6); const ox = d.x; d.x += (m.x - d.x) * k; d.y += (m.y - d.y) * k; const tp = m.tgt ? snap.players.find((p: any) => p.id === m.tgt) : null; if (tp) d.face = tp.x >= d.x ? 1 : -1; else if (Math.abs(d.x - ox) > .01) d.face = d.x > ox ? 1 : -1; d.seen = now; d.hp = m.hp; if (d.atk > 0) d.atk = Math.max(0, d.atk - dt * 3); if ((m as any).flash) d.flash = 1; d.flash = Math.max(0, d.flash - dt * 6);
           items.push({ y: d.y, draw: () => { const s = sc(d.y, h) * md.art.scale * (m.uid && (m as any).add ? .7 : 1); const px = X(d.x), py = Y(d.y); const isT = target === m.uid; if (isT) ring(ctx, px, py, s, now, '#ff4d5e');
             drawMob(ctx, px, py, s, md.art, { t: now, flash: d.flash, attack: d.atk, dead: 0, facing: d.face, phase: m.ph, target: isT });
-            const bw = Math.max(46, 54 * Math.min(2, md.art.scale)) * sc(d.y, h); drawBar(ctx, px - bw / 2, py - (96 * md.art.scale) * sc(d.y, h) - 4, bw, 6 * sc(d.y, h), m.hp / m.maxHp, md.role === 'boss' ? '#c46cff' : md.role === 'elite' ? '#ffb02e' : '#ff4d5e'); drawNameplate(ctx, md.name, px, py - (96 * md.art.scale) * sc(d.y, h) - 8, md.role === 'boss' ? '#ffb02e' : md.role === 'elite' ? '#ffd34d' : '#ffb0b0', `Lv${md.lvl}`);
+            const bw = Math.max(46, 54 * Math.min(2, md.art.scale)) * sc(d.y, h); drawBar(ctx, px - bw / 2, py - (96 * md.art.scale) * sc(d.y, h) - 4, bw, 6 * sc(d.y, h), m.hp / m.maxHp, md.role === 'boss' ? '#c46cff' : md.role === 'elite' ? '#ffb02e' : '#ff4d5e'); drawNameplate(ctx, md.name, px, py - (96 * md.art.scale) * sc(d.y, h) - 8, md.role === 'boss' ? '#ffb02e' : md.role === 'elite' ? '#ffd34d' : '#ffb0b0', `Lv${mobLevel(m)}`);
             hits.current.push({ k: 'mob', id: m.uid, x: px - 34 * s, y: py - 90 * s, w: 68 * s, h: 92 * s }); } }); }
         for (const [id, d] of disp) if (id.startsWith('m') && !seen.has(id) && !ghosts.some(g => g.id === id)) { ghosts.push({ id, def: d.def, d: { ...d }, t0: now }); disp.delete(id); }
       }

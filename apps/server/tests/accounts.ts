@@ -69,8 +69,7 @@ try {
   const otherDevice = connect();
   assert.equal((await otherDevice('resume', { token: 'eins' })).chars[0].id, created.id);
   assert.equal((await first('enter', { id: created.id })).t, 'ok');
-  assert.equal((await otherDevice('enter', { id: created.id })).t, 'err');
-  assert.equal((await first('logout')).t, 'ok');
+  assert.equal((await otherDevice('enter', { id: created.id })).t, 'ok'); // Gerätewechsel: die bestehende Sitzung wird ersetzt
   assert.equal((await otherDevice('enter', { id: created.id })).t, 'ok');
 
   const peer = await second('createChar', { name: 'Figur Zwei', cls: 'tank', look: G.chars.get(created.id)!.look });
