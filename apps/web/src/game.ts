@@ -123,7 +123,7 @@ export async function logoutAccount(scope: 'local' | 'global' = 'local') {
   if (result?.error) toast('Die Abmeldung konnte nicht bestätigt werden. Bitte versuche es erneut.', 'moderation');
 }
 function stopGameAudio() { audio.stopMusic(); audio.setAmbient('clear'); }
-import { LOCS } from '@nam/game-data';
+import { LOCS, MOBS } from '@nam/game-data';
 export const themeOf = (loc: string) => LOCS[loc]?.theme || 'city';
 export const act = (t: string, o: Record<string, any> = {}) => net.send(t, o);
 export async function call(t: string, o: Record<string, any> = {}, quiet = false) { const r = await net.req(t, o); if (r.t === 'err') { if (!quiet) { toast(r.err, 'err'); audio.sfx('error'); } return null; } return r; }
@@ -224,6 +224,8 @@ net.on((m: Msg) => {
         if (KIND_SFX[e.k] && (ownCombat || ownDefence)) audio.sfx(KIND_SFX[e.k]);
         if (e.k === 'fx' && e.id?.startsWith('cast_') && e.from === view.me) audio.sfx(e.id);
         if (e.k === 'loot' && e.id === view.me) audio.sfx('coin');
+        if (e.k === 'dmg' && ownCombat && e.id && e.id !== view.me && e.from === view.me) audio.sfx('mob_hurt');
+        if (e.k === 'die' && e.id !== view.me && snapshot.me.target === e.id) audio.sfx('mob_die');
       }
       if (view.evts.length > 200) view.evts.splice(0, view.evts.length - 200);
       if (state.loc !== snapshot.loc) {
@@ -231,13 +233,17 @@ net.on((m: Msg) => {
         if (state.screen === 'game') audio.startMusic(themeOf(snapshot.loc));
       }
       set({ snap: snapshot });
-      if (state.screen === 'game') audio.setAmbient(snapshot.weather);
+      if (state.screen === 'game') {
+        audio.setAmbient(snapshot.weather);
+        const boss = state.inScene && snapshot.mobs.some(mob => mob.hp > 0 && MOBS[mob.def]?.role === 'boss');
+        audio.setCombat(state.inScene && (snapshot.me.combat || boss), boss);
+      }
       break;
     }
     case 'geo': if (state.screen === 'game' && !state.inScene && m.me?.mode === 'virtual' && m.me?.dest) audio.sfx('step'); break;
     case 'char': set({ char: m.c }); break;
     case 'enter': { view.snap = null; view.evts = []; set({ loc: m.loc, travel: null, dialog: null, died: null, house: null, inScene: false }); audio.startMusic(themeOf(m.loc)); break; }
-    case 'scene': { if (m.on) { view.snap = null; view.evts = []; audio.sfx('travel'); } set({ inScene: !!m.on, dialog: m.on ? null : state.dialog, panel: null }); break; }
+    case 'scene': { if (m.on) { view.snap = null; view.evts = []; audio.sfx('travel'); } else audio.setCombat(false); set({ inScene: !!m.on, dialog: m.on ? null : state.dialog, panel: null }); break; }
     case 'chat': pushChat(m); if (m.ch === 'whisper' || m.ch === 'boss' || m.ch === 'party') audio.sfx(m.ch === 'boss' ? 'boss' : 'chat'); if (m.ch === 'loot') toast(m.text, 'loot'); if (m.ch === 'quest') toast(m.text, 'quest'); break;
     case 'quests': if (state.char) set({ char: { ...state.char, quests: m.q, questsDone: m.done } }); break;
     case 'questDone': audio.sfx('quest'); break;
@@ -260,8 +266,11 @@ net.on((m: Msg) => {
     case 'loot': audio.sfx('loot'); break;
     case 'profUp': audio.sfx('levelup'); break;
     case 'duelEnd': toast(m.won ? 'Duell gewonnen!' : 'Duell verloren.', m.won ? 'ok' : 'err'); break;
-    case 'petHatched': audio.sfx('levelup'); break;
+    case 'petHatched': audio.sfx('pet'); audio.sfx('levelup'); break;
     case 'gather': audio.sfx('gather'); break;
   }
 });
-export function applySettings() { const s = state.settings; audio.setVolumes({ master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx }); saveSettings(); }
+export function applySettings() { const s = state.settings; audio.setVolumes({ master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx, ui: s.ui }); audio.muted = s.muted; saveSettings(); }
+export function toggleMute() { audio.unlock(); set({ settings: { ...state.settings, muted: !state.settings.muted } }); applySettings(); }
+// Gespeicherte Einstellungen gelten schon vor dem ersten Tippen (Entsperren folgt per Geste).
+{ const s = state.settings; audio.setVolumes({ master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx, ui: s.ui }); audio.muted = s.muted; }

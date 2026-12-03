@@ -21,6 +21,7 @@ import { buildings3dRefresh, configureBuildings3D } from './buildings3d';
 import { net } from '../net';
 import { toast } from '../store';
 import { audio } from '../audio';
+import { toggleMute } from '../game';
 
 const KEY = 'nam.geo.consent';
 const GAMEPLAY_ZOOM = 17.5;
@@ -195,6 +196,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
   const [eta, setEta] = useState(0);
   const [mode, setMode] = useState<Mode>(readConsent);
   const [follow, setFollow] = useState(preferences.follow);
+  const muted = useS(x => x.settings.muted);
   const [bearing, setBearing] = useState(0);
   const [info, setInfo] = useState({ n: 0, speed: 0, flags: [] as string[], hasMe: false });
   const [sel, setSel] = useState<string | null>(null);
@@ -790,6 +792,9 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
         </button>
         <button type="button" className={markerLegend ? 'on map-settings-toggle' : 'map-settings-toggle'} onClick={() => { setMapSettings(false); setMarkerLegend(v => !v); }} aria-label="Kartenfilter und Legende" aria-controls="marker-legend" aria-expanded={markerLegend}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 5h18M6 12h12m-9 7h6M8 3v4m8 3v4m-4 3v4"/></svg>
+        </button>
+        <button type="button" className={muted ? 'on' : ''} aria-pressed={muted} onClick={toggleMute} aria-label={muted ? 'Ton einschalten' : 'Ton stummschalten'} data-testid="mute-toggle">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zm12 0c1.5 1.5 1.5 4.500 0 6m2.500-8.500c3 3 3 8 0 11"/>{muted && <path d="m3 3 18 18"/>}</svg>
         </button>
         <button onClick={() => zoom(1)} aria-label="Hineinzoomen">＋</button>
         <button onClick={() => zoom(-1)} aria-label="Herauszoomen">−</button>

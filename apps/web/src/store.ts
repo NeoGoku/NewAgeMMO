@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Character, StateMsg } from '@nam/shared';
 import { defaultPropertyFilters, type PropertyFilters } from './geo/property-filter';
 export interface Toast { id: number; text: string; kind: string }
-export interface Settings { master: number; music: number; ambience: number; sfx: number; showDmg: boolean; uiScale: number; quality: 'low' | 'high'; mapQuality: 'auto' | 'low' | 'medium' | 'high'; shake: boolean }
+export interface Settings { master: number; music: number; ambience: number; sfx: number; ui: number; muted: boolean; showDmg: boolean; uiScale: number; quality: 'low' | 'high'; mapQuality: 'auto' | 'low' | 'medium' | 'high'; shake: boolean }
 export interface S {
   newCodes: string[] | null; recoveryCodes: number;
   inScene: boolean; geoMode: string; geoWalking: boolean; navPanel: string; hudChat: boolean;
@@ -12,7 +12,7 @@ export interface S {
   settings: Settings; conn: 'ok' | 'lost' | 'connecting'; travel: { to: string; ms: number; start: number; from: string } | null; died: { until: number } | null; autoFarm: number; target: any; admin: boolean; selected: any; stationProf: string | null; tracked: string | null; menuOpen: boolean; combatLog: string[]; levelUp: number; fps: number;
 }
 const load = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } };
-const settings = load<Settings>('nam.settings', { master: .8, music: .5, ambience: .25, sfx: .8, showDmg: true, uiScale: 1, quality: 'high', mapQuality: 'auto', shake: true });
+const settings = load<Settings>('nam.settings', { master: .8, music: .5, ambience: .5, sfx: .8, ui: .6, muted: false, showDmg: true, uiScale: 1, quality: 'high', mapQuality: 'auto', shake: true });
 export const state: S = {
   newCodes: null, recoveryCodes: 0,
   inScene: false, geoMode: 'virtual', geoWalking: false, navPanel: '', hudChat: false,

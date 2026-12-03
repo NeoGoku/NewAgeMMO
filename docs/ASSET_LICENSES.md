@@ -1,5 +1,5 @@
 # Asset-Herkunft
-Szenen, Charaktere, Monster, Item-/Skillicons, Effekte, App-Icon und Töne werden **zur Laufzeit prozedural** durch eigenen Code erzeugt (Canvas2D/WebAudio). Die Oberfläche verwendet Systemschriften. Quellen für Kartenbilder und Kartenschriften stehen unten.
+Szenen, Charaktere, Monster, Item-/Skillicons, Effekte, App-Icon und Töne stammen aus CC0-Paketen (siehe Phase 3); Grafiken werden **zur Laufzeit prozedural** durch eigenen Code erzeugt (Canvas2D/WebAudio). Die Oberfläche verwendet Systemschriften. Quellen für Kartenbilder und Kartenschriften stehen unten.
 **Lizenzierte Fremdassets (Phase 2):**
 - **Item- und Skill-Glyphen:** 51 Symbole aus [game-icons.net](https://game-icons.net) unter [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Autoren: Lorc, Delapouite, Irongamer (`armored-pants`), Willdabeast (`gold-bar`). Eingebunden als Pfaddaten in `apps/web/src/render/glyphs.ts` (eigener, lazy geladener Chunk), zur Laufzeit farblich getönt, beleuchtet und mit Seltenheits-Glow versehen; Änderungen: Einfärbung, Kontur, Skalierung. Quelle: https://github.com/game-icons/icons (Ordner `lorc`, `delapouite`, `irongamer`, `willdabeast`). Die Namensnennung steht hier und in `THIRD_PARTY_NOTICES.md`.
 - **UI-Schrift Rajdhani** (Indian Type Foundry), [SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/rajdhani/OFL.txt): Schnitte SemiBold und Bold, auf Latin-Zeichen reduziert (WOFF2, `apps/web/public/fonts/rajdhani-*.woff2`) für HUD, Fenster, Schaltflächen und Canvas-Beschriftungen.
@@ -7,6 +7,24 @@ Szenen, Charaktere, Monster, Item-/Skillicons, Effekte, App-Icon und Töne werde
 
 - **Figuren, Monster, Bosse, NPCs, Pets:** 772 Sprites (32×32) aus [Dungeon Crawl Stone Soup Tiles](https://opengameart.org/content/dungeon-crawl-32x32-tiles) (OpenGameArt, kollaboratives Werk vieler Künstler), **CC0 1.0** (Public Domain; keine Namensnennung erforderlich, wird hier dennoch genannt). Gepackt mit `scripts/build-sprite-atlas.py` in `apps/web/public/sprites/dcss-atlas.png` (+ `apps/web/src/render/sprite-index.ts`), lazy geladen. Spielerteile (Basis, Haare, Rüstung, Hosen, Schuhe, Handschuhe, Helme, Waffen, Schilde, Umhänge, Katzenform) werden zur Laufzeit modular kombiniert, eingefärbt (Haar-/Hautfarbe, Monster-Tönung), mit Kontur versehen und animiert (Atmen, Laufen, Schlag, Zauber, Treffer, Tod – prozedural, keine Fremdanimation). Lizenztext: `LICENSE.txt` im Original-Paket („No Copyright“, CC0).
 - Geprüft, aber nicht verwendet: Kenney.nl (Server aus dieser Umgebung nicht erreichbar), LPC-Sprites (CC-BY-SA/GPL – Copyleft, mit dem Projekt nicht vereinbar), itch.io-Pakete (Downloads nur mit Konto/uneinheitliche Lizenzen). Weitere CC0-OpenGameArt-Pakete (z. B. „Tiny 16“, „16x16 Dungeon Tiles“) wurden als stilistisch zu abweichend verworfen.
+**Audio (Phase 3):** Alle Klänge sind Fremdassets von OpenGameArt unter **CC0 1.0** (Public Domain, keine Namensnennung erforderlich; Urheber stehen auf den verlinkten Seiten und in den `LICENSE`-Dateien der Pakete). Die ursprünglichen Prozedural-Synthese-Töne sind entfernt. Verarbeitung durch `scripts/build-audio.py` (Stille trimmen, Mono 32 kHz bzw. Stereo für Musik, Spitzenpegel normalisieren, MP3/LAME 56 kbit/s, Umgebungsschleifen mit Equal-Power-Überblendung) nach `apps/web/public/audio/{sfx,music,amb}` (~6,9 MB, lazy geladen, Service-Worker-Cache `nam-audio-v1`).
+- 80 CC0 RPG SFX: <https://opengameart.org/content/80-cc0-rpg-sfx> – Metall/Klingen, Münzen, Edelsteine, Holz/Stein, Kreaturen
+- 80 CC0 Creature SFX: <https://opengameart.org/content/80-cc0-creature-sfx> – Monster-/Boss-/Pet-Laute
+- 150 Combat Sound Effects: <https://opengameart.org/content/150-combat-sound-effects> – Treffer, Zauber (Feuer/Eis/Blitz/Erde/Wasser/Wind/Pflanze/Heilung), Beschwörung
+- 50 RPG Sound Effects (Kenney): <https://opengameart.org/content/50-rpg-sound-effects> – Schritte, Türen, Bücher, Leder, Töpfe, Hacken
+- 51 UI Sound Effects (Kenney): <https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks> – Oberflächenklänge
+- Footsteps – Leather/Cloth/Armor: <https://opengameart.org/content/footsteps-leather-cloth-armor> – Schritte
+- Battle Theme A: <https://opengameart.org/content/battle-theme-a> – Musik Kampf
+- Adventure Time (adventuring_song): <https://opengameart.org/content/adventure-time> – Musik Erkundung/Stadt
+- Lost in the Meadows: <https://opengameart.org/content/lost-in-the-meadows> – Musik Wildnis
+- EmptyCity: <https://opengameart.org/content/emptycity-background-music> – Musik Nacht
+- Cave Theme: <https://opengameart.org/content/cave-theme> – Musik Dungeon
+- Dark Cavern Ambient: <https://opengameart.org/content/dark-cavern-ambient> – Musik Void/Kristall/Ruinen
+- Evil Temple Ambiance Loop: <https://opengameart.org/content/evil-temple-ambiance-loop> – Musik Boss
+- AMB Rain Loop 1: <https://opengameart.org/content/amb-rain-loop-1> – Umgebung Regen
+- Loopable Dungeon Ambience: <https://opengameart.org/content/loopable-dungeon-ambience> – Umgebung Dungeon
+- Park Ambiences: <https://opengameart.org/content/park-ambiences> – Umgebung Wind/Vögel
+- Geprüft, nicht verwendet: Kenney.nl direkt (Server nicht erreichbar; dieselben Kenney-CC0-Pakete stammen von OpenGameArt), CC-BY-/GPL-Musik (Namensnennungs-/Copyleft-Aufwand).
 **Vorläufig (Alpha):** Die prozedurale Optik ist ein Platzhalter-Niveau für die Alpha. Handgezeichnete/lizenzierte Endassets können später je Ort/Charakter ergänzt werden; jedes neue Asset muss hier mit Quelle und Lizenz eingetragen werden.
 Abhängigkeiten (MIT/Apache): react, react-dom, vite, vite-plugin-pwa, ws, pg, tsx, typescript, @capacitor/*.
 
