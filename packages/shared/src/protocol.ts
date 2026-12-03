@@ -23,7 +23,7 @@ export interface AdminDashboard {
 export const NAME_RE = /^[A-Za-zÄÖÜäöüß0-9_\- ]{3,16}$/;
 export const ACC_RE = /^[A-Za-z0-9_\-]{3,20}$/;
 export interface PlayerView { id: string; name: string; cls: string; look: any; lvl: number; hp: number; maxHp: number; x: number; y: number; dx: number; dy: number; guild?: string; eq: Record<string, string>; pet?: string; emote?: string; emoteT?: number; pvp?: boolean; party?: boolean; fx?: string[]; sum?: number; mount?: boolean }
-export interface MobView { uid: string; def: string; hp: number; maxHp: number; x: number; y: number; ph: number; fx?: string[]; tgt?: string; cast?: number }
+export interface MobView { uid: string; def: string; lvl: number; hp: number; maxHp: number; x: number; y: number; ph: number; fx?: string[]; tgt?: string; cast?: number }
 export interface NodeView { uid: string; def: string; x: number; y: number; ready: boolean; hp: number }
 export interface EvtView { k: 'dmg'|'heal'|'crit'|'miss'|'block'|'text'|'fx'|'die'|'lvl'|'loot'|'proj'; x: number; y: number; v?: number | string; id?: string; from?: string; to?: string; el?: string; c?: string }
 export interface StateMsg { t: 'state'; run?: any; loc: string; tm: number; weather: string; players: any[]; mobs: any[]; nodes: any[]; evts: EvtView[]; me: any; party: any[] }
