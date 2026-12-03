@@ -1,0 +1,24 @@
+import { useState } from 'react';
+import { FACTION_TRACKS } from '@nam/game-data';
+import { call } from '../game';
+import { Bar, fmt } from './kit';
+
+const RANKS = ['Rekrut', 'Mitglied', 'Offizier', 'Anführer'];
+const KIND: Record<string, string> = { deposit: 'Einzahlung', withdraw: 'Entnahme', quest: 'Gildenauftrag', objective: 'Wochenziel', income: 'Einkommen', upgrade: 'Ausbau', challenge: 'Herausforderung' };
+/** Gildenverwaltung (Phase 8): Rechte, Kassenbuch, Wochenziel, Verbesserungen, Schirmherr und Banner. */
+export function GuildOps({ g, rank }: { g: any; rank: number }) {
+  const o = g.ops; const [sub, setSub] = useState('goal');
+  const lead = rank >= 3;
+  return <div className="col" data-testid="guild-ops">
+    <div className="row wrap">{[['goal', 'Wochenziel'], ['ledger', 'Kassenbuch'], ['upg', 'Verbesserungen'], ['perm', 'Rechte']].map(([k, l]) => <button key={k} className={`btn sm${sub === k ? ' on' : ''}`} onClick={() => setSub(k)}>{l}</button>)}</div>
+    {sub === 'goal' && <div className="col">
+      {o.objective ? <div className="card col"><b className="sm">{o.objective.name}</b><span className="xs dim">{o.objective.desc}</span><Bar v={o.objective.prog} max={o.objective.target} color={o.objective.done ? '#7fff9a' : '#ffb24d'} h={12} label={o.objective.done ? 'Erfüllt – Belohnung in der Kasse' : `${o.objective.prog}/${o.objective.target}`} /><span className="xs dim">Belohnung: {fmt(o.objective.reward.gold)} Gold in die Kasse, {fmt(o.objective.reward.exp)} Gilden-EXP, Fraktionseinfluss. Ein erfülltes Wochenziel erlaubt eine Gebietsherausforderung ({fmt(o.challengeCost)} Gold).</span></div>
+        : <div className="card col"><b className="sm">Wähle das Wochenziel (gilt bis Wochenende)</b>{o.objectives.map((x: any) => <div key={x.id} className="row"><div className="grow"><b className="sm">{x.name}</b><div className="xs dim">{x.desc} Ziel: {x.target}</div></div><button className="btn sm pri" disabled={rank < (o.perms.find((p: any) => p.id === 'objective')?.min ?? 2)} onClick={() => call('guildObjective', { id: x.id })}>Wählen</button></div>)}</div>}
+      {o.challenge && <div className="card sm ok">Aktive Herausforderung: {o.challenge.id} – noch geöffnet.</div>}</div>}
+    {sub === 'ledger' && <div className="col scroll" style={{ maxHeight: 300 }}>{o.ledger.length ? o.ledger.map((e: any, i: number) => <div key={i} className="card row" style={{ padding: 5 }}><span className="xs dim" style={{ minWidth: 92 }}>{new Date(e.t).toLocaleString('de', { dateStyle: 'short', timeStyle: 'short' })}</span><b className="sm">{KIND[e.kind] ?? e.kind}</b><span className="grow xs dim">{e.who} · {e.note}</span><b className={e.gold >= 0 ? 'ok' : 'err'}>{e.gold >= 0 ? '+' : ''}{fmt(e.gold)}</b></div>) : <div className="dim">Noch keine Buchungen.</div>}</div>}
+    {sub === 'upg' && <div className="col">{o.upgrades.map((u: any) => <div key={u.id} className="card row"><div className="grow"><b className="sm">{u.name}</b> <span className="pill">{u.lvl}/{u.max}</span><div className="xs dim">{u.desc}</div></div>{u.lvl < u.max ? <button className="btn sm pri" disabled={g.gold < u.cost || g.level < u.level + u.lvl} onClick={() => call('guildUpgrade', { id: u.id })}>{fmt(u.cost)} 🪙{g.level < u.level + u.lvl ? ` · Gildenstufe ${u.level + u.lvl}` : ''}</button> : <span className="ok xs">Maximal</span>}</div>)}
+      <div className="card col"><b className="sm">Schirmherr (Fraktion)</b><div className="row wrap">{Object.entries(FACTION_TRACKS).map(([id, t]) => <button key={id} className={`btn sm${o.patron === id ? ' on' : ''}`} style={{ borderColor: t.color }} disabled={!lead && !rank} onClick={() => call('guildPatron', { faction: id })}>{t.name}</button>)}</div><span className="xs dim">Der Schirmherr erhält den Einfluss deiner Gebiete und Wochenziele. Wechsel einmal pro Woche. Verschiedene Schirmherren dürfen in wöchentlichen Fraktionsfenstern um Gebiete kämpfen.</span></div>
+      {o.upgrades.find((u: any) => u.id === 'banner')?.lvl > 0 && <div className="card row wrap"><b className="sm">Banner</b>{o.bannerColors.map((col: string) => <button key={col} className="btn sm" style={{ background: col, outline: o.banner === col ? '2px solid #fff' : undefined, width: 28, height: 28 }} onClick={() => call('guildBanner', { color: col })} />)}</div>}</div>}
+    {sub === 'perm' && <div className="col">{o.perms.map((p: any) => <div key={p.id} className="card row" style={{ padding: 5 }}><span className="grow sm">{p.name}</span>{lead ? <select value={p.min} style={{ width: 120 }} onChange={e => call('guildPerm', { perm: p.id, rank: +e.target.value })}>{[1, 2, 3].map(r => <option key={r} value={r}>ab {RANKS[r]}</option>)}</select> : <span className="pill">ab {RANKS[p.min]}</span>}</div>)}<div className="xs dim">Der Anführer darf immer alles; Rechte lassen sich pro Rang vergeben.</div></div>}
+  </div>;
+}

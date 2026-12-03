@@ -1,16 +1,21 @@
-import { masteryUnlocked } from '@nam/game-data';
+import { masteryUnlocked, FACTION_COSMETICS, PET_STANCES, petBondMult } from '@nam/game-data';
 import { combatGoldFactor, combatLevelFactor, companionCombatXP } from '@nam/shared';
 import { pathTalent } from '@nam/game-data';
 import { guildQuestAdd } from './guild-quest';
-import { activeRoom, initRun, recordExpeditionClear, runMobDead, runBossLoot, runView } from './dungeon-run';
+import { activeRoom, hazardOf, initRun, recordExpeditionClear, runMobDead, runBossLoot, runView } from './dungeon-run';
+import { progress } from './progress-hooks';
 import { finishTravel, leaveDungeon } from './world';
 import { pendingCharacterTransaction, publishProgress } from './character-save';
-import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT } from '@nam/shared';
+import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT, RARITY_NAMES } from '@nam/shared';
 import { RARE_MATS } from '@nam/game-data';
 import { DUNGEON_LAYOUT, dungeonRoomAt, dungeonX, RUNS, LOCS, MOBS, NODES, SKILLS, SPECIES, WEATHER, ITEMS, CLASSES, SUMMON_STATS, QUESTS, EGG_SPECIES_BY_FAMILY, PET_TRAITS, petExp, type MobDef, type SkillDef, type NodeDef } from '@nam/game-data';
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
 import { invAdd, mailOverflow, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
 import { questEvent, recordRegionalEvent, recordRegionalHunt } from './quests';
+import { recordTrace } from './traces';
+import { regionPerk } from './factions-core';
+import { worldEventBossDown, worldEventContribute } from './world-events';
+import { consolation, lootMode, partyProgress, rollWinner, shareKillCredit } from './party-play';
 const Y0 = 52, Y1 = 94;
 export function initWorld() {
   for (const def of Object.values(LOCS)) {
@@ -19,6 +24,18 @@ export function initWorld() {
     for (const n of def.nodes) for (let i = 0; i < n.n; i++) l.nodes.push({ uid: uid('n'), def: n.def, x: rnd(8, 92), y: rnd(Y0 + 6, Y1 - 4), ready: true, respawnAt: 0, hp: n.def.includes('crate') ? 3 : 1 });
     G.locs.set(def.id, l);
   }
+}
+/** Gruppenskalierung kooperativer Instanzen: +45 % Leben je zusätzlichem Spieler. */
+export const GROUP_HP = .45;
+export const groupFactor = (n: number) => 1 + GROUP_HP * (Math.max(1, n) - 1);
+/** Passt laufende Gegner einer Instanz an die aktuelle Gruppengröße an (Beitritt/Verlassen). */
+export function rescaleGroup(d: DungeonState) {
+  if (d.challenge) return;
+  const n = Math.max(1, d.players.size), prev = d.groupN ?? 1;
+  if (n === prev) return;
+  const ratio = groupFactor(n) / groupFactor(prev);
+  for (const m of d.mobs) if (!m.dead && !m.add) { m.maxHp = Math.round(m.maxHp * ratio); m.hp = Math.max(1, Math.round(m.hp * ratio)); }
+  d.groupN = n;
 }
 export function newDungeon(key: string, def: LocState['def'], challenge?: GeoChallenge): DungeonState {
   const dungeon: DungeonState = { key, id: def.id, def, players: new Set(), mobs: [], nodes: [], weather: 'clear', weatherUntil: 0, evts: [], bossText: [] };
@@ -51,7 +68,9 @@ export function spawnMob(l: LocState, id: string, add: boolean, at?: { x: number
   const d = MOBS[id]; const x = at?.x ?? rnd(10, 90), y = at?.y ?? rnd(Y0 + 8, Y1 - 4);
   const m: Mob = { uid: uid('m'), def: d, hp: d.hp, maxHp: d.hp, x, y, hx: x, hy: y, threat: {}, dmg: {}, target: null, atkAt: 0, tick: rint(0, 5), fx: [], phase: 0, dead: false, respawnAt: 0, add, enrage: 0, lastHit: 0, skills: d.skills, lvl: d.lvl, flashT: 0 };
   if ('key' in l) m.dungeon = l as DungeonState;
-  if (add) { m.maxHp = m.hp = Math.round(d.hp * .15); m.skills = []; } l.mobs.push(m); return m;
+  if (add) { m.maxHp = m.hp = Math.round(d.hp * .15); m.skills = []; }
+  else if ('key' in l && !(l as DungeonState).challenge && (l as DungeonState).groupN) { m.maxHp = m.hp = Math.round(d.hp * groupFactor((l as DungeonState).groupN!)); }
+  l.mobs.push(m); return m;
 }
 export const isNight = () => { const ph = ((now() % BAL.dayLengthMs) / BAL.dayLengthMs); return ph < .22 || ph > .78; };
 export const dayPhase = () => (now() % BAL.dayLengthMs) / BAL.dayLengthMs;
@@ -104,8 +123,10 @@ function phaseCheck(l: LocState, m: Mob) {
 }
 export function damagePlayer(t: Player, a: number, crit: boolean, src: Player | Mob | null, el = 'phys') {
   if (t.dead || !t.online || src && ('c' in src ? locOf(src) !== locOf(t) || src.mapEncounter !== t.mapEncounter : !canEngageMob(t, src))) return; const l = locOf(t);
+  const incoming = a, absorbed = t.shield > 0 ? Math.min(t.shield, a) : 0;
   if (t.shield > 0) { const ab = Math.min(t.shield, a); t.shield -= ab; a -= ab; }
-  const red = fxSum(t.fx, 'tankred'); const eres = Math.min(.75, t.mods?.['res_' + el] || 0); a = Math.round(a * (1 - red) * (1 - eres)); t.c.hp -= a; t.combatUntil = now() + 6000; ev(l, { k: crit ? 'crit' : 'dmg', x: t.x, y: t.y - 16, v: a, el, c: 'p', id: t.id }); t.hits++;
+  const red = fxSum(t.fx, 'tankred'); const eres = Math.min(.75, t.mods?.['res_' + el] || 0); a = Math.round(a * (1 - red) * (1 - eres));
+  if (src && 'def' in src && (t.partyId || t.dungeon) && Object.keys(src.threat).some(id => id !== t.id)) { const prevented = absorbed + Math.max(0, incoming - absorbed - a); const cap = src.maxHp * SUPPORT.cap, used = src.support?.[t.id] ?? 0, add = Math.min(Math.max(0, cap - used), (prevented + a * .4) * SUPPORT.share); if (add > 0) { (src.support ??= {})[t.id] = used + add; src.dmg[t.id] = (src.dmg[t.id] || 0) + add; } } t.c.hp -= a; t.combatUntil = now() + 6000; ev(l, { k: crit ? 'crit' : 'dmg', x: t.x, y: t.y - 16, v: a, el, c: 'p', id: t.id }); t.hits++;
   if (src && 'def' in src && !src.dead && t.mods?.thorns) damageMob(t, src, Math.max(1, Math.round(a * t.mods.thorns)), false, 'phys');
   if (t.hits % 6 === 0) for (const it of Object.values(t.c.equipment)) if (it?.dur !== undefined && it.dur > 0) it.dur = Math.max(0, it.dur - 1);
   if (CLASS_BASE[t.c.cls].resRegen === 0) t.c.res = Math.min(t.st.maxRes, t.c.res + 3);
@@ -170,11 +191,15 @@ function killMob(l: LocState, m: Mob) {
           if (m.dungeon?.run) runBossLoot(m.dungeon, p, !!m.chamberGuard);
         }
         if (isPrimaryEncounter(m) && m.mapEncounter) p.c.loc = m.mapEncounter.origin;
-        gainExp(p, m.def.exp * share * bonus * lf * (n > 1 ? n : 1) / (n > 1 ? 1 : 1)); lootFor(p, m, m.add ? .1 : 1); petExpGain(p, companionCombatXP(m.def.exp, lf));
-        gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * combatGoldFactor(lf) * (m.add ? .1 : 1) * (1 + petLoot(p) + guildSk(p, 'gold') * .02)); p.c.gold += gold;
-        p.c.kills[m.def.id] = (p.c.kills[m.def.id] || 0) + 1; if (countsForQuest) questEvent(p, 'kill', m.def.id, 1, m.def.fam, m.lvl);
+        gainExp(p, m.def.exp * share * bonus * lf * (n > 1 ? n : 1) / (n > 1 ? 1 : 1)); lootFor(p, m, m.add ? .1 : 1, g); petExpGain(p, companionCombatXP(m.def.exp, lf));
+        gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * combatGoldFactor(lf) * (m.add ? .1 : 1) * (1 + petLoot(p) + guildSk(p, 'gold') * .02 + (regionPerk(p)?.gold ?? 0))); p.c.gold += gold;
+        p.c.kills[m.def.id] = (p.c.kills[m.def.id] || 0) + 1; if (countsForQuest) { questEvent(p, 'kill', m.def.id, 1, m.def.fam, m.lvl); progress(p, 'kill', `${m.def.role}:${m.lvl}`); }
         if (m.def.role === 'normal' && isPrimaryEncounter(m) && m.mapEncounter && m.mapEncounter === p.mapEncounter) {
           recordRegionalHunt(p, m.mapEncounter.mobPosition);
+          recordTrace('combat', m.mapEncounter.mobPosition.lat, m.mapEncounter.mobPosition.lon, p.id);
+          if (m.we) worldEventContribute(p, m.we.key, 'kill', m.we.slot);
+          partyProgress(p, 'kills');
+          shareKillCredit(p, m.def.id, m.def.fam, m.lvl);
         }
         const gd = p.c.guildId && G.guilds.get(p.c.guildId); if (gd) { gd.exp += Math.ceil(m.def.exp * .02); const gm = gd.members[p.id]; if (gm) gm.contrib += 1; guildLevel(gd); } if (countsForQuest) { guildQuestAdd(p, 'kills'); if (m.def.role === 'boss') guildQuestAdd(p, 'boss'); }
       }, () => {
@@ -191,6 +216,7 @@ function killMob(l: LocState, m: Mob) {
       });
     }
   }
+  if (challenge?.weId) worldEventBossDown(challenge.weId, [...rewarded]);
   if (challenge) for (const p of [...l.players]) if (!rewarded.has(p)) {
     sys(p, `${challenge.title} beendet. Du hast nicht genug zum Kampf beigetragen.`, 'boss');
     leaveDungeon(p);
@@ -206,11 +232,24 @@ export function petExpGain(p: Player, amt: number) {
   while (pet.level < cap && pet.exp >= petExp(pet.level)) { pet.exp -= petExp(pet.level); pet.level++; sys(p, `${pet.name} erreicht Level ${pet.level}!`); }
 }
 const guildSk = (p: Player, k: string) => (p.c.guildId && G.guilds.get(p.c.guildId)?.skills[k]) || 0;
-function lootFor(p: Player, m: Mob, mult: number) {
-  const c = p.c; const gotIt: string[] = [];
-  for (const d of m.def.drops) {
+function lootFor(p: Player, m: Mob, mult: number, group: Player[] = []) {
+  let c = p.c; const gotIt: string[] = [];
+  for (const [dropIndex, d] of m.def.drops.entries()) {
+    c = p.c;
     if (Math.random() > d.p * mult * (1 + petLoot(p) + guildSk(p, 'loot') * .02)) continue; let id = d.id; let rar: Rarity = (d.rar || 0) as Rarity;
-    if (id.startsWith('@gear:')) { const [, slot, t] = id.split(':'); id = pickGear(slot, +t, c.cls); if (!id) continue; rar = rollRarity(m.def.role === 'boss' ? 2.5 : m.def.role === 'elite' ? 1 : 0) as Rarity; if ((d.rar || 0) > rar) rar = d.rar as Rarity; }
+    if (id.startsWith('@gear:')) { const [, slot, t] = id.split(':'); id = pickGear(slot, +t, c.cls); if (!id) continue; rar = rollRarity(m.def.role === 'boss' ? 2.5 : m.def.role === 'elite' ? 1 : 0) as Rarity; if ((d.rar || 0) > rar) rar = d.rar as Rarity;
+      if (rar >= 2 && group.length > 1 && lootMode(p) === 'roll') {
+        // Gruppen-Würfeln: seltene Ausrüstung geht fair an einen Beteiligten, der Auslöser erhält Gold als Ausgleich.
+        const winner = rollWinner(m, `${dropIndex}:${p.id}`, group), gear = pickGear(slot, +t, winner.c.cls);
+        if (gear) {
+          const left = invAdd(winner.c, gear, 1, rar);
+          if (left > 0) mailOverflow(winner.c, gear, left, rar);
+          winner.dirty = true;
+          for (const q of group) sys(q, `${winner.c.name} gewinnt ${ITEMS[gear].name} (${RARITY_NAMES[rar]}) im Gruppenwurf.`, 'loot');
+          if (winner !== p) { const gold = consolation(gear); c.gold += gold; sys(p, `Ausgleich für den Wurf: +${gold} Gold`, 'loot'); }
+          continue;
+        }
+      } }
     else if (id === '@legw') id = 'lw_' + c.cls;
     else if (id === '@gem') { const kinds = ['ruby', 'sapphire', 'topaz', 'emerald', 'amethyst', 'diamond']; const gr = Math.max(1, Math.min(5, 1 + Math.floor(m.lvl / 22) - (Math.random() < .5 ? 1 : 0) + (m.def.role === 'boss' ? 1 : 0))); id = `gem_${kinds[rint(0, 5)]}_${gr}`; }
     else if (id === '@egg') { const sp = (EGG_SPECIES_BY_FAMILY[m.def.role === 'normal' ? m.def.fam : m.def.role] || ['rat']); id = 'egg_' + sp[rint(0, sp.length - 1)]; }
@@ -257,10 +296,10 @@ export function useSkill(p: Player, skillId: string): string | null {
     case 'aoe': { const fx = foeXY(); ev(l, { k: 'fx', x: fx.x, y: fx.y, id: 'aoe', el: s.el }); for (const x of targets()) { cast(x, s.pow); if (s.stun) stunTarget(x, s.stun); } break; }
     case 'dot': { const total = Math.max(1, Math.round((magic ? st.matk : st.atk) * s.pow)); addDot(foe!, s.dur || 8, total, p.id); ev(l, { k: 'fx', x: foeXY().x, y: foeXY().y, id: 'dot', el: s.el }); hits++; break; }
     case 'drain': { proj(foeXY().x, foeXY().y); const d = cast(foe!, s.pow); heal(p, Math.round(d * .5)); break; }
-    case 'heal': { const tgt = (s.target === 'self' ? p : ally) || p; if (s.stat === 'cleanse') tgt.fx = tgt.fx.filter(f => !['dot', 'weak', 'vuln', 'stun', 'slow'].includes(f.k)); heal(tgt, Math.round(st.healPow * s.pow * rnd(.95, 1.05))); ev(l, { k: 'fx', x: tgt.x, y: tgt.y, id: 'heal', el: s.el }); break; }
+    case 'heal': { const tgt = (s.target === 'self' ? p : ally) || p; if (s.stat === 'cleanse') tgt.fx = tgt.fx.filter(f => !['dot', 'weak', 'vuln', 'stun', 'slow'].includes(f.k)); heal(tgt, Math.round(st.healPow * s.pow * rnd(.95, 1.05)), p); ev(l, { k: 'fx', x: tgt.x, y: tgt.y, id: 'heal', el: s.el }); break; }
     case 'hot': { const tgt = ally || p; addFx(tgt.fx, 'hot', s.dur || 10, Math.round(st.healPow * s.pow / (s.dur || 10)), p.id); ev(l, { k: 'fx', x: tgt.x, y: tgt.y, id: 'heal', el: s.el }); break; }
-    case 'aoeheal': { const grp = partyHere(p); for (const q of grp) { heal(q, Math.round(st.healPow * s.pow)); ev(l, { k: 'fx', x: q.x, y: q.y, id: 'heal', el: s.el }); } break; }
-    case 'shield': { const tgt = (s.target === 'ally' && ally) || p; tgt.shield = Math.round(s.pow * .1 * curSt(tgt, inPvp(tgt)).maxHp + (s.target === 'self' && magic ? st.matk * s.pow * .3 : 0)); addFx(tgt.fx, 'shield', s.dur || 10, 1, p.id); ev(l, { k: 'fx', x: tgt.x, y: tgt.y, id: 'buff', el: s.el }); break; }
+    case 'aoeheal': { const grp = partyHere(p); for (const q of grp) { heal(q, Math.round(st.healPow * s.pow), p); ev(l, { k: 'fx', x: q.x, y: q.y, id: 'heal', el: s.el }); } break; }
+    case 'shield': { const tgt = (s.target === 'ally' && ally) || p; tgt.shield = Math.round(s.pow * .1 * curSt(tgt, inPvp(tgt)).maxHp + (s.target === 'self' && magic ? st.matk * s.pow * .3 : 0)); addFx(tgt.fx, 'shield', s.dur || 10, 1, p.id); if (tgt !== p) supportCredit(p, tgt.shield); ev(l, { k: 'fx', x: tgt.x, y: tgt.y, id: 'buff', el: s.el }); break; }
     case 'buff': case 'debuff': {
       const key = s.stat === 'crit' ? 'b_crit' : s.stat === 'def' ? 'b_def' : s.stat === 'atk' ? 'b_atk' : s.stat === 'dodge' ? 'b_dodge' : s.stat === 'speed' ? 'b_speed' : s.stat!;
       if (s.kind === 'debuff') { addFx(('def' in foe! ? (foe as Mob).fx : (foe as Player).fx), key, s.dur || 10, s.val || .2, p.id); proj(foeXY().x, foeXY().y); hits++; break; }
@@ -272,7 +311,27 @@ export function useSkill(p: Player, skillId: string): string | null {
 }
 function stunTarget(t: Mob | Player, sec: number) { addFx(t.fx, 'stun', sec, 1); if ('c' in t) (t as Player).stunnedUntil = now() + sec * 1000; }
 function addDot(t: Mob | Player, dur: number, total: number, src: string) { addFx(t.fx, 'dot', dur, Math.max(1, Math.round(total / dur)), src); }
-export function heal(t: Player, a: number) { if (t.dead) return; t.c.hp = Math.min(t.st.maxHp, t.c.hp + a); ev(locOf(t), { k: 'heal', x: t.x, y: t.y - 16, v: a, id: t.id }); }
+export function heal(t: Player, a: number, by?: Player): number {
+  if (t.dead) return 0;
+  const before = t.c.hp; t.c.hp = Math.min(t.st.maxHp, t.c.hp + a); ev(locOf(t), { k: 'heal', x: t.x, y: t.y - 16, v: a, id: t.id });
+  const effective = Math.max(0, t.c.hp - before);
+  if (by && effective > 0) supportCredit(by, effective);
+  return effective;
+}
+/** Rollen zählen im Gruppenkampf: Heilung, Schilde und Schadensaufnahme zählen als Beitrag (für Beuteberechtigung), gedeckelt auf 35 % der Gegnerlebenspunkte je Spieler. */
+export const SUPPORT = { share: .5, cap: .35 };
+export function supportCredit(p: Player, amount: number) {
+  if (amount <= 0) return;
+  const group = new Set(partyHere(p).map(q => q.id));
+  for (const m of locOf(p).mobs) {
+    if (m.dead || m.add || !Object.keys(m.threat).some(id => group.has(id))) continue;
+    const used = m.support?.[p.id] ?? 0, room = m.maxHp * SUPPORT.cap - used;
+    if (room <= 0) continue;
+    const add = Math.min(room, amount * SUPPORT.share);
+    (m.support ??= {})[p.id] = used + add;
+    m.dmg[p.id] = (m.dmg[p.id] || 0) + add;
+  }
+}
 export const partyHere = (p: Player): Player[] => { const out = [p]; if (p.partyId) for (const id of G.parties.get(p.partyId)?.members || []) { const q = G.players.get(id); if (q && q !== p && q.online && locOf(p).players.has(q) && q.mapEncounter === p.mapEncounter && !q.dead) out.push(q); } return out; };
 export const canPvp = (p: Player, q: Player) => !q.dead && q !== p && !p.mapEncounter && !q.mapEncounter && !p.dungeon && !q.dungeon && ((p.duel?.opp === q.id) || (LOCS[p.loc].pvp && !p.duel && !q.duel && !(p.partyId && p.partyId === q.partyId) && !(p.c.guildId && p.c.guildId === q.c.guildId)));
 function findFoe(p: Player, l: LocState, s: SkillDef): Mob | Player | null {
@@ -317,13 +376,13 @@ function playerTick(p: Player, l: LocState, t: number, dt: number) {
   if (p.dead) { if (t >= p.deadUntil) respawn(p); return; }
   const stun = p.stunnedUntil > t;
   // Umweltgefahr der Dungeonkammer (Frost, Gluthitze, Giftsporen, Entladungen); Elementarresistenz mindert den Schaden
-  const hz = p.dungeon?.dungeon.run ? activeRoom(p.dungeon.dungeon, dungeonRoomAt(p.x))?.hazard : undefined;
+  const hz = p.dungeon?.dungeon.run ? hazardOf(p.dungeon.dungeon, dungeonRoomAt(p.x)) : undefined;
   if (hz && (p.hazardAt || 0) <= t) { p.hazardAt = t + 2000; damagePlayer(p, Math.max(1, Math.round(st.maxHp * hz.pct)), false, null, hz.el); if (hz.slow) addFx(p.fx, 'slow', 3, hz.slow, 'hazard'); }
   // Regeneration
   const combat = p.combatUntil > t; const hr = (combat ? .004 : BAL.regenOutOfCombat) * st.maxHp * dt; c.hp = Math.min(st.maxHp, c.hp + hr + fxSum(p.fx, 'regen') * dt);
   if (CLASS_BASE[c.cls].resRegen > 0) c.res = Math.min(st.maxRes, c.res + st.resRegen * dt * (combat ? 1 : 2)); else if (!combat) c.res = Math.max(0, c.res - 4 * dt);
   // Effekte
-  for (const f of p.fx) { if ((f.k === 'dot' || f.k === 'hot') && f.until > t && (f.next || 0) <= t) { f.next = t + 1000; if (f.k === 'dot') { c.hp -= f.v; ev(l, { k: 'dmg', x: p.x, y: p.y - 16, v: f.v, c: 'p' }); if (c.hp <= 0) { killPlayer(p, null); return; } } else heal(p, f.v); } }
+  for (const f of p.fx) { if ((f.k === 'dot' || f.k === 'hot') && f.until > t && (f.next || 0) <= t) { f.next = t + 1000; if (f.k === 'dot') { c.hp -= f.v; ev(l, { k: 'dmg', x: p.x, y: p.y - 16, v: f.v, c: 'p' }); if (c.hp <= 0) { killPlayer(p, null); return; } } else heal(p, f.v, G.players.get(f.src || '')); } }
   p.fx = p.fx.filter(f => f.until > t); if (p.shield > 0 && !fxHas(p.fx, 'shield')) p.shield = 0;
   // Bewegung
   if (stun) { p.dx = p.x; p.dy = p.y; }
@@ -384,7 +443,8 @@ function respawn(p: Player) {
 function petTick(p: Player, l: LocState, t: number, tg: Mob | null | undefined) {
   const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.hatchAt) return; const sp = SPECIES[pet.species];
   if (t < p.petAt) return; p.petAt = t + 2400 / sp.spd; if (pet.energy < 100 && t % 3 < 1) pet.energy = Math.min(100, pet.energy + (p.combatUntil > t ? 0 : 1)); if (pet.energy <= 0 || p.combatUntil < t) return;
-  const tr = pet.trait ? PET_TRAITS[pet.trait] : undefined; const pw = (1 + pet.level * .12) * (1 + RARITY_MULT[pet.rar] * .1) * (1 + pet.stage * .35) * (1 + (tr?.atk ?? 0)); pet.energy -= .5;
+  const tr = pet.trait ? PET_TRAITS[pet.trait] : undefined; const stance = PET_STANCES[pet.stance ?? 'balanced'] ?? PET_STANCES.balanced; const pw = (1 + pet.level * .12) * (1 + RARITY_MULT[pet.rar] * .1) * (1 + pet.stage * .35) * (1 + (tr?.atk ?? 0)) * petBondMult(pet.bond) * stance.pow; pet.energy -= stance.drain; pet.bond = Math.min(100, (pet.bond ?? 0) + .02);
+  if (stance.guard && p.c.hp < p.st.maxHp * .5) heal(p, Math.round(p.st.maxHp * stance.guard * pw));
   const act = (pet.uid ? ((p as any).petActs = ((p as any).petActs ?? 0) + 1) : 0); const special = pet.stage >= 1 && act % 4 === 0;
   if (sp.role === 'attack' && tg && !tg.dead) { damageMob(p, tg, Math.round(pet.stats.atk * pw * 1.2 * (special ? 3 : 1)), special, 'phys'); if (special) addFx(tg.fx, 'vuln', 4, .1, 'pet'); }
   else if (sp.role === 'heal') { heal(p, Math.round(p.st.maxHp * (special ? .12 : .03) * pw + pet.stats.atk)); if (special) p.fx = p.fx.filter(f => !['dot', 'weak', 'vuln', 'slow'].includes(f.k)); }
@@ -393,7 +453,7 @@ function petTick(p: Player, l: LocState, t: number, tg: Mob | null | undefined) 
 }
 function broadcast(l: LocState, t: number) {
   const evts = l.evts; l.evts = []; const ph = dayPhase();
-  const pv = [...l.players].filter(p => p.online || true).map(p => ({ id: p.id, name: p.c.name, cls: p.c.cls, look: p.c.look, lvl: p.c.level, hp: Math.round(p.c.hp), maxHp: p.st.maxHp, x: +p.x.toFixed(1), y: +p.y.toFixed(1), dx: +p.dx.toFixed(1), dy: +p.dy.toFixed(1), guild: p.c.guildId ? G.guilds.get(p.c.guildId)?.tag : undefined, eq: eqv(p), pet: p.c.pets.find(x => x.uid === p.c.activePet && !x.hatchAt) ? SPECIES[p.c.pets.find(x => x.uid === p.c.activePet)!.species].art : undefined, petCol: p.c.pets.find(x => x.uid === p.c.activePet)?.species, emote: p.emote && p.emote.until > t ? p.emote.k : undefined, pvp: !!p.duel, fx: p.fx.filter(f => f.until > t).map(f => f.k), sum: p.summons.map(s => s.kind).join(','), dead: p.dead, party: !!p.partyId }));
+  const pv = [...l.players].filter(p => p.online || true).map(p => ({ id: p.id, name: p.c.name, nc: p.c.cosmetic ? FACTION_COSMETICS.find(x => x.id === p.c.cosmetic)?.color : undefined, cls: p.c.cls, look: p.c.look, lvl: p.c.level, hp: Math.round(p.c.hp), maxHp: p.st.maxHp, x: +p.x.toFixed(1), y: +p.y.toFixed(1), dx: +p.dx.toFixed(1), dy: +p.dy.toFixed(1), guild: p.c.guildId ? G.guilds.get(p.c.guildId)?.tag : undefined, eq: eqv(p), pet: p.c.pets.find(x => x.uid === p.c.activePet && !x.hatchAt) ? SPECIES[p.c.pets.find(x => x.uid === p.c.activePet)!.species].art : undefined, petCol: p.c.pets.find(x => x.uid === p.c.activePet)?.species, emote: p.emote && p.emote.until > t ? p.emote.k : undefined, pvp: !!p.duel, fx: p.fx.filter(f => f.until > t).map(f => f.k), sum: p.summons.map(s => s.kind).join(','), dead: p.dead, party: !!p.partyId }));
   const mobsByScene = new Map<Player['mapEncounter'], { uid: string; def: string; lvl: number; hp: number; maxHp: number; x: number; y: number; ph: number; fx: string[]; tgt?: string; flash: boolean; add: boolean }[]>();
   for (const m of l.mobs) if (!m.dead) {
     const mobs = mobsByScene.get(m.mapEncounter) ?? [];

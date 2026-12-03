@@ -8,7 +8,7 @@ import { Inventory, Character, MapPanel, QuestPanel } from './Panels1'; import {
 import { GeoScreen } from '../geo'; import { geoDo, geoBus } from '../geo/bus'; import { OptionsBody } from './Screens';
 import { net } from '../net'; import { DungeonRunBar } from './DungeonRun';
 import { GeoPropertyPanel } from './GeoPropertyPanel';
-import { AdminPanel } from './AdminPanel'; import { AchievementPanel } from './Achievements'; import { BestiaryPanel } from './Bestiary'; import { EndgamePanel } from './Endgame';
+import { WorldEventsPanel } from './WorldEvents'; import { FactionsPanel } from './Factions'; import { ProgressPanel } from './Progress'; import { AdminPanel } from './AdminPanel'; import { AchievementPanel } from './Achievements'; import { BestiaryPanel } from './Bestiary'; import { EndgamePanel } from './Endgame';
 
 function Tutorial({ more }: { more: boolean }) {
   const i = useS(x => x.tutorial); const replay = useS(x => x.tutorialReplay); const walking = useS(x => x.geoWalking); const inScene = useS(x => x.inScene); const panel = useS(x => x.panel);
@@ -41,7 +41,7 @@ function useBackClose(open: boolean, close: () => void) {
 }
 /** Ereignisleiste: fünf Hauptbereiche. */
 const NAV: [string, string][] = [['map', 'Karte'], ['char', 'Helden'], ['inv', 'Inventar'], ['quest', 'Quests'], ['more', 'Mehr']];
-const MORE: [string, string][] = [['craft', 'Berufe'], ['pets', 'Pets'], ['geoProperty', 'Immobilien'], ['guild', 'Gilde'], ['social', 'Soziales'], ['market', 'Markt'], ['ach', 'Erfolge'], ['bestiary', 'Bestiarium'], ['endgame', 'Endgame'], ['map2', 'Ortsliste'], ['opt', 'Einstellungen']];
+const MORE: [string, string][] = [['craft', 'Berufe'], ['pets', 'Pets'], ['geoProperty', 'Immobilien'], ['guild', 'Gilde'], ['social', 'Soziales'], ['market', 'Markt'], ['events', 'Ereignisse'], ['factions', 'Fraktionen'], ['progress', 'Fortschritt'], ['ach', 'Erfolge'], ['bestiary', 'Bestiarium'], ['endgame', 'Endgame'], ['map2', 'Ortsliste'], ['opt', 'Einstellungen']];
 const ICON: Record<string, React.ReactNode> = {
   map: <svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></svg>,
   char: <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg>,
@@ -99,7 +99,7 @@ export function Game() {
     {panel === 'inv' && <Inventory />}{panel === 'char' && <Character />}{panel === 'map' && <MapPanel />}{panel === 'quest' && <QuestPanel />}{panel === 'craft' && <CraftPanel />}{panel === 'pets' && <PetsPanel />}{panel === 'houses' && <HousesList />}
     {panel === 'geoProperty' && !house && <GeoPropertyPanel id={selectedProperty} />}{(panel === 'house' || panel === 'houses') && !house && <HousesList />}
     {panel === 'guild' && <GuildPanel />}{panel === 'social' && <SocialPanel />}{panel === 'market' && <MarketPanel />}{panel === 'trade' && <TradePanel />}{panel === 'profile' && <ProfilePanel />}{panel === 'arena' && <ArenaPanel />}
-    {panel === 'ach' && <AchievementPanel />}{panel === 'bestiary' && <BestiaryPanel />}{panel === 'endgame' && <EndgamePanel />}
+    {panel === 'events' && <WorldEventsPanel />}{panel === 'factions' && <FactionsPanel />}{panel === 'progress' && <ProgressPanel />}{panel === 'ach' && <AchievementPanel />}{panel === 'bestiary' && <BestiaryPanel />}{panel === 'endgame' && <EndgamePanel />}
     {panel === 'admin' && canAdmin && <AdminPanel />}
     {panel === 'opt' && <div className="win c1" style={{ maxHeight: '86vh' }}><header><span>⚙ Menü</span><button className="btn sm x" onClick={() => set({ panel: null })}>✕</button></header><div className="body"><button className="btn" disabled={inScene} onClick={() => { set({ panel: null }); geoDo('mapSettings'); }}>Kartenansicht</button><div className="hr" /><OptionsBody /><div className="hr" /><div className="row wrap"><button className="btn" onClick={() => { geoDo('wipe'); }}>Meine Standortdaten löschen</button><button className="btn" onClick={async () => { set({ panel: null }); await logoutChar(); }}>Charakter wechseln</button><button className="btn" onClick={() => void logoutAccount()}>Konto abmelden</button></div></div></div>}
     {dialog && <Dialog />}
@@ -108,7 +108,7 @@ export function Game() {
   </div></div>;
 }
 function MuteButton() { const muted = useS(x => x.settings.muted); return <button className="pill-btn" aria-pressed={muted} aria-label={muted ? 'Ton einschalten' : 'Ton stummschalten'} onClick={toggleMute}>{muted ? '🔇' : '🔊'}</button>; }
-export const goalText = (g: any) => g.k === 'kill' ? `Besiege ${g.t === '*' ? 'Gegner' : MOBS[g.t]?.name}` : g.k === 'boss' ? `Besiege ${MOBS[g.t]?.name}` : g.k === 'collect' ? `Sammle ${ITEMS[g.t]?.name}` : g.k === 'craft' ? `Stelle her: ${g.t === '*' ? 'Gegenstände' : ITEMS[g.t]?.name}` : g.k === 'gather' ? 'Sammle Ressourcen' : g.k === 'visit' ? `Besuche ${LOCS[g.t]?.name}` : g.k === 'expedition' ? `Bezwinge den Boss über den Expeditionspfad: ${LOCS[g.t]?.name}` : g.k === 'dungeon' ? `Besiege Gegner: ${LOCS[g.t]?.name}` : 'Sprich mit NPC';
+export const goalText = (g: any) => g.k === 'kill' ? `Besiege ${g.t === '*' ? 'Gegner' : MOBS[g.t]?.name}` : g.k === 'boss' ? `Besiege ${MOBS[g.t]?.name}` : g.k === 'collect' ? `Sammle ${ITEMS[g.t]?.name}` : g.k === 'craft' ? `Stelle her: ${g.t === '*' ? 'Gegenstände' : ITEMS[g.t]?.name}` : g.k === 'gather' ? 'Sammle Ressourcen' : g.k === 'visit' ? `Besuche ${LOCS[g.t]?.name}` : g.k === 'expedition' ? `Bezwinge den Boss über den Expeditionspfad: ${LOCS[g.t]?.name}` : g.k === 'dungeon' ? `Besiege Gegner: ${LOCS[g.t]?.name}` : g.k === 'event' ? 'Beteilige dich an einem Weltereignis' : g.k === 'trade' ? 'Handle am Markt' : 'Sprich mit NPC';
 function Chat() {
   const chat = useS(s => s.chat); const [ch, setCh] = useState('local'); const [txt, setTxt] = useState(''); const ref = useRef<HTMLDivElement>(null); const [tab, setTab] = useState('all');
   useEffect(() => { ref.current?.scrollTo(0, 1e6); }, [chat, tab]);

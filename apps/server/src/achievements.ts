@@ -1,6 +1,8 @@
 import { ACHIEVEMENTS, ACH_BY_ID, MOBS, type AchDef } from '@nam/game-data';
 import type { Character } from '@nam/shared';
 import { sys, type Player } from './state';
+import { FACTION_INFLUENCE } from '@nam/game-data';
+import { factionContribute, topFaction } from './factions-core';
 import { H } from './handlers';
 const S = (v: any, n = 64) => (typeof v === 'string' ? v.slice(0, n) : '');
 
@@ -35,7 +37,7 @@ H.achList = p => achView(p.c);
 H.achClaim = (p, m) => {
   const a = ACH_BY_ID[S(m.id)]; if (!a) return 'Unbekannter Erfolg'; const c = p.c; c.achClaimed ||= [];
   if (c.achClaimed.includes(a.id)) return 'Bereits abgeholt'; if (metric(c, a.metric) < a.target) return 'Noch nicht erreicht';
-  c.achClaimed.push(a.id); c.gold += a.gold; if (a.title && !c.title) c.title = a.title; p.dirty = true;
+  c.achClaimed.push(a.id); c.gold += a.gold; factionContribute(p, topFaction(p), FACTION_INFLUENCE.pts.achievement, { rep: 2 }); if (a.title && !c.title) c.title = a.title; p.dirty = true;
   sys(p, `Erfolg „${a.name}“: +${a.gold} Gold${a.title ? `, Titel „${a.title}“` : ''}.`, 'loot'); return achView(c);
 };
 H.achTitle = (p, m) => {

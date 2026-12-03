@@ -2,11 +2,14 @@ import { RUNS } from '@nam/game-data';
 import { explorePoi } from './exploration';
 import { propertyMarket } from './geo-property';
 import { publishProgress } from './character-save';
-import { GEO, GEO_STEER_MODES, geoTravelSpeed, R_EARTH, haversine, quant, rad, wrapLon, type GeoCoord, type GeoPosition, type GeoRoutePreview, type GeoSteerMode, type GeoTravelView } from '@nam/shared';
+import { GEO, GEO_STEER_MODES, gatherBonus, mobSkyMod, skyAt, geoTravelSpeed, R_EARTH, haversine, quant, rad, wrapLon, type GeoCoord, type GeoPosition, type GeoRoutePreview, type GeoSteerMode, type GeoTravelView } from '@nam/shared';
 import { GEO_ANCHORS, GEO_START, LOCS, MOBS, NODES, ITEMS } from '@nam/game-data';
 import { clamp, deferMessages, G, now, send, sys, uid, type GeoState, type House, type Player } from './state';
 import { H, NO_CHAR } from './handlers';
 import { campObjects } from './tutorial-camp';
+import { partyProgress } from './party-play';
+import { decorateEventObjects, worldEventContribute } from './world-events';
+import { TRACE, harvestRegen, recordTrace, traceObjects } from './traces';
 import { setLocSilent, enterScene, enterPartyDungeon, enterRegionalDungeon, enterGeoChallenge, exitScene, leaveDungeon, teleportTo } from './world';
 import { mapNodeBlocked, questEvent, recordRegionalGather, recordRegionalSurvey, recordRegionalVisit } from './quests';
 import { spawnMob, scaledMobDef, profGain, locOf } from './game';
@@ -462,6 +465,7 @@ export function moveToOwnedProperty(p: Player, position: GeoCoord): string | und
   publishProgress(p, undefined, () => { notify(); pushRouteState(p); });
 }
 
+const playerExtras = (p: Player, lat: number, lon: number) => [...campObjects(p, lat, lon), ...traceObjects(p, lat, lon)];
 export function pushGeo(p: Player) {
   const g = gs(p);
   if (!g.on) return;
@@ -485,7 +489,8 @@ export function pushGeo(p: Player) {
   loadOsmPoints(g.lat, g.lon);
   const claims = new Map([...G.houses.values()].filter(house => house.propertyId && !house.rentalInterior)
     .map(house => [house.propertyId, house]));
-  const objs = geoObjects(g.lat, g.lon, GEO.viewM, now(), p.c.level, p.c.geoMobCooldowns, campObjects(p, g.lat, g.lon));
+  const objs = geoObjects(g.lat, g.lon, GEO.viewM, now(), p.c.level, p.c.geoMobCooldowns, playerExtras(p, g.lat, g.lon));
+  decorateEventObjects(p, objs);
   for (const item of objs) {
     if (item.def === 'property') Object.assign(item.extra, propertyMarket(p.c, item.id, item.extra, claims.get(item.id)), {
       canEnter: item.id === p.c.geoLease?.propertyId || item.id === p.c.geoProperty?.id,
@@ -493,7 +498,7 @@ export function pushGeo(p: Player) {
   }
   // Remember the levels the player was shown: a level-up between two map updates must not change the fight they clicked.
   shownMobLevels.set(p, new Map(objs.filter(x => x.k === 'mob' && x.lvl !== undefined).map(x => [x.id, x.lvl!])));
-  send(p, { t: 'geo', me: position, objs, players, rev: t });
+  send(p, { t: 'geo', me: position, objs, players, rev: t, sky: skyAt(g.lat, g.lon, t) });
 }
 
 H.geoQuestSurvey = (p, m) => {
@@ -507,7 +512,7 @@ const shownMobLevels = new WeakMap<object, Map<string, number>>();
 const findLocWith = (mob: string) => Object.values(LOCS).filter(l => l.spawns.some(s => s.mob === mob) && !l.safe).sort((a, b) => a.lvl[0] - b.lvl[0])[0]?.id || 'stadtpark';
 H.geoInteract = (p, m) => {
   const g = gs(p); if (!g.on || !g.has) return 'Standort nicht aktiv'; if (g.lockUntil > now()) return 'Standort gesperrt'; if (p.dead || p.travel || p.inScene) return 'Nicht möglich'; if (p.combatUntil > now()) return 'Im Kampf nicht möglich';
-  let o = geoObjects(g.lat, g.lon, GEO.viewM + 200, now(), p.c.level, p.c.geoMobCooldowns, campObjects(p)).find(x => x.id === S(m.id)); if (!o) return 'Objekt nicht mehr vorhanden';
+  let o = geoObjects(g.lat, g.lon, GEO.viewM + 200, now(), p.c.level, p.c.geoMobCooldowns, playerExtras(p, g.lat, g.lon)).find(x => x.id === S(m.id)); if (!o) return 'Objekt nicht mehr vorhanden';
   const shownLevel = o.k === 'mob' && o.role !== 'boss' && !o.extra?.regionalEvent ? shownMobLevels.get(p)?.get(o.id) : undefined;
   if (shownLevel !== undefined) o = { ...o, lvl: shownLevel };
   const d = haversine(g.lat, g.lon, o.lat, o.lon); if (d > GEO.interactM + (o.r || 0)) return `Zu weit entfernt (${Math.round(d)} m)`;
@@ -558,7 +563,12 @@ H.geoInteract = (p, m) => {
       pauseTrip(p, g);
       enterScene(p, scene);
       const mob = spawnMob(locOf(p), o.def, true, { x: 70, y: 70 });
-      if (o.role !== 'boss' && !o.extra?.regionalEvent) mob.def = scaledMobDef(mobDef, o.lvl ?? mobDef.lvl);
+      if (o.role !== 'boss' && !o.extra?.regionalEvent) {
+        mob.def = scaledMobDef(mobDef, o.lvl ?? mobDef.lvl);
+        const mod = mobSkyMod(mobDef.fam, skyAt(o.lat, o.lon, started));
+        if (mod.atk !== 1 || mod.hp !== 1 || mod.exp !== 1) mob.def = { ...mob.def, atk: Math.round(mob.def.atk * mod.atk), hp: Math.round(mob.def.hp * mod.hp), exp: Math.round(mob.def.exp * mod.exp) };
+        if (typeof o.extra?.worldEvent === 'string') mob.we = { key: o.extra.worldEvent, slot: Number(o.extra.slot) || 0 };
+      }
       mob.lvl = mob.def.lvl;
       mob.maxHp = mob.hp = mob.def.hp;
       mob.skills = mobDef.skills;
@@ -579,16 +589,21 @@ H.geoInteract = (p, m) => {
       const node = NODES[o.def];
       const error = mapNodeBlocked(p, node);
       if (error) return error;
-      const quantity = 1 + Math.floor(Math.random() * 3);
+      const bonus = gatherBonus(o.def.split('_')[1], skyAt(o.lat, o.lon, now()));
+      const quantity = 1 + Math.floor(Math.random() * 3) + (o.extra?.worldEvent ? 1 : bonus.extra);
       const received = quantity - invAdd(p.c, node.yield, quantity);
       if (!received) return 'Inventar voll';
       publishProgress(p, () => {
         profGain(p, node.prof, 8 + node.tier * 12);
+        if (bonus.rare && !o.extra?.worldEvent && Math.random() < bonus.rareP && invAdd(p.c, bonus.rare, 1) === 0) sys(p, `Seltener Fund: ${ITEMS[bonus.rare].name}`, 'loot');
+        recordTrace('gather', o.lat, o.lon, p.id);
+        partyProgress(p, 'gather', received);
+        if (typeof o.extra?.worldEvent === 'string') worldEventContribute(p, o.extra.worldEvent, 'harvest', Number(o.extra.slot) || 0);
         questEvent(p, 'gather', node.yield, received);
         recordRegionalGather(p, o);
         sys(p, `Gesammelt: ${ITEMS[node.yield].name} ×${received}`, 'loot');
       });
-      taken();
+      if (o.extra?.worldEvent) taken(); else taken(harvestRegen(o.lat, o.lon, Number(o.extra?.ttl) || GEO.spawnBucketMs));
       return { gathered: node.yield };
     }
     case 'dungeon': {
@@ -615,6 +630,17 @@ H.geoInteract = (p, m) => {
       return { poi: true };
     }
     case 'territory': return { territory: o.def };
+    case 'event': return { event: o.extra?.we };
+    case 'trace': {
+      const started = now(), qty = 1 + (Math.random() < Number(o.extra?.strength ?? .3) ? 1 : 0);
+      if (invAdd(p.c, 'ev_dust', qty) > 0) return 'Inventar voll';
+      publishProgress(p, () => {
+        p.c.geoMobCooldowns = Object.fromEntries(Object.entries(p.c.geoMobCooldowns ?? {}).filter(([, expiry]) => expiry > started));
+        p.c.geoMobCooldowns[o.id] = started + TRACE.collectCooldownMs;
+        sys(p, `Magische Spur gelesen: Ätherstaub ×${qty}`, 'loot');
+      });
+      return { trace: o.def };
+    }
     case 'house':
       if (o.def === 'property' && m.enter === true) {
         const houseId = p.c.geoLease?.propertyId === o.id ? p.c.geoLease.houseId :

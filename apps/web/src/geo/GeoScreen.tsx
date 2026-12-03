@@ -150,6 +150,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
   const gpsPos = useRef<{ lat: number; lon: number; acc: number } | null>(null);
   const objsRef = useRef<GeoObj[]>([]);
   const serverClockOffset = useRef(0);
+  const skyRef = useRef<{ label: string; aspectLabel: string; hint: string } | null>(null);
   const playersRef = useRef<GeoPlayer[]>([]);
   const mkObj = useRef(new Map<string, { m: maplibregl.Marker; el: HTMLButtonElement; sig: string; onClick: () => void }>());
   const redrawMarkers = useRef<() => void>(() => {});
@@ -497,7 +498,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
     // GeoJSON
     const ranges: any[] = []; if (me) { ranges.push(poly(me.lat, me.lon, GEO.interactM, { c: '#7dd3fc', o: 0.1 })); if (modeRef.current === 'gps' && gpsPos.current && gpsPos.current.acc > 5) ranges.push(poly(gpsPos.current.lat, gpsPos.current.lon, Math.min(gpsPos.current.acc, 500), { c: '#3b82f6', o: 0.12 })); }
     const cities = markerFilters.has('city') ? objs.filter(o => o.k === 'city' && o.r).map(o => poly(o.lat, o.lon, o.r!)) : [];
-    const territories = markerFilters.has('territory') ? objs.filter(o => o.k === 'territory' && o.r).map(o => poly(o.lat, o.lon, o.r!)) : [];
+    const territories = objs.filter(o => o.r && ((o.k === 'territory' && markerFilters.has('territory')) || (o.k === 'event' && markerFilters.has('event')))).map(o => poly(o.lat, o.lon, o.r!));
     const visiblePins = pins.filter(pin => markerFilters.has(questMarkerCategory[pin.role]));
     const routeLine = (target: { lat: number; lon: number } | null | undefined) => target && me ?
       [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[me.lon, me.lat], [target.lon, target.lat]] } }] : [];
@@ -601,6 +602,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
         centered.current = false;
       } else if (me && typeof me.lat === 'number') meRef.current = me;
       objsRef.current = (m.objs as GeoObj[]) || [];
+      skyRef.current = m.sky ?? skyRef.current;
       if (typeof m.rev === 'number') serverClockOffset.current = m.rev - Date.now();
       playersRef.current = (m.players as GeoPlayer[]) || [];
       targetRef.current = me?.dest ?? null;
@@ -735,6 +737,8 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
       else if (r.house) { net.send('houseList'); set({ panel: 'houses' }); }
       else if (r.city) toast(r.text ? r.text.slice(0, 140) : 'Ort betreten');
       else if (r.gathered) toast('Gesammelt');
+      else if (r.event) set({ panel: 'events', navPanel: 'more' });
+      else if (r.trace) toast('Magische Spur gelesen');
       setSel(null);
     } finally { setBusy(false); }
   }
@@ -762,6 +766,9 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
   const portal = o && destinations?.portal === o.id ? destinations : null;
   const property = o?.k === 'house' && o.def === 'property';
   const territory = o?.k === 'territory';
+  const worldEvent = o?.k === 'event';
+  const nearEvent = me ? objsRef.current.filter(x => x.k === 'event').map(x => ({ x, d: haversine(me.lat, me.lon, x.lat, x.lon) })).sort((a, b) => a.d - b.d)[0] : undefined;
+  const sky = skyRef.current;
   const party = useS(s => s.party);
   const propertyStatus = property ? propertyMarkerStatus(o.extra?.marketStatus, o.extra?.rentGold) : undefined;
   const propertyType = property ? propertyMarkerType(o.extra?.building).label : undefined;
@@ -778,6 +785,8 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
           {mapError && <div>{mapError}</div>}
           {imageryNote && <div>Hier sind Sentinel-2-Satellitenbilder verfügbar. Hochauflösende regionale Luftbilder fehlen.</div>}
           {!info.hasMe && <div>Warte auf Position…</div>}
+          {sky && <div title={sky.hint} data-testid="sky">{sky.label} · {sky.aspectLabel}</div>}
+          {nearEvent && !nearEvent.x.extra?.done && <button type="button" data-testid="event-pill" onClick={() => set({ panel: 'events', navPanel: 'more' })}>🌀 {nearEvent.x.name} · {distanceLabel(nearEvent.d)} · Phase {nearEvent.x.extra?.stage}/3</button>}
         </div>
 
       </div>
@@ -875,6 +884,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
           <h3>{propertyType ?? o.name}{o.role === 'weak' ? ' · Schwach' : ''}{o.lvl ? ` · Lv ${o.lvl}` : ''}</h3>
           {typeof o.extra?.endsAt === 'number' && <p className="dim">Event endet um {new Date(o.extra.endsAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</p>}
           <div className="dim">{markerCategories(o).map(category => MARKER_CATEGORIES[category].label).join(' · ')}{o.fam ? ` · ${o.fam}` : ''}{propertyStatus && ` · ${propertyStatus.label}`}</div>
+          {worldEvent && <div>{o.extra?.stageName}{o.extra?.done ? '' : ` · ${o.extra?.prog}/${o.extra?.goal}`} · {o.extra?.players ?? 0} Teilnehmer{o.extra?.mine ? ` · dein Beitrag ${o.extra.mine}` : ''}</div>}
           {territory && <div>{o.extra?.ownerName ? `Kontrolle: ${o.extra.ownerTag ? `[${o.extra.ownerTag}] ` : ''}${o.extra.ownerName}` : 'Unbesetzt'}</div>}
           {dist !== null && <div style={{ marginTop: 6, color: inRange ? '#8affb0' : '#ffd27a' }}>{distanceLabel(dist)} entfernt{inRange && ' · In Reichweite'}</div>}
           {portal && inRange && (
@@ -889,9 +899,10 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
               <button className="on" onClick={() => interact(o.id, undefined, false, true)}>Betreten</button>}
             {property && <button className="on"  onClick={() => { set({ panel: 'geoProperty', selected: { id: o.id }, navPanel: 'more', dialog: null }); setSel(null); }}>Immobilie ansehen</button>}
             {territory && <button className="on" onClick={() => { set({ panel: 'guild', selected: { territory: o.def } }); setSel(null); }}>Gebiet ansehen</button>}
+            {worldEvent && <button className="on" onClick={() => { set({ panel: 'events', navPanel: 'more' }); setSel(null); }}>Ereignis ansehen</button>}
             {o.k === 'dungeon' && inRange && gameState.char && <div className="row" style={{ width: '100%', flexWrap: 'wrap' }}>{DIFF_IDS.map(df => { const lo = LOCS[o.def]?.lvl ?? [1, 100]; const req = requiredLevel(o.def, df, lo[0], lo[1]); const cur = gameState.char!.choices?.dungDiff ?? 'normal'; const lock = gameState.char!.level < req;
               return <button key={df} className={cur === df && !lock ? 'on' : ''} disabled={lock} title={lock ? `Benötigt Level ${req}` : `Leben ×${DIFFS[df].hp}, Schaden ×${DIFFS[df].atk}, Belohnung ×${DIFFS[df].rew}`} onClick={async () => { const r = await net.req('dungeonDiff', { diff: df }); if (r.t !== 'err' && gameState.char) set({ char: { ...gameState.char, choices: { ...gameState.char.choices, dungDiff: df } } }); }}>{DIFFS[df].name}{lock ? ` (Lv ${req})` : ''}</button>; })}</div>}
-            {!property && !territory && inRange && !portal && <button className="on" disabled={busy} onClick={() => interact(o.id)}>{o.k === 'teleporter' ? 'Ziele anzeigen' : o.k === 'mob' ? 'Angreifen' : o.k === 'dungeon' ? 'Dungeon betreten' : 'Interagieren'}</button>}
+            {!property && !territory && !worldEvent && inRange && !portal && <button className="on" disabled={busy} onClick={() => interact(o.id)}>{o.k === 'trace' ? 'Spur lesen' : o.k === 'teleporter' ? 'Ziele anzeigen' : o.k === 'mob' ? 'Angreifen' : o.k === 'dungeon' ? 'Dungeon betreten' : 'Interagieren'}</button>}
             {o.k === 'dungeon' && inRange && party && <button disabled={busy} onClick={() => interact(o.id, undefined, true)}>Gruppeninstanz betreten</button>}
             {mode === 'virtual' && (!inRange || property || territory) && <button onClick={() => walkTo(o.lat, o.lon, o.name, o.extra?.address)}>Route planen</button>}
             <button onClick={() => { setSel(null); setDestinations(null); }}>Schließen</button>

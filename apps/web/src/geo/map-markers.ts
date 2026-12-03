@@ -25,6 +25,8 @@ export const MARKER_CATEGORIES = {
   house: { label: 'Häuser', color: '#f7bb8f', icon: 'm3 11 9-8 9 8m-16-1v11h14V10m-9 6h4m-2-2v4' },
   guildHouse: { label: 'Gildenhäuser', color: '#f8acff', icon: 'M4 21V7h16v14H4Zm0-14V4m5 3V4m6 3V4m5 3V4m-7 9v8m-4-5 4-3 4 3' },
   territory: { label: 'Gildengebiete', color: '#d197ff', icon: 'M4 21V4m0 1 6-3 8 3v10l-8-3-6 3m0 6h7' },
+  event: { label: 'Weltereignisse', color: '#5ee0c0', icon: 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1M17 3l4 0 0 4m0-4-5 5' },
+  trace: { label: 'Magische Spuren', color: '#d8c8ff', icon: 'm12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z' },
   player: { label: 'Andere Spieler', color: '#9ccfff', icon: 'M11 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3-3a3 3 0 0 1 0 6M2 20v-2a6 6 0 0 1 12 0v2H2Zm15 0h5v-2a6 6 0 0 0-6-6' },
   poi: { label: 'Orte', color: '#e2eaff', icon: 'M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z' },
 } as const;

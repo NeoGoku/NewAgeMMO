@@ -171,6 +171,12 @@ export const FIELD_SET_MODS = {
   ember: { name: 'Aschenwacht', bonus: { hpPct: .04, defPct: .04 } },
   storm: { name: 'Sturmwacht', bonus: { atkPct: .04, speedPct: .03 } },
   rift: { name: 'Risswacht', bonus: { hpPct: .05, atkPct: .04 } },
+  fac_rat: { name: 'Siegel des Rates', bonus: { atkPct: .03, hpPct: .03 } },
+  fac_syndikat: { name: 'Schattenpfad', bonus: { speedPct: .04, atkPct: .03 } },
+  fac_union: { name: 'Werkseinsatz', bonus: { defPct: .04, hpPct: .03 } },
+  res_nature: { name: 'Hainresonanz', bonus: { hpPct: .05, defPct: .04 } },
+  res_urban: { name: 'Neonresonanz', bonus: { atkPct: .05, speedPct: .04 } },
+  res_ancient: { name: 'Wächterresonanz', bonus: { defPct: .05, atkPct: .04 } },
 } as const;
 
 export const combatGoldFactor = (levelFactor: number) => .5 + .5 * levelFactor;

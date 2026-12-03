@@ -14,6 +14,8 @@ interface Territory {
   radius: number;
   distanceM?: number;
   canCapture: boolean;
+  rivalWindow?: boolean;
+  challenge?: boolean;
   ownerId?: string;
   ownerName?: string;
   ownerTag?: string;
@@ -49,7 +51,7 @@ export function GuildTerritories({ guildId, rank, selected }: {
     return () => { closed = true; clearTimeout(timer); };
   }, [reload]);
 
-  async function change(id: GeoTerritoryId, command: 'guildTerritoryCapture' | 'guildTerritoryCancel') {
+  async function change(id: GeoTerritoryId, command: 'guildTerritoryCapture' | 'guildTerritoryCancel' | 'guildTerritoryChallenge') {
     setPending(true);
     try {
       await call(command, { id });
@@ -85,6 +87,8 @@ export function GuildTerritories({ guildId, rank, selected }: {
         <div className="row wrap">
           <button type="button" className="btn sm" disabled={!area?.virtual} onClick={() => routeTo(territory)}>Virtuelle Route planen</button>
           {rank >= 2 && !own && !territory.ownCapture && <button type="button" className="btn sm pri" disabled={pending || !territory.canCapture} onClick={() => void change(territory.id, 'guildTerritoryCapture')}>Gebiet erobern</button>}
+          {rank >= 2 && !own && territory.ownerId && !territory.challenge && <button type="button" className="btn sm" disabled={pending} title="Erfordert ein erfülltes Wochenziel und Gildenkasse" onClick={() => void change(territory.id, 'guildTerritoryChallenge')}>Herausfordern</button>}
+          {territory.rivalWindow && <span className="pill" title="Rivalisierende Schirmherren dürfen jetzt ohne Krieg kämpfen">Fraktionsfenster offen</span>}{territory.challenge && <span className="pill ok">Herausforderung aktiv</span>}
           {territory.ownCapture && <button type="button" className="btn sm dng" disabled={pending} onClick={() => void change(territory.id, 'guildTerritoryCancel')}>Eroberung abbrechen</button>}
         </div>
       </article>;

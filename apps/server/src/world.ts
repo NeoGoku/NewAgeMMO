@@ -5,9 +5,10 @@ import { G, now, send, sys, clamp, toLoc, type DungeonState, type GeoChallenge, 
 import { GEO_ANCHORS } from '@nam/game-data';
 import { recalc } from './chars';
 import { questEvent, autoStartHidden } from './quests';
-import { inPvp, newDungeon } from './game';
-import { setRunDiff, allowedDiff } from './dungeon-run';
+import { inPvp, newDungeon, rescaleGroup } from './game';
+import { setRunDiff, allowedDiff, allowedDepth } from './dungeon-run';
 import { H } from './handlers';
+import { scaleEventBoss } from './world-events';
 export function joinLoc(p: Player, to: string, x?: number, y?: number, from?: string) {
   leaveDungeon(p);
   const old = G.locs.get(p.loc); const l = G.locs.get(to)!; const wasPvp = inPvp(p); if (old) old.players.delete(p); leaveHouseSilent(p);
@@ -53,7 +54,7 @@ export function enterPartyDungeon(p: Player, locId: string, entranceId?: string)
 
   const key = party.id + ':' + locId + (entranceId ? ':' + entranceId : '');
   let dungeon = G.dungeons.get(key);
-  if (!dungeon) { dungeon = newDungeon(key, def); if (dungeon.run) setRunDiff(dungeon, allowedDiff(p, locId)); }
+  if (!dungeon) { dungeon = newDungeon(key, def); if (dungeon.run) { const diff = allowedDiff(p, locId); setRunDiff(dungeon, diff, allowedDepth(p, diff)); } }
   if (dungeon.run?.diff === 'apex' && p.c.level < requiredLevel(locId, 'apex', def.lvl[0], def.lvl[1])) {
     return `Aufstieg benötigt Stufe ${requiredLevel(locId, 'apex', def.lvl[0], def.lvl[1])}`;
   }
@@ -63,7 +64,7 @@ export function enterPartyDungeon(p: Player, locId: string, entranceId?: string)
 export function enterRegionalDungeon(p: Player, locId: string, entranceId: string): string | undefined {
   if (instanceBlocked(p)) return 'Dungeon gerade nicht möglich';
   const solo = newDungeon('solo:' + p.id + ':' + entranceId, LOCS[locId]);
-  if (solo.run) setRunDiff(solo, allowedDiff(p, locId));
+  if (solo.run) { const diff = allowedDiff(p, locId); setRunDiff(solo, diff, allowedDepth(p, diff)); }
   joinDungeon(p, solo);
 }
 
@@ -75,11 +76,12 @@ export function enterGeoChallenge(p: Player, marker: GeoObj, locId: string): str
   if ((p.c.geoChallengeRewards?.[key] ?? 0) > now()) return 'Diese Begegnung hast du bereits abgeschlossen';
   const challenge: GeoChallenge = {
     markerId: marker.id, target: marker.def, title: marker.name, kind: marker.role === 'boss' ? 'boss' : 'event', endsAt,
-    level: marker.lvl, point: { lat: marker.lat, lon: marker.lon },
+    level: marker.lvl, point: { lat: marker.lat, lon: marker.lon }, weId: typeof marker.extra?.worldEvent === 'string' ? marker.extra.worldEvent : undefined,
   };
   const dungeon = G.dungeons.get(key) ?? newDungeon(key, LOCS[locId], challenge);
   if (dungeon.challenge?.completed) return 'Diese Begegnung wurde bereits abgeschlossen';
   joinDungeon(p, dungeon);
+  scaleEventBoss(dungeon);
   const mob = dungeon.mobs.find(m => !m.add && !m.dead);
   if (mob) {
     mob.threat[p.id] = 1;
@@ -96,6 +98,7 @@ export function joinDungeon(p: Player, dungeon: DungeonState) {
   p.dungeon = { dungeon, origin: p.loc, x: p.x, y: p.y };
   p.loc = dungeon.id;
   dungeon.players.add(p);
+  rescaleGroup(dungeon);
   p.gather = p.pending = null;
   enterScene(p, dungeon.id);
   if (dungeon.run) { p.x = p.dx = DUNGEON_LAYOUT.entry.x; p.y = p.dy = DUNGEON_LAYOUT.entry.y; }
@@ -107,7 +110,7 @@ export function leaveDungeon(p: Player): boolean {
   if (p.trade) H.tradeCancel(p, {});
   const { dungeon, origin, x, y } = visit;
   dungeon.players.delete(p);
-  if (!dungeon.players.size) G.dungeons.delete(dungeon.key);
+  if (!dungeon.players.size) G.dungeons.delete(dungeon.key); else rescaleGroup(dungeon);
 
   delete p.dungeon;
   p.loc = origin;

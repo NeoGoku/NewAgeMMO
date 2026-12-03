@@ -1,13 +1,14 @@
 import { RUNS } from '@nam/game-data';
 import { EXPLORE_KINDS, EXPLORE_NAMES } from './exploration';
 import { territoryObjects } from './guild-territories';
-import { GEO, scaledMobLevel, cellId, hash32, haversine, rad, rng, roamPos, roamRadius, type GeoObj } from '@nam/shared';
+import { ASPECTS, BAL, GEO, skyAt, scaledMobLevel, cellId, hash32, haversine, rad, rng, roamPos, roamRadius, type GeoObj } from '@nam/shared';
 import { GEO_ANCHORS, GEO_REGIONAL_NPCS, LOCS, MOBS, NODES, NPCS, placeNear, type MobDef } from '@nam/game-data';
 import { G, now } from './state';
 import { osmObjects } from './geo-osm';
 import { propertyMarker, propertyObjects } from './geo-property-regions';
 import { npcsNear, pickMob, populateCell, tileFeaturesNear } from './geo-spawn';
 import { regionAt, T, terrainAt } from './geo-terrain';
+import { worldEventObjects } from './world-events';
 
 export const anchorList = Object.entries(GEO_ANCHORS);
 const nearestAnchor = (lat: number, lon: number) => {
@@ -116,12 +117,12 @@ function offlineCell(cell: Cell, id: string, seed: number, level: number, bucket
 /** Dichte Füll-Gegner: feste ≈ 78-m-Raster, aus denen bei Bedarf immer mindestens GEO.minNearbyNormals normale Gegner im Umkreis von 150 m entstehen. */
 const FILL = .0007;
 const fillLon = (row: number) => FILL / Math.max(.05, Math.cos(rad(row * FILL)));
-const NEAR_M = 150, MIN_NEAR = 5;
-function fillerCandidates(lat: number, lon: number): { id: string; lat: number; lon: number }[] {
+const NEAR_M = 150, MIN_NEAR = 5, RURAL_NODE_M = 220;
+function fillerCandidates(lat: number, lon: number, reach = NEAR_M): { id: string; lat: number; lon: number }[] {
   const out: { id: string; lat: number; lon: number }[] = [];
-  const r0 = Math.floor((lat - NEAR_M / 111000) / FILL), r1 = Math.floor((lat + NEAR_M / 111000) / FILL);
+  const r0 = Math.floor((lat - reach / 111000) / FILL), r1 = Math.floor((lat + reach / 111000) / FILL);
   for (let row = r0; row <= r1; row++) {
-    const step = fillLon(row), c0 = Math.floor((lon - NEAR_M / (111000 * Math.cos(rad(lat)))) / step), c1 = Math.floor((lon + NEAR_M / (111000 * Math.cos(rad(lat)))) / step);
+    const step = fillLon(row), c0 = Math.floor((lon - reach / (111000 * Math.cos(rad(lat)))) / step), c1 = Math.floor((lon + reach / (111000 * Math.cos(rad(lat)))) / step);
     for (let col = c0; col <= c1; col++) {
       const id = `f:${row}:${col}`, h = hash32(id);
       out.push({ id, lat: (row + .15 + .7 * ((h % 997) / 997)) * FILL, lon: (col + .15 + .7 * (((h >>> 10) % 991) / 991)) * step });
@@ -140,7 +141,7 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
       const r = roamRadius(object.id), at = roamPos(object.id, object.lat, object.lon, r, t);
       object = { ...object, lat: at.lat, lon: at.lon, extra: { ...object.extra, roam: { lat: object.lat, lon: object.lon, r } } };
     }
-    if (level !== undefined && object.k === 'mob' && object.role !== 'boss') {
+    if (level !== undefined && object.k === 'mob' && object.role !== 'boss' && !object.extra?.fixedLvl) {
       const h = hash32('mt:' + object.id);
       const role = object.role === 'normal' && !object.id.startsWith('f:') && h % 5 === 0 ? 'weak' : object.role;
       object = { ...object, role, lvl: scaledMobLevel(level, role ?? 'normal', !!object.extra?.rare, (h % 1000) / 1000, (hash32('ml:' + object.id) % 1000) / 1000) };
@@ -158,6 +159,8 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
   for (const o of STATIC) keep(o);
   for (const o of extra) keep(o);
   for (const territory of territoryObjects()) keep(territory);
+  const sky = skyAt(lat, lon, t);
+  for (const event of worldEventObjects(lat, lon, radius, t, level)) keep(event);
   for (const cell of nearbyCells(lat, lon, radius)) {
     const id = cellId(cell.row, cell.column);
     const seed = hash32(id);
@@ -167,6 +170,16 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
     if (terrainAt(clat, clon) === undefined) offlineCell(cell, id, seed, authoredLevel(clat, clon) ?? 1 + seed % 4, bucket, keep);
     const offlineNpc = fallbackNpc(cell);
     if (offlineNpc) keep(offlineNpc);
+    if (sky.night && seed % 3 === 0) {
+      const [nightLat, nightLon] = cellPoint(cell, .62, .38);
+      const terrain = terrainAt(nightLat, nightLon);
+      if (terrain !== T.water && terrain !== T.industrial) {
+        const fam = terrain === T.forest || terrain === T.wetland || terrain === undefined ? (seed % 2 ? 'magic' : 'beast') : 'demon';
+        const level = authoredLevel(nightLat, nightLon) ?? regionAt(nightLat, nightLon)?.lvl[0] ?? 1 + seed % 4;
+        const night = pickMob('normal', Math.max(1, level), seed + 11, fam);
+        keep({ ...mobObject(night, nightLat, nightLon, `nm:${id}:${Math.floor(t / BAL.dayLengthMs)}`), name: 'Nachtwesen · ' + night.name, extra: { ttl: 8 * 60e3, night: true } });
+      }
+    }
     const minute = Math.floor(t / 60000);
     const stormOffset = minute + seed % 60;
     const stormMinute = stormOffset % 60;
@@ -233,7 +246,20 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
     for (const f of fillerCandidates(lat, lon)) {
       if (nearCount() >= MIN_NEAR) break;
       if (terrainAt(f.lat, f.lon) === T.water) continue;
-      keep(mobObject(pickMob('normal', level, hash32(f.id)), f.lat, f.lon, f.id), Math.min(radius, NEAR_M));
+      keep(mobObject(pickMob('normal', level, hash32(f.id), ASPECTS[sky.aspect].fam), f.lat, f.lon, f.id), Math.min(radius, NEAR_M));
+    }
+    // Ländliche Gebiete: mindestens zwei Ressourcenpunkte im Umkreis von 220 m, passend zum Gelände.
+    const nodeCount = () => out.filter(o => o.k === 'node' && haversine(lat, lon, o.lat, o.lon) <= RURAL_NODE_M).length;
+    let added = 0;
+    for (const f of fillerCandidates(lat, lon, RURAL_NODE_M)) {
+      if (nodeCount() >= 2 || added >= 2) break;
+      const terrain = terrainAt(f.lat, f.lon);
+      if (terrain === T.water || hash32('fn:' + f.id) % 3 !== 0) continue;
+      const kind = terrain === T.forest ? 'wood' : terrain === T.rock ? 'ore' : terrain === T.wetland ? 'herb' : terrain === T.industrial || terrain === T.commercial ? 'scrap' : 'herb';
+      const def = `n_${kind}_${Math.min(9, Math.floor((authoredLevel(f.lat, f.lon) ?? level) / 10))}`;
+      if (!NODES[def]) continue;
+      keep({ id: `fn:${f.id}`, k: 'node', def, lat: f.lat, lon: f.lon, name: NODES[def].name, extra: { ttl: 15 * 60e3, filler: true } }, Math.min(radius, RURAL_NODE_M));
+      added++;
     }
   }
   out.push(...normals.sort(byDistance).slice(0, GEO.maxNormalMobsVisible));

@@ -15,7 +15,7 @@ const DENSITY: Record<number, number> = { [T.forest]: .95, [T.grass]: .65, [T.fa
 
 const POOLS = { normal: [] as MobDef[], elite: [] as MobDef[], boss: [] as MobDef[] };
 const SPECIAL = { rare: [] as MobDef[], legendary: [] as MobDef[], regional: [] as MobDef[] };
-for (const mob of Object.values(MOBS)) { if (mob.tag) SPECIAL[mob.tag].push(mob); else POOLS[mob.role].push(mob); }
+for (const mob of Object.values(MOBS)) { if (mob.tag === 'event') continue; if (mob.tag) SPECIAL[mob.tag].push(mob); else POOLS[mob.role].push(mob); }
 const nearest = (pool: MobDef[], level: number, seed: number) => { const d = Math.min(...pool.map(m => Math.abs(m.lvl - level))); const c = pool.filter(m => Math.abs(m.lvl - level) === d); return c[seed % c.length]; };
 /** Regionale Gegner passen zum Gelände (wetland/rock/forest/industrial), nur wenn ihre Stufe ≤ 12 abweicht. */
 export function pickRegional(terrain: string, level: number, seed: number): MobDef | undefined {

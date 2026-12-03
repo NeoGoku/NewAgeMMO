@@ -75,7 +75,7 @@ export const RARE_MATS: Record<string, { id: string; name: string; color: string
   vein: { id: 'm_rare_star', name: 'Sternensplitter', color: '#e8f4ff' }, herb: { id: 'm_rare_moon', name: 'Mondblüte', color: '#c8b0ff' }, tree: { id: 'm_rare_root', name: 'Urwurzel', color: '#ffd34d' } };
 for (const r of Object.values(RARE_MATS)) ITEMS[r.id] = { id: r.id, name: r.name, type: 'material', tier: 5, lvl: 30, stack: 99, price: 900, tradable: true, desc: 'Seltenes Material aus dem Sammeln oder von seltenen Gegnern. Ermöglicht die Meisterfertigung (garantiert Seltenheit „Episch“ bei Ausrüstung, doppelte Ausbeute sonst).', icon: { shape: 'gem', color: r.color } };
 export const MASTER_MAT: Record<string, string> = { smithing: 'm_rare_star', engineering: 'm_rare_star', alchemy: 'm_rare_moon', cooking: 'm_rare_moon', husbandry: 'm_rare_moon', tailoring: 'm_rare_root', building: 'm_rare_root' };
-export interface NodeDef { id: string; prof: string; tier: number; name: string; yield: string; kind: 'vein'|'herb'|'tree'|'crate'; color: string }
+export interface NodeDef { id: string; prof: string; tier: number; name: string; yield: string; kind: 'vein'|'herb'|'tree'|'crate'; color: string; ev?: true }
 export const NODES: Record<string, NodeDef> = Object.create(null);
 for (let t = 0; t < 10; t++) {
   NODES[`n_ore_${t}`] = { id: `n_ore_${t}`, prof: 'mining', tier: t, name: `${TIERS[t]}-Erzader`, yield: `m_ore_${t}`, kind: 'vein', color: '#b0b7c0' };
