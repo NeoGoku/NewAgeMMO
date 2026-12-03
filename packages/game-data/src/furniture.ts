@@ -14,6 +14,8 @@ export const FURNITURE: FurnDef[] = [
   F('relay_table','Relaiskartentisch',4,2,'table',2700,'#5acdc7','table'),
   F('signal_lamp','Signalleuchte',1,1,'light',1400,'#76f2e4','lamp'),
   F('watch_standard','Banner der Wacht',1,2,'deco',2100,'#9b93ff','statue'),
+  F('res_altar','Resonanzaltar',3,2,'bench',9000,'#35e0ff','bench'), F('res_grove','Hain-Schrein',3,2,'garden',5200,'#5ee06a','garden'), F('res_beacon','Neon-Resonator',1,1,'light',3600,'#35e0ff','crystal'),
+  F('res_relic','Wächterrelief',2,1,'deco',4200,'#f2b84a','statue'), F('res_perch','Resonanz-Ruheplatz',2,1,'petbed',3000,'#9b93ff','petbed'),
   F('hearth','Steinofen',2,1,'light',1700,'#e0802a','fire'), F('bookcase','Große Bibliothek',3,1,'deco',1900,'#6a4a2a','shelf'), F('trophy','Trophäenwand',3,1,'deco',2400,'#d8b04a','statue'), F('bath','Badewanne',2,1,'deco',1300,'#bfe6ff','aquarium'),
 ];
 export const ROOM_STYLES = [
@@ -28,6 +30,7 @@ export const FURN: Record<string, FurnDef> = Object.fromEntries(FURNITURE.map(f 
 export const BENCH_PROFS: Record<string, string[]> = {
   furn_anvil: ['smithing', 'engineering', 'tailoring', 'building'], furn_alch: ['alchemy', 'cooking', 'husbandry'],
   furn_forge: ['smithing', 'engineering'], furn_loom: ['tailoring'], furn_stove: ['cooking'], furn_joinery: ['building'], furn_pen: ['husbandry'],
+  furn_res_altar: ['smithing', 'engineering', 'tailoring', 'building', 'alchemy', 'cooking', 'husbandry'],
 };
 /** Wohnkomfort: Summe des Möbelwerts (ohne Truhen/Beete); Stufen geben beim Ausruhen Boni. */
 export const COMFORT_TIERS = [{ min: 2000, name: 'Gemütlich', atk: .05, def: 0, speed: 0 }, { min: 6000, name: 'Behaglich', atk: .08, def: .08, speed: 0 }, { min: 15000, name: 'Luxuriös', atk: .12, def: .1, speed: .1 }];

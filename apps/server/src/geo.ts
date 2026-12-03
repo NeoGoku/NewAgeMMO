@@ -7,6 +7,7 @@ import { GEO_ANCHORS, GEO_START, LOCS, MOBS, NODES, ITEMS } from '@nam/game-data
 import { clamp, deferMessages, G, now, send, sys, uid, type GeoState, type House, type Player } from './state';
 import { H, NO_CHAR } from './handlers';
 import { campObjects } from './tutorial-camp';
+import { partyProgress } from './party-play';
 import { decorateEventObjects, worldEventContribute } from './world-events';
 import { TRACE, harvestRegen, recordTrace, traceObjects } from './traces';
 import { setLocSilent, enterScene, enterPartyDungeon, enterRegionalDungeon, enterGeoChallenge, exitScene, leaveDungeon, teleportTo } from './world';
@@ -596,6 +597,7 @@ H.geoInteract = (p, m) => {
         profGain(p, node.prof, 8 + node.tier * 12);
         if (bonus.rare && !o.extra?.worldEvent && Math.random() < bonus.rareP && invAdd(p.c, bonus.rare, 1) === 0) sys(p, `Seltener Fund: ${ITEMS[bonus.rare].name}`, 'loot');
         recordTrace('gather', o.lat, o.lon, p.id);
+        partyProgress(p, 'gather', received);
         if (typeof o.extra?.worldEvent === 'string') worldEventContribute(p, o.extra.worldEvent, 'harvest', Number(o.extra.slot) || 0);
         questEvent(p, 'gather', node.yield, received);
         recordRegionalGather(p, o);

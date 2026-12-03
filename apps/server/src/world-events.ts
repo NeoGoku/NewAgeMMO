@@ -7,6 +7,7 @@ import { pickMob } from './geo-spawn';
 import { osmObjects } from './geo-osm';
 import { T, terrainAt } from './geo-terrain';
 import { recordTrace } from './traces';
+import { partyProgress } from './party-play';
 import { G, now, sys, send, type DungeonState, type Player } from './state';
 
 /**
@@ -164,6 +165,7 @@ export function worldEventContribute(p: Player, key: string, kind: 'kill' | 'har
   st.prog++;
   bump(st, p, kind === 'kill' ? WORLD_EVENT.pts.kill : WORLD_EVENT.pts.harvest);
   if (p.geo?.has) recordTrace('event', st.lat, st.lon, p.id, 2, t);
+  partyProgress(p, 'events');
   const goal = WORLD_EVENT.goals[st.stage - 1];
   if (st.prog >= goal) {
     st.stage = (st.stage + 1) as 2 | 3;

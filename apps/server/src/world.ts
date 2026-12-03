@@ -5,7 +5,7 @@ import { G, now, send, sys, clamp, toLoc, type DungeonState, type GeoChallenge, 
 import { GEO_ANCHORS } from '@nam/game-data';
 import { recalc } from './chars';
 import { questEvent, autoStartHidden } from './quests';
-import { inPvp, newDungeon } from './game';
+import { inPvp, newDungeon, rescaleGroup } from './game';
 import { setRunDiff, allowedDiff } from './dungeon-run';
 import { H } from './handlers';
 import { scaleEventBoss } from './world-events';
@@ -98,6 +98,7 @@ export function joinDungeon(p: Player, dungeon: DungeonState) {
   p.dungeon = { dungeon, origin: p.loc, x: p.x, y: p.y };
   p.loc = dungeon.id;
   dungeon.players.add(p);
+  rescaleGroup(dungeon);
   p.gather = p.pending = null;
   enterScene(p, dungeon.id);
   if (dungeon.run) { p.x = p.dx = DUNGEON_LAYOUT.entry.x; p.y = p.dy = DUNGEON_LAYOUT.entry.y; }
@@ -109,7 +110,7 @@ export function leaveDungeon(p: Player): boolean {
   if (p.trade) H.tradeCancel(p, {});
   const { dungeon, origin, x, y } = visit;
   dungeon.players.delete(p);
-  if (!dungeon.players.size) G.dungeons.delete(dungeon.key);
+  if (!dungeon.players.size) G.dungeons.delete(dungeon.key); else rescaleGroup(dungeon);
 
   delete p.dungeon;
   p.loc = origin;

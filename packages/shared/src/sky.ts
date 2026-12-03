@@ -41,8 +41,8 @@ export function skyAt(lat: number, lon: number, t: number): Sky {
 export interface MobSkyMod { atk: number; hp: number; exp: number }
 /** Kampfwerte von Gegnern je nach Tageszeit/Wetter (nur PvE-Kartenbegegnungen). */
 export function mobSkyMod(fam: string, sky: Pick<Sky, 'night' | 'weather'>): MobSkyMod {
-  let atk = 1, hp = 1, exp = 1;
-  if (sky.night && (fam === 'demon' || fam === 'magic')) { atk *= 1.08; hp *= 1.05; exp *= 1.12; }
+  const hp = 1; let atk = 1, exp = 1; // Lebenspunkte bleiben an die Kartenstufe gebunden (angezeigte Werte = Kampfwerte)
+  if (sky.night && (fam === 'demon' || fam === 'magic')) { atk *= 1.08; exp *= 1.12; }
   if (sky.weather === 'storm' && (fam === 'magic' || fam === 'robot')) { atk *= 1.1; exp *= 1.1; }
   if (!sky.night && sky.weather === 'clear' && fam === 'human') { exp *= 1.05; }
   return { atk, hp, exp };

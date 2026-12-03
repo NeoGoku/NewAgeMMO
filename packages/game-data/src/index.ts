@@ -37,5 +37,6 @@ export function validateData(): string[] {
 export * from './geo';
 export * from './progression';
 export * from './world-events';
+export * from './crafting-chains';
 
 export * from './tutorial';

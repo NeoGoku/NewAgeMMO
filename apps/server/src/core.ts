@@ -1,3 +1,5 @@
+import { restoreMarketStats } from './market';
+import { registerPartyPlay, bindPartySend } from './party-play'; import { partySend } from './social';
 import { registerWorldEvents, restoreWorldEvents, tickWorldEvents } from './world-events';
 import { registerGuildTerritories, restoreTerritories, saveTerritoryChanges, tickTerritories } from './guild-territories';
 import { pendingCharacterTransaction, pendingReward, saveCharacter } from './character-save';
@@ -44,8 +46,10 @@ export async function createCore(store: Store, opts: { verifySession: (token: st
   restorePropertyHouses();
   await restoreTerritories();
   await restoreWorldEvents();
+  await restoreMarketStats();
   registerGuildTerritories();
   registerWorldEvents();
+  bindPartySend(partySend); registerPartyPlay();
   initWorld(); log('world', { locs: G.locs.size, chars: G.chars.size, guilds: G.guilds.size, houses: G.houses.size });
   const sessions = new WriteOrder();
   const accounts = new WriteOrder();
