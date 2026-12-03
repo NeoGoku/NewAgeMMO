@@ -4,7 +4,7 @@ Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVEL
 1. **Technische Stabilität & Performance** `[fertig, Geräteabnahme offen]` – mobile Rendering-Leistung, GPS-Qualität, Wiederverbindung, Reisen, Routing, räumliche Abfragen, Versionssicherheit. Details unten.
 2. **Grafik & visuelle Identität** `[fertig, Geräteabnahme offen]` – lizenzierte Item-/Skill-Glyphen, Arcane-Tactical-Kartenstil, Marker im Kartenraum, UI-Schrift/HUD-Politur, Loot-Effekt, CC0-Sprite-Atlas für Figuren (modular, mit Ausrüstung), Monster, Bosse, NPCs, Pets samt Animationen. Details unten.
 3. **Audio & Atmosphäre** `[fertig, Geräteabnahme offen]` – CC0-Effekte/Musik/Umgebung, getrennte Lautstärken (Gesamt/Musik/Effekte/Umgebung/Oberfläche) + Stummschalter im HUD, dynamische Musik (Ort/Kampf/Boss/Nacht), Wetter-/Ortsumgebung, Limiter + Stimmenlimit, Mobile-Unlock/Hintergrund/Unterbrechung.
-4. **Onboarding & Spielgefühl** `[offen]` – Tutorial, Android-UX (Gesten, Akku-Modus, Landscape), Eingabe-/Feedback-Politur.
+4. **Onboarding & Spielgefühl** `[fertig, Geräteabnahme offen]` – interaktive Einführung (7 Schritte mit Fortschrittserkennung, Hervorhebung, Wiederholen), Android-Zurück-Geste schließt Fenster, manueller Akkusparmodus, Vibration, Tipp-Rückmeldung.
 5. **Kampf- & Wirtschaftsbalance** `[offen]` – Spieltests/Simulation über Stufe 1–100, Drop-/Gold-/EXP-Kurven, Elite-/Boss-Feintuning.
 6. **Weltinhalte** `[offen]` – Abzweige in Dämonenkluft, Himmelsturm, Void-Herz; eigenständige Dungeon-Karten; weitere Geo-Quests.
 7. **Story & Dialoge** `[offen]` – regional verankerte Handlungszweige, differenzierte Klassenaufgaben, prozedurale Szeneninszenierung.
@@ -49,3 +49,12 @@ Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVEL
 | Bedienung | fertig: HUD-Stummschalter (Kartenleiste + Kampfansicht), 5 Regler + Stumm in den Einstellungen, alles in `nam.settings` gespeichert |
 | Mobile/Akku | fertig: Entsperren per Geste, `interrupted`-Wiederaufnahme, Suspend im Hintergrund/stumm, Lazy-Laden + Cache, Puffer-Freigabe |
 | Geräteabnahme (Android/iOS) | offen |
+
+## Phase 4 – Fortschritt (Onboarding & Spielgefühl)
+| Bereich | Stand |
+|---|---|
+| Einführung | fertig: Schritte Willkommen, Bewegen, Kämpfen, Rückkehr, Inventar, Quests, Mehr; erkennt Aktionen selbst (`tutorial.ts`), hebt Navigationsknöpfe hervor, überspringbar, in den Einstellungen wiederholbar |
+| Android-UX | fertig: Zurück-Taste/-Geste schließt Fenster (`useBackClose`), Landscape-Karte der Einführung bestand bereits |
+| Akku | fertig: manueller Akkusparmodus (Auflösung/Effekte wie Stufe 2, Vibration aus) zusätzlich zur Automatik < 20 % |
+| Feedback | fertig: Vibration bei kritischem Treffer, erlittenem Schaden, Stufenaufstieg, Tod (abschaltbar); Tipp-Skalierung auf Navigation/Pills/Skillleiste |
+| Geräteabnahme | offen |

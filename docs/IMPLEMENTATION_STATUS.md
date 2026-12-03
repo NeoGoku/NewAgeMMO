@@ -182,3 +182,5 @@ Sitzungsprüfung ausfalltolerant, prototypsichere Datentabellen, Wiederverbindun
 - Phase 2 vollständig: Figuren/Monster/NPCs/Pets zeichnen aus dem CC0-Sprite-Atlas (modular, animiert); Reittiere bleiben prozedural.
 
 - Phase 3 (Audio): prozedurale Töne ersetzt durch CC0-Clips (lazy, MP3, Cache). Musik wechselt nach Ort/Kampf/Boss/Nacht, Umgebung nach Wetter/Ort/Tageszeit; getrennte Regler (Gesamt, Musik, Effekte, Umgebung, Oberfläche) und Stummschalter im HUD, persistiert. Limiter, Stimmenlimit, Wiederholungsschutz; Hintergrund/Unterbrechung/Akku behandelt. Geräteabnahme offen.
+
+- Phase 4 (Onboarding): geführte, aktionsgesteuerte Einführung (wiederholbar), Android-Zurück schließt Fenster, manueller Akkusparmodus, Vibrationsrückmeldung (Einstellung), Tipp-Feedback. Geräteabnahme offen.

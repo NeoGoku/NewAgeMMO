@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { TUTORIAL_STEPS, advance, saveTutorial } from '../tutorial';
 import { CLASS_BASE, expToNext, BAL } from '@nam/shared'; import { SKILLS, LOCS, MOBS, ITEMS } from '@nam/game-data';
 import { state, set, useS, toast } from '../store'; import { toggleMute, view, act, call, logoutAccount, logoutChar, pushChat } from '../game'; import { audio } from '../audio'; import { portraitUrl } from '../render';
 import { GameCanvas } from './GameCanvas'; import { Bar, skillIcon, useTick, fmt, Icon } from './kit';
@@ -8,17 +9,33 @@ import { net } from '../net'; import { DungeonRunBar } from './DungeonRun';
 import { GeoPropertyPanel } from './GeoPropertyPanel';
 import { AdminPanel } from './AdminPanel'; import { AchievementPanel } from './Achievements'; import { BestiaryPanel } from './Bestiary'; import { EndgamePanel } from './Endgame';
 
-const TUTORIAL = [
-  ['Willkommen in Aurelia!', 'Die Weltkarte ist deine Hauptansicht. Tippe auf die Karte oder nutze den Joystick, um dich zu bewegen. Monster, NPCs und Orte erscheinen als Markierungen.'],
-  ['Kämpfen & Skills', 'Tippe auf ein Monster in der Nähe, um zu kämpfen. Skills legst du in der Leiste unten ab. Heiltränke findest du im Inventar.'],
-  ['Quests & NPCs', 'Sprich mit NPCs (Dialog-Symbol auf der Karte). Unter „Quests“ siehst du Aufgaben; täglich gibt es neue Gebiets- und Erkundungsaufträge.'],
-  ['Tagesbelohnung', 'Jeden Tag, den du dich anmeldest, wächst deine Serie (bis 7). Gold und Tränke findest du im Postfach unter „Mehr“.'],
-  ['Mehr entdecken', 'Unter „Mehr“ warten Handwerk, Haustiere, Immobilien, Gilde und Markt. Viel Spaß!'],
-];
-function Tutorial() {
-  const [i, setI] = useState(() => { try { return localStorage.getItem('nam.tutorial') === '1' ? -1 : 0; } catch { return -1; } });
-  if (i < 0) return null; const [h, b] = TUTORIAL[i]; const done = () => { try { localStorage.setItem('nam.tutorial', '1'); } catch { /* ignorieren */ } setI(-1); };
-  return <div className="tutorial" role="dialog" aria-label="Einführung"><div className="b">{h}</div><div className="sm">{b}</div><div className="row"><span className="dim xs grow">{i + 1}/{TUTORIAL.length}</span><button className="btn sm" onClick={done}>Überspringen</button><button className="btn sm pri" onClick={() => i + 1 >= TUTORIAL.length ? done() : setI(i + 1)}>{i + 1 >= TUTORIAL.length ? 'Los geht’s' : 'Weiter'}</button></div></div>;
+function Tutorial({ more }: { more: boolean }) {
+  const i = useS(x => x.tutorial); const walking = useS(x => x.geoWalking); const inScene = useS(x => x.inScene); const panel = useS(x => x.panel);
+  const go = (n: number) => { saveTutorial(n); set({ tutorial: n }); };
+  useEffect(() => {
+    if (i < 0) return;
+    const n = advance(i, { walking, inScene, panel, more });
+    if (n === i) return;
+    const t = setTimeout(() => { audio.sfx('notify'); go(n); }, 650);
+    return () => clearTimeout(t);
+  }, [i, walking, inScene, panel, more]);
+  if (i < 0 || !TUTORIAL_STEPS[i]) return null;
+  const st = TUTORIAL_STEPS[i]; const last = i + 1 >= TUTORIAL_STEPS.length; const auto = !!st.done;
+  return <div className="tutorial" role="dialog" aria-label="Einführung" aria-live="polite"><div className="b">{st.title}</div><div className="sm">{st.body}</div>
+    {auto && <div className="tut-hint">{st.hint}</div>}
+    <div className="tut-dots" aria-hidden="true">{TUTORIAL_STEPS.map((x, k) => <i key={x.id} className={k < i ? 'd' : k === i ? 'c' : ''} />)}</div>
+    <div className="row"><span className="dim xs grow">{i + 1}/{TUTORIAL_STEPS.length}</span><button className="btn sm" onClick={() => go(-1)}>Überspringen</button>{(!auto || last) && <button className="btn sm pri" onClick={() => go(last ? -1 : i + 1)}>{last ? 'Los geht’s' : 'Weiter'}</button>}{auto && !last && <button className="btn sm" onClick={() => go(i + 1)}>Schritt überspringen</button>}</div></div>;
+}
+/** Android-Zurück-Taste/Wischgeste schließt Fenster statt die App zu verlassen. */
+function useBackClose(open: boolean, close: () => void) {
+  const ref = useRef(close); ref.current = close;
+  useEffect(() => {
+    if (!open) return;
+    try { history.pushState({ nam: 1 }, ''); } catch { return; }
+    let popped = false; const onPop = () => { popped = true; ref.current(); };
+    window.addEventListener('popstate', onPop, { once: true });
+    return () => { window.removeEventListener('popstate', onPop); if (!popped) try { history.back(); } catch { /* */ } };
+  }, [open]);
 }
 /** Ereignisleiste: fünf Hauptbereiche. */
 const NAV: [string, string][] = [['map', 'Karte'], ['char', 'Helden'], ['inv', 'Inventar'], ['quest', 'Quests'], ['more', 'Mehr']];
@@ -37,6 +54,8 @@ export function Game() {
   const canAdmin = useS(s => s.admin );
   useTick(250); const me = snap?.me; const cb = CLASS_BASE[char.cls]; const need = char.level >= BAL.maxLevel ? BAL.prestigeExp : expToNext(char.level); const expv = char.level >= BAL.maxLevel ? char.pexp : char.exp;
   const [more, setMore] = useState(false);
+  const tut = useS(x => x.tutorial); const tutSpot = tut >= 0 ? TUTORIAL_STEPS[tut]?.spot : undefined;
+  useBackClose(!!(panel || dialog || more), () => { set({ panel: null, dialog: null, navPanel: '' }); setMore(false); });
   const [geoRegion, setGeoRegion] = useState<string>();
   useEffect(() => { const h = (e: Event) => { const d = (e as CustomEvent).detail; set({ geoMode: d.mode, geoWalking: d.walking }); setGeoRegion(d.region); }; geoBus.addEventListener('state', h); return () => geoBus.removeEventListener('state', h); }, []);
   useEffect(() => { const kd = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) { if (e.key === 'Escape') t.blur(); return; } const k = e.key.toLowerCase(); const hb = state.char?.hotbar; if (k >= '1' && k <= '6' && hb && state.inScene) { const id = hb[+k - 1]; if (id) cast(id); } else if (k === ' ' && state.inScene) { e.preventDefault(); act('auto', { on: !view.snap?.me.auto }); } else if (k === 'i') nav('inv'); else if (k === 'c') nav('char'); else if (k === 'q') nav('quest'); else if (k === 'escape') { set({ panel: null, dialog: null, navPanel: '' }); setMore(false); } else if (k === 'enter') set({ hudChat: true }); }; window.addEventListener('keydown', kd); return () => window.removeEventListener('keydown', kd); }, []);
@@ -50,7 +69,7 @@ export function Game() {
   return <div className="shell"><div className="app" style={{ zoom: scale }} onPointerDown={() => audio.unlock()}>
     {inScene ? <GameCanvas /> : null}
     <GeoScreen hidden={inScene} controlsBlocked={!!(panel || dialog || chatOpen || travel || died || more || house)} />
-    {!inScene && <Tutorial />}
+    <Tutorial more={more} />
     {/* Obere Leiste: Charakter kompakt */}
     {!inScene && <div className="hudc"><img src={portraitUrl(char.cls, char.look, eq, 64)} alt="" />
       <div className="bars"><div className="nm"><span>{char.name}{char.title ? <small className="dim"> {char.title}</small> : null}</span><span className="lvl">Lv {char.level}{char.prestige ? `★${char.prestige}` : ''}</span></div>
@@ -70,7 +89,7 @@ export function Game() {
     </div>}
     {tgtMob && inScene && <div className="tgt" style={{ top: 'calc(56px + var(--sat))', left: '50%', transform: 'translateX(-50%)', width: 'min(320px,80vw)', position: 'absolute', zIndex: 8 }}><div className="row"><b className="grow sm">{MOBS[tgtMob.def].name}</b><span className="pill">Lv {tgtMob.lvl ?? MOBS[tgtMob.def].lvl}</span></div><Bar v={tgtMob.hp} max={tgtMob.maxHp} color="linear-gradient(#e8505f,#a02030)" h={12} /></div>}
     {/* Ereignisleiste */}
-    <nav className="navbar">{NAV.map(([k, l]) => <button key={k} className={(k === 'more' ? more : navPanel === k || (k === 'map' && !navPanel && !more)) ? 'on' : ''} onClick={() => nav(k)}>{ICON[k]}<span>{l}</span></button>)}</nav>
+    <nav className="navbar">{NAV.map(([k, l]) => <button key={k} className={`${tutSpot === k ? 'tut-hl ' : ''}${(k === 'more' ? more : navPanel === k || (k === 'map' && !navPanel && !more)) ? 'on' : ''}`} onClick={() => nav(k)}>{ICON[k]}<span>{l}</span></button>)}</nav>
     {more && <div className="morepanel">{MORE.map(([k, l]) => <button key={k} onClick={() => more2(k)}>{l}</button>)}{canAdmin && <button onClick={() => more2('admin')}>Serververwaltung</button>}<button onClick={() => { setMore(false); void logoutChar(); }}>Charakter wechseln</button></div>}
     <Toasts /><Invites />
     {house && <HousePanel />}

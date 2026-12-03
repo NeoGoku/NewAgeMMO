@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { TUTORIAL_STEPS, advance, parseTutorial } from '../src/tutorial.ts';
+const ctx = { walking: false, inScene: false, panel: null as string | null, more: false };
+assert.equal(parseTutorial(null), 0); assert.equal(parseTutorial('1'), -1); assert.equal(parseTutorial('done'), -1);
+assert.equal(parseTutorial('s3'), 3); assert.equal(parseTutorial('s99'), -1); assert.equal(parseTutorial('x'), 0);
+const idx = (id: string) => TUTORIAL_STEPS.findIndex(s => s.id === id);
+assert.equal(advance(0, ctx), 0, 'Willkommen wartet auf Weiter');
+assert.equal(advance(idx('move'), ctx), idx('move')); assert.equal(advance(idx('move'), { ...ctx, walking: true }), idx('move') + 1);
+assert.equal(advance(idx('fight'), { ...ctx, inScene: true }), idx('leave'));
+assert.equal(advance(idx('leave'), { ...ctx, inScene: true }), idx('leave')); assert.equal(advance(idx('leave'), ctx), idx('inv'));
+assert.equal(advance(idx('inv'), { ...ctx, panel: 'inv' }), idx('quest')); assert.equal(advance(idx('inv'), { ...ctx, panel: 'quest' }), idx('inv'));
+assert.equal(advance(idx('more'), { ...ctx, more: true }), -1, 'Letzter Schritt beendet die Einführung');
+assert.ok(TUTORIAL_STEPS.every(s => s.title && s.body) && new Set(TUTORIAL_STEPS.map(s => s.id)).size === TUTORIAL_STEPS.length);
+console.log('✓ Einführung: Schritte, Fortschritt, Speicherformat');

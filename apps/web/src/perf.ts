@@ -7,11 +7,14 @@ export const LEVELS: readonly Level[] = [
   { dpr: 1, effects: true }, { dpr: .85, effects: true }, { dpr: .7, effects: false }, { dpr: .55, effects: false },
 ];
 export class PerfGovernor {
-  level = 0; private low = 0; private high = 0; private cap = 0; private floor = 0;
+  level = 0; private low = 0; private high = 0; private cap = 0; private floor = 0; private autoCap = 0; private userCap = 0;
   /** Gerätebedingte Untergrenze: 'low' = Nutzer wählt sparsam → mindestens Stufe 1. */
   setFloor(l: number) { this.floor = Math.max(0, Math.min(LEVELS.length - 1, l)); if (this.level < this.floor) this.level = this.floor; }
   /** Akkusparen: begrenzt nach oben (schlechtere Qualität) ohne FPS-Messung. */
-  setBatterySaver(on: boolean) { this.cap = on ? 2 : 0; if (this.level < this.cap) this.level = this.cap; }
+  setBatterySaver(on: boolean) { this.autoCap = on ? 2 : 0; this.applyCap(); }
+  /** Manueller Akkusparmodus (Einstellung): gleiche Obergrenze, unabhängig vom Akkustand. */
+  setUserSaver(on: boolean) { this.userCap = on ? 2 : 0; this.applyCap(); }
+  private applyCap() { this.cap = Math.max(this.autoCap, this.userCap); if (this.level < this.cap) this.level = this.cap; }
   /** Pro Sekunde mit der gemessenen Bildrate aufrufen; liefert true, wenn die Stufe wechselte. */
   sample(fps: number): boolean {
     const before = this.level;
@@ -35,6 +38,7 @@ export function watchBattery(): void {
 
 const subs = new Set<() => void>();
 /** Benachrichtigung bei Stufenwechsel (Canvas/Karte passen ihre Auflösung an). */
+export const notifyPerf = () => subs.forEach(f => f());
 export const onPerf = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 /** Ein zentraler Bildraten-Monitor; Samples nach Hintergrundphasen (>2,5 s Lücke) werden verworfen. */
 export function startPerfMonitor(floor: () => number) {

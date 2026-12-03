@@ -163,6 +163,16 @@ try {
   const audioReq = await page.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.includes('/audio/')).length);
   assert.ok(audioReq > 0 && audioReq < 40, `Audio wird nach der Geste lazy vorgeladen (${audioReq} Dateien)`);
   console.log('✓ Audio: HUD-Stummschalter persistiert, Effekte lazy geladen');
+  // Phase 4: Zurück-Geste schließt Fenster, Einführung ist bedienbar
+  await page.locator('.navbar button', { hasText: 'Inventar' }).click();
+  await page.waitForSelector('.panel, .win, [role="dialog"]:not(.tutorial)', { timeout: 5000 }).catch(() => {});
+  const openBefore = await page.evaluate(() => document.querySelectorAll('.panel, .win').length);
+  await page.goBack().catch(() => {});
+  await page.waitForTimeout(400);
+  const openAfter = await page.evaluate(() => document.querySelectorAll('.panel, .win').length);
+  assert.ok(openBefore > openAfter, `Zurück schließt das Fenster (${openBefore} -> ${openAfter})`);
+  assert.ok(await page.locator('.navbar').isVisible(), 'App bleibt nach Zurück im Spiel');
+  console.log('✓ Zurück-Taste schließt Fenster, App bleibt geöffnet');
   console.log('✓ Keine Skriptfehler');
 } catch (e) { try { console.log('PAGE:', (await ctxPage?.innerText('body'))?.slice(0, 400), '\nERRORS:', errorsRef.join('|')); } catch { /* */ } console.log(glog.split('\n').filter(l => /error/i.test(l)).slice(-5).join('\n')); throw e; }
 finally { await browser?.close(); await vite.close(); game.kill(); }

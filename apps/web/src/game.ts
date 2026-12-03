@@ -3,6 +3,8 @@ import type { Session } from '@supabase/supabase-js';
 import { net } from './net';
 import { state, set, toast, saveSettings } from './store';
 import { audio } from './audio';
+import { perf, notifyPerf } from './perf';
+import { buzz } from './haptic';
 import { accountRequest, initializeAccountClient, supabase, type AccountReply } from './account';
 
 export const view = { snap: null as any, prev: null as any, snapAt: 0, me: '' as string, evts: [] as any[], mobs: new Map<string, any>() };
@@ -224,6 +226,9 @@ net.on((m: Msg) => {
         if (KIND_SFX[e.k] && (ownCombat || ownDefence)) audio.sfx(KIND_SFX[e.k]);
         if (e.k === 'fx' && e.id?.startsWith('cast_') && e.from === view.me) audio.sfx(e.id);
         if (e.k === 'loot' && e.id === view.me) audio.sfx('coin');
+        if (e.k === 'crit' && ownCombat) buzz('crit');
+        else if (e.k === 'dmg' && e.id === view.me) buzz('hit');
+        if (e.k === 'lvl' && e.id === view.me) buzz('levelup');
         if (e.k === 'dmg' && ownCombat && e.id && e.id !== view.me && e.from === view.me) audio.sfx('mob_hurt');
         if (e.k === 'die' && e.id !== view.me && snapshot.me.target === e.id) audio.sfx('mob_die');
       }
@@ -250,7 +255,7 @@ net.on((m: Msg) => {
     case 'levelup': audio.sfx('levelup'); set({ levelUp: Date.now() }); toast(`Level ${m.level}!`, 'ok'); break;
     case 'dialog': set({ dialog: m }); audio.sfx('click'); break;
     case 'travel': set({ travel: { to: m.to, ms: m.ms, start: performance.now(), from: m.from }, dialog: null, panel: null }); audio.sfx('travel'); break;
-    case 'died': set({ died: { until: m.until } }); audio.sfx('die'); break;
+    case 'died': set({ died: { until: m.until } }); audio.sfx('die'); buzz('die'); break;
     case 'respawn': set({ died: null, inScene: m.checkpoint === true }); break;
     case 'autoFarm': set({ autoFarm: m.on ? Date.now() + m.ms : 0 }); break;
     case 'invite': set({ invites: [...state.invites.filter(i => !(i.kind === m.kind && i.fromId === m.fromId)), { ...m, at: Date.now() }] }); audio.sfx('notify'); setTimeout(() => set({ invites: state.invites.filter(i => Date.now() - i.at < 59000) }), 60000); break;
@@ -270,7 +275,7 @@ net.on((m: Msg) => {
     case 'gather': audio.sfx('gather'); break;
   }
 });
-export function applySettings() { const s = state.settings; audio.setVolumes({ master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx, ui: s.ui }); audio.muted = s.muted; saveSettings(); }
+export function applySettings() { const s = state.settings; audio.setVolumes({ master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx, ui: s.ui }); audio.muted = s.muted; perf.setUserSaver(s.saver); notifyPerf(); saveSettings(); }
 export function toggleMute() { audio.unlock(); set({ settings: { ...state.settings, muted: !state.settings.muted } }); applySettings(); }
 // Gespeicherte Einstellungen gelten schon vor dem ersten Tippen (Entsperren folgt per Geste).
-{ const s = state.settings; audio.setVolumes({ master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx, ui: s.ui }); audio.muted = s.muted; }
+{ const s = state.settings; audio.setVolumes({ master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx, ui: s.ui }); audio.muted = s.muted; perf.setUserSaver(s.saver); }
