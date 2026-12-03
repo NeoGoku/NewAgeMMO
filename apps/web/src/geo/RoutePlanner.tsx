@@ -46,9 +46,10 @@ export function RoutePlanner({ target, start, available, onGeometry, onStarted, 
     onGeometry(null);
     setError('');
     setLoading(true);
-    void net.req('geoRoutePreview', {
+    // Entprellen: schnelles Umschalten von Ziel/Fortbewegung erzeugt nur eine Serveranfrage (Rate-Limit und Routingdienste schonen).
+    const timer = setTimeout(() => void net.req('geoRoutePreview', {
       lat: target.lat, lon: target.lon, mode, direct: useDirect, refresh: attempt > 0,
-    }).then(reply => {
+    }, 20000).then(reply => {
       if (!current) return;
       setLoading(false);
       if (reply.t === 'err') {
@@ -60,8 +61,8 @@ export function RoutePlanner({ target, start, available, onGeometry, onStarted, 
       if (!next || next.points?.length < 2) { setError('Für dieses Ziel ist keine Route verfügbar.'); return; }
       setPreview(next);
       onGeometry(next);
-    });
-    return () => { current = false; onGeometry(null); };
+    }), 250);
+    return () => { current = false; clearTimeout(timer); onGeometry(null); };
   }, [target.lat, target.lon, mode, useDirect, attempt, onGeometry]);
 
   const startTravel = async () => {
@@ -83,8 +84,9 @@ export function RoutePlanner({ target, start, available, onGeometry, onStarted, 
       {modes.map(id => <option key={id} value={id} disabled={!available.includes(id)}>{transport[id]}{available.includes(id) ? '' : ' · gesperrt'}</option>)}
     </select></label>
     {preview
-      ? <div>{preview.direct ? 'Direkte virtuelle Bewegung · Luftlinie' : mode === 'fly' ? 'Flugstrecke' : 'Straßen- und Wegenetz'} {distanceLabel(preview.totalM)} · {duration(preview.etaSeconds)}</div>
+      ? <div>{preview.direct ? 'Virtuelle Luftlinie' : mode === 'fly' ? 'Flugstrecke' : 'Geschätzte Route über das Wegenetz'} {distanceLabel(preview.totalM)} · ca. {duration(preview.etaSeconds)}</div>
       : <div>Luftlinie {distanceLabel(airDistance)}</div>}
+    {preview && <div className="dim" role="note">Spielreise: Dauer und Weg sind eine Schätzung, keine Echtzeit-Navigation. Die Reise läuft auch offline weiter.</div>}
     {note && useDirect && <div className="dim" role="note">{note}</div>}
     {(loading || starting || error) && <div role="status">{loading ? 'Route wird berechnet …' : starting ? 'Reise wird gestartet …' : error}</div>}
     <div className="row wrap">

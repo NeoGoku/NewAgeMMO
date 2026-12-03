@@ -1,4 +1,4 @@
-import type { Msg, StateMsgStrict } from '@nam/shared';
+import { PROTOCOL, type Msg, type StateMsgStrict } from '@nam/shared';
 import type { Session } from '@supabase/supabase-js';
 import { net } from './net';
 import { state, set, toast, saveSettings } from './store';
@@ -28,9 +28,11 @@ async function resumeGame(active: Session): Promise<string | null> {
   try {
     await net.connect();
     if (session?.user.id !== active.user.id) return 'Anmeldung beendet.';
-    const result = await net.req('resume', { token: active.access_token });
+    const result = await net.req('resume', { token: active.access_token, proto: PROTOCOL });
     if (session?.user.id !== active.user.id) return 'Anmeldung beendet.';
-    if (result.t === 'err') throw new Error(result.err);
+    if (result.t === 'err') { if (/^Client veraltet/.test(result.err)) void import('./update').then(u => u.checkNow(true)); throw new Error(result.err); }
+    // Server mit anderer Protokollversion (z. B. Client im Cache): Update sofort anstoßen, statt mit inkompatiblen Nachrichten weiterzuspielen.
+    if (typeof result.proto === 'number' && result.proto !== PROTOCOL) void import('./update').then(u => u.checkNow(true));
     connectedUser = active.user.id;
     set({ conn: 'ok', user: result.user, chars: result.chars, admin: !!result.admin, recoveryCodes: result.recoveryCodes ?? 0 });
     return null;
@@ -144,6 +146,19 @@ net.onClose = () => {
     void reconnectLoop();
   }
 };
+/** Nach Hintergrund, Netzwechsel oder Bildschirmsperre: tote Verbindungen sofort erkennen statt bis zu 70 s zu warten. */
+export async function revive() {
+  if (reconnecting || !session) return;
+  if (state.screen !== 'game' && state.screen !== 'chars' && state.screen !== 'create') return;
+  if (net.open && (await net.req('ping', {}, 4000)).t !== 'err') return;
+  if (reconnecting) return;
+  net.close(); net.onClose?.();
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void revive(); });
+  window.addEventListener('online', () => void revive());
+  window.addEventListener('pageshow', e => { if ((e as PageTransitionEvent).persisted) void revive(); });
+}
 async function recoverCharacterScreen() {
   const user = session?.user.id;
   try {

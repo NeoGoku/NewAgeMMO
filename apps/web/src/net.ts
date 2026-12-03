@@ -81,7 +81,7 @@ class Net {
     if (this.open) this.socket!.send(JSON.stringify({ t, rid: ++this.rid, ...fields }));
   }
 
-  req(t: string, fields: Record<string, unknown> = {}): Promise<Msg> {
+  req(t: string, fields: Record<string, unknown> = {}, timeoutMs = 10000): Promise<Msg> {
     return new Promise(resolve => {
       if (!this.open) return resolve({ t: 'err', err: 'Nicht verbunden' });
       const rid = ++this.rid;
@@ -90,7 +90,7 @@ class Net {
         this.pending.delete(rid);
         resolve(message);
       };
-      const timeout = setTimeout(() => finish({ t: 'err', err: 'Zeitüberschreitung' }), 10000);
+      const timeout = setTimeout(() => finish({ t: 'err', err: 'Zeitüberschreitung' }), timeoutMs);
       this.pending.set(rid, finish);
       this.socket!.send(JSON.stringify({ t, rid, ...fields }));
     });

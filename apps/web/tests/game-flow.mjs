@@ -109,6 +109,13 @@ try {
   await page.waitForFunction(() => document.querySelector('canvas[data-mob-levels]')?.dataset.mobLevels);
   assert.equal(await page.locator('canvas[data-mob-levels]').first().getAttribute('data-mob-levels'), String(target.lvl), 'Namensschild im Kampf zeigt Kartenstufe');
   console.log(`✓ Karte Lv ${target.lvl} (Art Lv ${MOBS[target.def].lvl}) = Zielrahmen = Namensschild im Kampf`);
+  // Wiederverbindung: tote Verbindung (ausgehende Nachrichten gehen verloren, kein close-Ereignis) wird beim Zurückkehren erkannt und neu aufgebaut.
+  const socketsBefore = await page.evaluate(() => window.__ws.length);
+  await page.evaluate(() => { window.__ws.at(-1).send = () => {}; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForFunction(n => window.__ws.length > n, socketsBefore, { timeout: 30000 });
+  await page.locator('.navbar').waitFor({ timeout: 20000 });
+  assert.equal((await page.evaluate(() => window.__rpc('ping'))).t, 'ok', 'Ping nach Wiederverbindung');
+  console.log('✓ Wiederverbindung nach toter Verbindung (Ping-Erkennung, erneuter Spielstart)');
   // Viewport-Regression: Navigation klebt am sichtbaren unteren Rand, keine leere Fläche – für alle Größen, Ausrichtungen, UI-Skalierungen und Toolbar-Änderungen.
   const fills = async label => {
     const r = await page.evaluate(() => { const b = (q) => document.querySelector(q)?.getBoundingClientRect(); const a = b('.app'), n = b('.navbar');

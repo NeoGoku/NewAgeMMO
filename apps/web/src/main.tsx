@@ -5,9 +5,12 @@ import { UpdateBanner } from './ui/UpdatePanel';
 import { App } from './App';
 import { startAccount } from './game';
 import { startViewportSync } from './viewport';
+import { startPerfMonitor } from './perf';
+import { state as gameState } from './store';
 import './styles.css';
 
 startViewportSync();
+startPerfMonitor(() => (gameState.settings.quality === 'low' ? 1 : 0));
 function Client() {
   useEffect(() => { startUpdates(); }, []);
   return <>

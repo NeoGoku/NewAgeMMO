@@ -18,7 +18,7 @@ export interface GeoState {
   steer: { north: number; east: number; until: number; mode: GeoSteerMode } | null; motionAt: number;
   tripProgress: number; routePlanning?: boolean; routeLimit?: { tokens: number; at: number };
   preview?: { from: GeoCoord; expires: number; route: GeoRoutePreview };
-  fix?: { lat: number; lon: number; at: number; rounded?: boolean }; strikes: number[]; lockUntil: number;
+  fix?: { lat: number; lon: number; at: number; rounded?: boolean; acc?: number }; strikes: number[]; lockUntil: number;
   flags: string[]; lastPush: number; visited: Set<string>;
 }
 export interface Trade { id: string; a: string; b: string; offers: Record<string, { gold: number; uids: string[] }>; ready: Record<string, boolean> }

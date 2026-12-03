@@ -174,3 +174,5 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 Sitzungsprüfung ausfalltolerant, prototypsichere Datentabellen, Wiederverbindung auf allen Bildschirmen, Handler-Fuzz- und Browser-Ablauftest. Details: DEVELOPMENT_QUEUE.md.
 
 - Mobiles Viewport-Layout: `.app` nutzt keine JS-Pixelhöhe (`--app-h`) mehr, sondern `inset:0` in `.shell`; UI-Skalierung (`zoom`) verkleinert die Fläche nicht mehr. Nur die Tastatur setzt `--kb`. Regression: `apps/web/tests/game-flow.mjs` (Größen × Ausrichtung × Skalierung).
+
+- Phase 1 (Stabilität/Performance): siehe `docs/ROADMAP.md`. Automatisiert geprüft: GPS-Filter und Grafikstufen (Unit), Protokollversion/Ping/Offline-Reise (Server), Viewport/Spielablauf (Browser). Nicht geprüft: Messwerte auf echten Geräten.
