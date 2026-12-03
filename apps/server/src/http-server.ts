@@ -13,9 +13,36 @@ import { configureTerrain } from './geo-terrain';
 import { configureOsm } from './geo-osm';
 import { WalkingNetwork, WALKING_NETWORK_MAX_BYTES } from './walking-network';
 import { readPropertyCatalog } from './property-file';
+import { AccountError, type createAccountService } from './accounts';
+export type AccountApi = ReturnType<typeof createAccountService>;
+
+const ACCOUNT_ROUTES = new Set(['register', 'login', 'recover', 'codes']);
+/** JSON-Schnittstelle für Registrierung, Anmeldung, Wiederherstellung und Codes (WebSocket erst nach der Anmeldung). */
+async function accountApi(api: AccountApi, verify: (token: string) => Promise<{ id: string } | undefined>, req: http.IncomingMessage, res: http.ServerResponse, route: string) {
+  const headers = { 'access-control-allow-origin': '*', 'cache-control': 'no-store', 'content-type': 'application/json' };
+  const reply = (status: number, body: unknown) => { res.writeHead(status, headers); res.end(JSON.stringify(body)); };
+  try {
+    let size = 0; const chunks: Buffer[] = [];
+    for await (const chunk of req) { size += chunk.length; if (size > 4096) return reply(413, { err: 'Anfrage zu groß.' }); chunks.push(chunk as Buffer); }
+    let body: any; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return reply(400, { err: 'Ungültige Anfrage.' }); }
+    const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
+    const ip = forwarded || req.socket.remoteAddress || 'unbekannt';
+    if (route === 'register') return reply(200, await api.register(ip, body));
+    if (route === 'login') return reply(200, await api.login(ip, body));
+    if (route === 'recover') return reply(200, await api.recover(ip, body));
+    const token = String(req.headers.authorization ?? '').replace(/^Bearer /, '');
+    const account = token ? await verify(token).catch(() => undefined) : undefined;
+    if (!account) return reply(401, { err: 'Sitzung ungültig. Bitte erneut anmelden.' });
+    return reply(200, await api.renewCodes(ip, account.id, body));
+  } catch (error) {
+    if (error instanceof AccountError) return reply(error.status, { err: error.message });
+    log('account_api_error', { route, msg: String(error).slice(0, 200) });
+    reply(500, { err: String((error as Error)?.message || '').startsWith('Konto konnte nicht') ? (error as Error).message : 'Serverfehler. Bitte später erneut versuchen.' });
+  }
+}
 export async function startGameServer(
   store: Store,
-  authentication: Pick<NonNullable<Parameters<typeof createCore>[1]>, 'verifySession'>,
+  authentication: Pick<NonNullable<Parameters<typeof createCore>[1]>, 'verifySession' | 'recoveryCodes'> & { accounts?: AccountApi },
   cutoverStatus?: () => Promise<boolean>,
 ) {
   const port = Number(process.env.PORT || 8080);
@@ -35,7 +62,7 @@ export async function startGameServer(
     res.end(JSON.stringify({ ok: false, status: 'waiting_for_game_store' }));
   };
   const server = http.createServer();
-  const boot = () => createCore(store, { ...authentication,
+  const boot = () => createCore(store, { verifySession: authentication.verifySession, recoveryCodes: authentication.recoveryCodes,
     propertyCatalog, adminUsers: () => process.env.ADMIN_USERS,
     routingUrl: process.env.VALHALLA_URL, walkingNetwork,
   });
@@ -64,6 +91,16 @@ export async function startGameServer(
   configureRegionalProperties(process.env.PROPERTY_OVERPASS_URL === undefined ? overpass : overpassEndpoints(process.env.PROPERTY_OVERPASS_URL));
   server.on('request', (req, res) => {
     const cors = { 'access-control-allow-origin': '*' };
+    const route = /^\/api\/account\/([a-z]+)$/.exec((req.url || '').split('?')[0])?.[1];
+    if (route && ACCOUNT_ROUTES.has(route)) {
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '600' });
+        res.end(); return;
+      }
+      if (req.method !== 'POST' || !authentication.accounts) { res.writeHead(405, cors); res.end(); return; }
+      void accountApi(authentication.accounts, authentication.verifySession, req, res, route);
+      return;
+    }
     if (req.url === '/health') {
       void (cutoverStatus?.() ?? Promise.resolve(false)).then(cutoverReady => {
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors });

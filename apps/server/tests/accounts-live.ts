@@ -5,7 +5,24 @@ import { WebSocket } from 'ws';
 const authUrl = process.env.TEST_SUPABASE_URL;
 const key = process.env.TEST_SUPABASE_KEY;
 const gameUrl = process.env.TEST_GAME_URL;
-assert(authUrl && key && gameUrl, 'Test-Supabase mit automatischer E-Mail-Bestätigung und einen Test-Spielserver angeben.');
+assert(authUrl && key && gameUrl, 'Test-Supabase und einen Test-Spielserver mit Konten-API angeben.');
+
+const suffix = randomUUID().replaceAll('-', '').slice(0, 9);
+const password = randomUUID().slice(0, 12);
+const game = (route: string, body: unknown, token?: string) => fetch(new URL('/api/account/' + route, gameUrl!.replace(/^ws/, 'http')), {
+  method: 'POST', headers: { 'content-type': 'application/json', ...(token && { authorization: 'Bearer ' + token }) },
+  body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
+}).then(async response => ({ status: response.status, ...await response.json() }));
+const original = { username: 'live_' + suffix, password };
+const different = { username: 'other_' + suffix, password };
+const registered = await game('register', original);
+assert.equal(registered.status, 200); assert.equal(registered.codes.length, 6);
+const firstSession = registered.session;
+const otherSession = (await game('register', different)).session;
+const secondSession = (await game('login', original)).session;
+assert.notEqual(secondSession.access_token, firstSession.access_token);
+assert.equal((await game('register', original)).status, 409);
+assert.equal((await game('login', { ...original, password: 'falsch-falsch' })).status, 401);
 
 async function account(path: string, body?: unknown, token?: string) {
   const response = await fetch(new URL('/auth/v1/' + path, authUrl), {
@@ -17,17 +34,6 @@ async function account(path: string, body?: unknown, token?: string) {
   assert(response.ok, 'Supabase ' + path + ' meldet HTTP ' + response.status);
   return response.status === 204 ? undefined : response.json();
 }
-
-const suffix = randomUUID().replaceAll('-', '').slice(0, 9);
-const password = randomUUID();
-const original = { email: 'account-' + suffix + '@example.com', password };
-const different = { email: 'other-' + suffix + '@example.com', password };
-const firstSession = await account('signup', original);
-const otherSession = await account('signup', different);
-const secondSession = await account('token?grant_type=password', original);
-assert.equal(secondSession.user.id, firstSession.user.id);
-assert.notEqual(secondSession.access_token, firstSession.access_token);
-
 const sockets: WebSocket[] = [];
 async function connect() {
   const ws = new WebSocket(gameUrl!, { handshakeTimeout: 5000 });
@@ -89,7 +95,7 @@ try {
   const revoked = await connect();
   assert.equal((await revoked('resume', { token: firstSession.access_token })).t, 'err');
   assert.equal((await second('logout')).t, 'ok');
-  console.log('OK: Supabase-Registrierung, Anmeldung, Kontotrennung, Gerätewechsel, Spielstand, Sitzungserneuerung und Widerruf');
+  console.log('OK: Benutzername-Registrierung, Anmeldung, Kontotrennung, Gerätewechsel, Spielstand, Sitzungserneuerung und Widerruf');
 } finally {
   for (const ws of sockets) ws.close();
 }

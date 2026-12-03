@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export function createSessionVerifier(
   url: string,
   publicKey: string,
-  sessionExists: (userId: string, sessionId: string) => Promise<boolean>,
+  sessionAccount: (userId: string, sessionId: string) => Promise<{ username: string; legacyEmail?: string } | null>,
   request = fetch,
 ) {
   const endpoint = new URL('/auth/v1/user', url);
@@ -32,11 +32,12 @@ export function createSessionVerifier(
     if (response.status >= 500 || response.status === 429 || response.status === 408) throw new AuthUnavailableError('Anmeldedienst überlastet');
     if (!response.ok) return;
     const user = await response.json();
-    if (user.id !== claims.sub || !UUID.test(user.id) || !user.email_confirmed_at || !user.email || user.is_anonymous) return;
-    let exists: boolean;
-    try { exists = await sessionExists(user.id, claims.session_id!); }
+    if (user.id !== claims.sub || !UUID.test(user.id) || user.is_anonymous) return;
+    let account: { username: string; legacyEmail?: string } | null;
+    try { account = await sessionAccount(user.id, claims.session_id!); }
     catch { throw new AuthUnavailableError('Sitzungsdatenbank nicht erreichbar'); }
-    if (!exists) return;
-    return { id: user.id, name: user.email, created: Date.parse(user.created_at) };
+    // Nur über den Spielserver registrierte (oder übernommene) Konten mit gültiger Sitzung.
+    if (!account) return;
+    return { id: user.id, name: account.username, ...(account.legacyEmail ? { email: account.legacyEmail } : {}), created: Date.parse(user.created_at) };
   };
 }

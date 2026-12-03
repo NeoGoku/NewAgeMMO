@@ -17,7 +17,7 @@ Siehe README „Reale Erde“; Standortdaten werden nicht dauerhaft präzise ges
 - Für Android-Updates über dieselbe Installation den vorhandenen Signierschlüssel wiederverwenden. Die nötigen Actions-Secrets und die feste Zertifikatsvariable sind in [apps/android/README.md](../apps/android/README.md) dokumentiert.
 
 ## Online-Moderation
-Die Online-Servervariable `ADMIN_USERS` enthält die bestätigten E-Mail-Adressen der Betreiberkonten (kommasepariert). Verifiziere das Konto vor dem Eintragen. Das Dashboard zeigt Serverstatus und Audit und erlaubt Ankündigungen, Kick, dauerhaften Mute und Ban sowie deren Aufhebung.
+Die Online-Servervariable `ADMIN_USERS` enthält die Benutzernamen der Betreiberkonten (übernommene Konten auch ihre frühere E-Mail-Adresse) (kommasepariert). Verifiziere das Konto vor dem Eintragen. Das Dashboard zeigt Serverstatus und Audit und erlaubt Ankündigungen, Kick, dauerhaften Mute und Ban sowie deren Aufhebung.
 
 ## Sicherung des Spielstands
 

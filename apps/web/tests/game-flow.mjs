@@ -22,8 +22,7 @@ const game = spawn(process.execPath, ['--import', 'tsx', 'tests/start-server-jwt
 let glog = ''; game.stdout.on('data', d => glog += d); game.stderr.on('data', d => glog += d);
 const vite = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { host: '127.0.0.1', port: 0 } });
 let browser, ctxPage; const errorsRef = [];
-const user = { id: 'c27029fc-cc88-4ee3-b367-3004146aee25', email: 'flow@example.test', aud: 'authenticated', role: 'authenticated', created_at: '2026-01-01T00:00:00Z', email_confirmed_at: '2026-01-01T00:00:00Z' };
-const jwt = () => 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from(JSON.stringify({ sub: user.id, email: user.email, session_id: user.id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url') + '.fixture';
+const jwtUser = token => { const c = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')); return { id: c.sub, aud: 'authenticated', role: 'authenticated', created_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} }; };
 try {
   await vite.listen();
   const url = vite.resolvedUrls.local[0];
@@ -33,8 +32,7 @@ try {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
   await ctx.route(auth + '/auth/v1/**', route => {
     const p = new URL(route.request().url()).pathname.split('/').at(-1);
-    if (p === 'token') return route.fulfill({ json: { access_token: jwt(), refresh_token: 'r', expires_in: 3600, token_type: 'bearer', user } });
-    if (p === 'user') return route.fulfill({ json: user });
+    if (p === 'user') return route.fulfill({ json: jwtUser(String(route.request().headers().authorization).slice(7)) });
     return route.fulfill({ status: 204 });
   });
   const page = await ctx.newPage();
@@ -42,10 +40,20 @@ try {
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|tile|WebGL|GL |fetch|CORS|ServiceWorker|unsupported MIME/i.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(url);
-  await page.getByLabel('E-Mail-Adresse').fill(user.email);
-  await page.getByLabel('Passwort').fill('test-password-2026');
+  await page.getByRole('button', { name: 'Konto erstellen' }).first().click();
+  await page.getByLabel('Benutzername').fill('Flow_Test');
+  await page.getByLabel('Passwort', { exact: true }).fill('abc123');
   await page.locator('form button.btn.pri').click();
-  await page.getByText('Charakterauswahl').waitFor({ timeout: 20000 });
+  await page.getByText('Wiederherstellungscodes', { exact: true }).waitFor({ timeout: 20000 });
+  assert.equal(await page.locator('[data-testid=recovery-codes] div').count(), 6);
+  assert.equal(await page.getByRole('button', { name: 'Weiter' }).isDisabled(), true);
+  await page.getByLabel('Ich habe die Codes gesichert').check();
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByText('Charakterauswahl · Flow_Test').waitFor({ timeout: 20000 });
+  // Dauerhafte Anmeldung: nach Neuladen ohne erneute Eingabe in der Charakterauswahl.
+  await page.reload();
+  await page.getByText('Charakterauswahl · Flow_Test').waitFor({ timeout: 20000 });
+  console.log('✓ Registrierung ohne E-Mail, Codes, dauerhafte Anmeldung nach Neuladen');
   await page.getByText('Neuen Charakter erstellen').click();
   await page.locator('input[type=text]').first().fill('Flowheld');
   await page.getByRole('button', { name: /Erstellen|Charakter erstellen|Spielen/ }).last().click();

@@ -18,13 +18,14 @@ jobs:
       - run: npm run typecheck
       - run: npm test
         env: { NAM_SMOKE_CLIENTS: 75 }
-      - name: Integrationstest gegen PostgreSQL (Migrationen)
+      - name: Integrationstest gegen PostgreSQL (Migrationen, Konten)
         env:
           DATABASE_URL: postgres://nam:nam@localhost:5432/nam
           OSM_TEST_POSTGIS: '1'
         run: |
           npx --no-install tsx apps/server/tests/persistence.ts
           npx --no-install tsx apps/server/tests/osm-cache.ts
+          npx --no-install tsx apps/server/tests/username-accounts.ts
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm run build

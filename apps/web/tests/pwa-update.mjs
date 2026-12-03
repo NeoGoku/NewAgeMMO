@@ -42,7 +42,7 @@ try {
   const address = `http://127.0.0.1:${server.address().port}/NewAgeMMO/`;
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
-  const login = page.getByLabel('E-Mail-Adresse');
+  const login = page.getByLabel('Benutzername');
   const currentBuild = () => page.locator('meta[name=nam-build]').getAttribute('content');
   await page.goto(address);
   await login.waitFor();

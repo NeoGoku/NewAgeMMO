@@ -14,7 +14,7 @@ Kostenloses, grafikbasiertes Point-and-Click-MMORPG im alternativen Jahr 2030 (s
 
 ### Spielkonto
 
-Erstelle ein Konto mit E-Mail-Adresse, bestätige die Adresse und melde dich an. Deine Charaktere und ihr Fortschritt sind automatisch auf Android, iOS und Desktop verfügbar. Eine Internetverbindung ist erforderlich. Frühere lokale Spielstände können nicht übernommen werden.
+Erstelle ein Konto mit Benutzername und Passwort (mindestens 6 Zeichen, keine E-Mail) und speichere die angezeigten Wiederherstellungscodes. Deine Charaktere und ihr Fortschritt sind automatisch auf Android, iOS und Desktop verfügbar. Eine Internetverbindung ist erforderlich. Frühere lokale Spielstände können nicht übernommen werden.
 
 ## Schnellstart
 

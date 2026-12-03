@@ -3,8 +3,8 @@ import { CLASS_IDS, CLASS_BASE, ATTRS, ATTR_NAMES, NAME_RE, type ClassId, type L
 import { drawBackground, drawCharacter, portraitUrl, drawWeather } from '../render'; import { audio } from '../audio';
 import { UpdatePanel } from './UpdatePanel';
 import { state, set, useS, saveSettings } from '../store';
-import { accountRedirect, accountStorage, authError, invalidLink, supabase } from '../account';
-import { showCharacters, enterGame, logoutAccount, applySettings, call } from '../game';
+import { PASSWORD_MIN, supabase } from '../account';
+import { accountLogin, enterGame, logoutAccount, applySettings, call, renewRecoveryCodes } from '../game';
 import { Icon } from './kit';
 function useCanvas(draw: (c: CanvasRenderingContext2D, w: number, h: number, t: number) => void, deps: any[] = []) {
   const ref = useRef<HTMLCanvasElement>(null); const fn = useRef(draw); fn.current = draw;
@@ -12,79 +12,39 @@ function useCanvas(draw: (c: CanvasRenderingContext2D, w: number, h: number, t: 
     const loop = (t: number) => { try { fn.current(ctx, cv.clientWidth, cv.clientHeight, t); } catch { /* Zeichenfehler ignorieren */ } raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop); return () => { cancelAnimationFrame(raf); ro.disconnect(); }; }, deps);
   return ref;
 }
-const authLabels = {
-  login: 'Anmelden',
-  register: 'Konto erstellen',
-  recover: 'Wiederherstellungslink anfordern',
-  password: 'Neues Passwort speichern',
-};
+const authLabels = { login: 'Anmelden', register: 'Konto erstellen', recover: 'Passwort zurücksetzen' };
 
 export function Auth() {
-  const recovering = useS(s => s.recovering);
   const moderation = useS(s => s.toasts.find(notice => notice.kind === 'moderation'));
   const [mode, setMode] = useState<'login' | 'register' | 'recover'>('login');
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(invalidLink ? 'Der Konto-Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.' : '');
-  const [notice, setNotice] = useState(() => {
-    try {
-      if (!sessionStorage.getItem('nam.passwordChanged')) return '';
-      sessionStorage.removeItem('nam.passwordChanged');
-      return 'Dein Passwort wurde geändert. Melde dich mit dem neuen Passwort an.';
-    } catch { return ''; }
-  });
-  const action = recovering ? 'password' : mode;
-  const newPassword = action === 'register' || action === 'password';
+  const [error, setError] = useState('');
   const bg = useCanvas((ctx, w, h, t) => drawBackground(ctx, w, h, 'city', .7, 'fog', t, 'auth'));
 
   function changeMode(next: typeof mode) {
     setMode(next);
     setPassword('');
-    setConfirm('');
+    setCode('');
     setError('');
-    setNotice('');
   }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (busy || !supabase) return;
-    if (newPassword && password !== confirm) {
-      setError('Die Passwörter stimmen nicht überein.');
+    if (busy) return;
+    if (mode !== 'login' && password.length < PASSWORD_MIN) {
+      setError(`Das Passwort braucht mindestens ${PASSWORD_MIN} Zeichen.`);
       return;
     }
     setBusy(true);
     setError('');
-    setNotice('');
-    const auth = supabase.auth;
     try {
-      if (action === 'recover') {
-        const { error } = await auth.resetPasswordForEmail(email.trim(), { redirectTo: accountRedirect() });
-        if (error) return setError(authError(error));
-        setNotice('Wenn ein Konto zu dieser Adresse gehört, erhältst du einen Link per E-Mail.');
-      } else if (action === 'password') {
-        const { error } = await auth.updateUser({ password });
-        if (error) return setError(authError(error));
-        try {
-          localStorage.removeItem(accountStorage);
-          sessionStorage.setItem('nam.passwordChanged', '1');
-        } catch { /* Optional. */ }
-        await logoutAccount('global');
-      } else {
-        const credentials = { email: email.trim(), password };
-        const { data, error } = action === 'register'
-          ? await auth.signUp({ ...credentials, options: { emailRedirectTo: accountRedirect() } })
-          : await auth.signInWithPassword(credentials);
-        if (error) return setError(authError(error));
-        if (data.session) {
-          const connectionError = await showCharacters();
-          if (connectionError) setError(connectionError);
-        } else {
-          changeMode('login');
-          setNotice('Prüfe dein Postfach und bestätige deine E-Mail-Adresse.');
-        }
-      }
+      const failure = await accountLogin(mode, mode === 'recover'
+        ? { username: username.trim(), code, password }
+        : { username: username.trim(), password });
+      if (failure) setError(failure);
     } catch {
       setError('Die Verbindung ist fehlgeschlagen. Bitte versuche es erneut.');
     } finally { setBusy(false); }
@@ -95,25 +55,61 @@ export function Auth() {
     <div className="title">
       <div className="logo">NewAgeMMO</div>
       <form className="card col" style={{ width: 'min(380px,92vw)', background: 'var(--panel)', textAlign: 'left', maxHeight: '70dvh', overflow: 'auto' }} onSubmit={submit}>
-        <h1 className="b" style={{ fontSize: 20, margin: 0 }}>{authLabels[action]}</h1>
+        <h1 className="b" style={{ fontSize: 20, margin: 0 }}>{authLabels[mode]}</h1>
         {moderation && <div className="err" role="alert">{moderation.text}</div>}
         {!supabase && <div className="err" role="alert">Die Kontoanmeldung ist derzeit nicht konfiguriert.</div>}
-        {action !== 'password' && <label className="col">E-Mail-Adresse<input type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} onChange={event => setEmail(event.target.value)} /></label>}
-        {action !== 'recover' && <label className="col">{action === 'password' ? 'Neues Passwort' : 'Passwort'}<input type="password" autoComplete={newPassword ? 'new-password' : 'current-password'} minLength={newPassword ? 8 : undefined} required value={password} onChange={event => setPassword(event.target.value)} /></label>}
-        {newPassword && <label className="col">Passwort wiederholen<input type="password" autoComplete="new-password" minLength={8} required value={confirm} onChange={event => setConfirm(event.target.value)} /></label>}
+        <label className="col">Benutzername<input type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={200} value={username} onChange={event => setUsername(event.target.value)} /></label>
+        {mode === 'recover' && <label className="col">Wiederherstellungscode<input type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} required placeholder="XXXX-XXXX-XXXX-XXXX" value={code} onChange={event => setCode(event.target.value)} /></label>}
+        <label className="col">{mode === 'recover' ? 'Neues Passwort' : 'Passwort'}<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required maxLength={72} value={password} onChange={event => setPassword(event.target.value)} /></label>
         {error && <div className="err" role="alert">{error}</div>}
-        {notice && <div role="status">{notice}</div>}
-        <button className="btn pri" disabled={busy || !supabase}>{busy ? 'Bitte warten…' : authLabels[action]}</button>
-        {!recovering && action !== 'login' && <button className="btn sm" type="button" disabled={busy} onClick={() => changeMode('login')}>Zur Anmeldung</button>}
-        {action === 'login' && <>
+        <button className="btn pri" disabled={busy || !supabase}>{busy ? 'Bitte warten…' : authLabels[mode]}</button>
+        {mode !== 'login' && <button className="btn sm" type="button" disabled={busy} onClick={() => changeMode('login')}>Zur Anmeldung</button>}
+        {mode === 'login' && <>
           <button className="btn sm" type="button" disabled={busy} onClick={() => changeMode('register')}>Konto erstellen</button>
           <button className="btn sm" type="button" disabled={busy} onClick={() => changeMode('recover')}>Passwort vergessen?</button>
           <button className="btn sm" type="button" disabled={busy} onClick={() => set({ screen: 'options' })}>Optionen</button>
         </>}
-        {recovering && <button className="btn sm" type="button" disabled={busy} onClick={() => void logoutAccount()}>Abbrechen</button>}
       </form>
     </div>
   </div>;
+}
+
+/** Einmalige Anzeige der Wiederherstellungscodes (nach Registrierung, Zurücksetzen oder Erneuern). */
+export function CodesScreen() {
+  const codes = useS(s => s.newCodes) ?? [];
+  const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const bg = useCanvas((ctx, w, h, t) => drawBackground(ctx, w, h, 'city', .7, 'fog', t, 'codes'));
+  const text = codes.join('\n');
+  return <div className="app"><canvas ref={bg} className="full" />
+    <div className="title">
+      <form className="card col" style={{ width: 'min(380px,92vw)', background: 'var(--panel)', textAlign: 'left', maxHeight: '86dvh', overflow: 'auto' }} onSubmit={event => { event.preventDefault(); set({ newCodes: null }); }}>
+        <h1 className="b" style={{ fontSize: 20, margin: 0 }}>Wiederherstellungscodes</h1>
+        <div className="dim sm">Ohne E-Mail sind diese Codes der einzige Weg, ein vergessenes Passwort zurückzusetzen. Jeder Code funktioniert einmal. Bewahre sie sicher auf – sie werden nicht erneut angezeigt.</div>
+        <div className="col" style={{ fontFamily: 'monospace', fontSize: 16, userSelect: 'all' }} data-testid="recovery-codes">{codes.map(c => <div key={c}>{c}</div>)}</div>
+        <button className="btn sm" type="button" onClick={() => { void navigator.clipboard?.writeText(text).then(() => setCopied(true), () => undefined); }}>{copied ? 'Kopiert' : 'Kopieren'}</button>
+        <label className="row"><input type="checkbox" checked={saved} onChange={event => setSaved(event.target.checked)} /> Ich habe die Codes gesichert</label>
+        <button className="btn pri" disabled={!saved}>Weiter</button>
+      </form>
+    </div></div>;
+}
+function RecoveryControl() {
+  const count = useS(s => s.recoveryCodes);
+  const [open, setOpen] = useState(false); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
+  const renew = async (event: React.FormEvent) => {
+    event.preventDefault(); setBusy(true); setError('');
+    const failure = await renewRecoveryCodes(password);
+    setBusy(false); if (failure) setError(failure); else { setOpen(false); setPassword(''); }
+  };
+  return <>
+    {count === 0 && <div className="err sm" role="status">Keine Wiederherstellungscodes – ohne sie ist ein vergessenes Passwort nicht rücksetzbar.</div>}
+    {!open ? <button className="btn sm" onClick={() => setOpen(true)}>{count === 0 ? 'Wiederherstellungscodes erstellen' : `Codes erneuern (${count} übrig)`}</button>
+      : <form className="col" onSubmit={renew}>
+        <input type="password" autoComplete="current-password" placeholder="Passwort zur Bestätigung" required maxLength={200} value={password} onChange={event => setPassword(event.target.value)} />
+        {error && <div className="err" role="alert">{error}</div>}
+        <button className="btn sm pri" disabled={busy}>Neue Codes erstellen</button>
+      </form>}
+  </>;
 }
 export function CharSelect() {
   const chars = useS(s => s.chars); const user = useS(s => s.user); const [sel, setSel] = useState(state.createSlot); const [err, setErr] = useState(''); const [del, setDel] = useState(''); const [busy, setBusy] = useState(false);
@@ -122,6 +118,7 @@ export function CharSelect() {
   return <div className="app"><canvas ref={bg} className="full" /><div className="hud" style={{ pointerEvents: 'none' }}>
     <div className="card col" style={{ position: 'absolute', left: 'calc(10px + var(--sal))', top: 'calc(10px + var(--sat))', width: 'min(300px,50vw)' }}><div className="b">Charakterauswahl · {user}</div>
       {[0, 1, 2].map(i => { const ch = chars.find((ch, index) => (ch.slot ?? index) === i); return <div key={i} className={`card row${sel === i ? ' sel' : ''}`} style={{ cursor: 'pointer' }} onClick={() => { audio.sfx('click'); setSel(i); setDel(''); }}>{ch ? <><img src={portraitUrl(ch.cls, ch.look, ch.eq || {}, 56)} width={44} height={44} style={{ borderRadius: 8 }} /><div className="grow"><div className="b">{ch.name}</div><div className="dim xs">{CLASSES[ch.cls as ClassId].name} · Lv {ch.level}{ch.prestige ? ` · P${ch.prestige}` : ''}</div></div></> : <div className="dim grow">Leerer Platz {i + 1}</div>}</div>; })}
+      <RecoveryControl />
       <button className="btn sm" disabled={busy} onClick={() => void logoutAccount()}>Abmelden</button></div>
     <div className="card col c" style={{ position: 'absolute', right: 'calc(10px + var(--sar))', bottom: 'calc(10px + var(--sab))', width: 'min(300px,60vw)', pointerEvents: 'auto' }}>
       {c ? <><div className="b" style={{ fontSize: 18 }}>{c.name}</div><div className="dim">{CLASSES[c.cls as ClassId].name} · Level {c.level}</div>{err && <div className="err">{err}</div>}<button className="btn pri" disabled={busy} onClick={play}>{busy ? 'Lade…' : '▶ Spielen'}</button>

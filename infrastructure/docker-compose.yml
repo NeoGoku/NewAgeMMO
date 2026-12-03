@@ -6,7 +6,6 @@ services:
       args:
         VITE_SUPABASE_URL: "${SUPABASE_URL:-}"
         VITE_SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY:-}"
-        VITE_ACCOUNT_REDIRECT_URL: "${VITE_ACCOUNT_REDIRECT_URL:-}"
     environment:
       DATABASE_URL: "${DATABASE_URL:-}"
       SUPABASE_URL: "${SUPABASE_URL:-}"

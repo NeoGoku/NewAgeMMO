@@ -14,7 +14,7 @@ let authRequests = 0;
 const verifier = createSessionVerifier('https://auth.example', 'test-publishable-key', async (user, session) => {
   assert.equal(user, userId);
   assert.equal(session, sessionId);
-  return active;
+  return active ? { username: 'Tester', legacyEmail: 'account@example.com' } : null;
 }, async (endpoint, request) => {
   authRequests++;
   assert.equal(String(endpoint), 'https://auth.example/auth/v1/user');
@@ -23,7 +23,9 @@ const verifier = createSessionVerifier('https://auth.example', 'test-publishable
 });
 assert.equal(await verifier(token({ ...claims, exp: 1 })), undefined);
 assert.equal(authRequests, 0);
-assert.equal((await verifier(token(claims)))?.id, userId);
+const verified = await verifier(token(claims));
+assert.equal(verified?.id, userId);
+assert.equal(verified?.name, 'Tester'); assert.equal(verified?.email, 'account@example.com');
 active = false;
 assert.equal(await verifier(token(claims)), undefined);
 active = true;

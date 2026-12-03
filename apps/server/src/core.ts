@@ -17,7 +17,7 @@ export interface SockLike { readyState: number; send(d: string): void; close(): 
 export const log = (ev: string, d: any = {}) => console.log(JSON.stringify({ t: new Date().toISOString(), ev, ...d }));
 interface Conn { validating?: boolean; ws: SockLike; acc?: Account; token?: string; p?: Player; rid: number; tokens: number; tokAt: number }
 const LOOK_OK = (l: any): l is Look => l && ['m', 'f'].includes(l.gender) && [l.face, l.body, l.hair, l.tattoo].every((n: any) => Number.isInteger(n) && n >= 0 && n < 12) && /^#[0-9a-fA-F]{6}$/.test(l.hairColor) && /^#[0-9a-fA-F]{6}$/.test(l.skin);
-export async function createCore(store: Store, opts: { verifySession: (token: string) => Promise<Account | undefined>; backupEveryMs?: number; propertyCatalog?: unknown; adminUsers?: () => string | undefined; routingUrl?: string; walkingNetwork?: () => Promise<WalkingNetwork> }) {
+export async function createCore(store: Store, opts: { verifySession: (token: string) => Promise<Account | undefined>; recoveryCodes?: (userId: string) => Promise<number>; backupEveryMs?: number; propertyCatalog?: unknown; adminUsers?: () => string | undefined; routingUrl?: string; walkingNetwork?: () => Promise<WalkingNetwork> }) {
   const prob = validateData(); if (prob.length) throw new Error('Spieldaten-Fehler: ' + prob.slice(0, 10).join('; '));
   configureRouting(opts.routingUrl, opts.walkingNetwork);
   configureProperties(opts.propertyCatalog);
@@ -101,7 +101,7 @@ export async function createCore(store: Store, opts: { verifySession: (token: st
         if (ws.readyState !== 1 || stopping) return;
         conn.acc = account;
         conn.token = token;
-        R({ user: account.name, chars: charList(account), admin: admin?.allows(account.name) ?? false });
+        R({ user: account.name, chars: charList(account), recoveryCodes: await opts.recoveryCodes?.(account.id) ?? 0, admin: admin?.allows(account) ?? false });
       });
     }
     if (!conn.acc) return R('Nicht angemeldet');

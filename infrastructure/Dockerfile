@@ -10,7 +10,6 @@ COPY database ./database
 ARG RENDER_GIT_COMMIT
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
-ARG VITE_ACCOUNT_REDIRECT_URL
 RUN npm run typecheck && npm test && npm run build -w @nam/web
 FROM node:22-slim
 WORKDIR /app
