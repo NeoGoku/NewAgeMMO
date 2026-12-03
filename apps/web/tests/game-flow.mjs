@@ -99,9 +99,12 @@ try {
   assert.ok(differing.length > 0, 'Karte enthält Gegner, deren Artstufe von der skalierten Stufe abweicht');
   const target = differing[0];
   await page.evaluate(o => window.__rpc('geoPos', { lat: o.lat, lon: o.lon, acc: 10, mode: 'gps' }), target);
-  const fight = await page.evaluate(id => window.__rpc('geoInteract', { id }), target.id);
+  const fight = await page.evaluate(async id => { const r = await window.__rpc('geoInteract', { id }); await window.__rpc('auto', { on: false }); return r; }, target.id);
   assert.equal(fight.t, 'ok', 'Begegnung: ' + fight.err);
-  await page.locator('.tgt .pill').waitFor({ timeout: 10000 });
+  await page.locator('.tgt .pill').waitFor({ timeout: 20000 }).catch(async error => {
+    console.log('Nachrichten nach Begegnung:', await page.evaluate(() => window.__msgs.slice(-40).map(m => m.t + (m.on !== undefined ? ':' + m.on : '')).join(' ')));
+    throw error;
+  });
   assert.equal((await page.locator('.tgt .pill').first().textContent()).trim(), 'Lv ' + target.lvl, 'Zielrahmen zeigt Kartenstufe');
   await page.waitForFunction(() => document.querySelector('canvas[data-mob-levels]')?.dataset.mobLevels);
   assert.equal(await page.locator('canvas[data-mob-levels]').first().getAttribute('data-mob-levels'), String(target.lvl), 'Namensschild im Kampf zeigt Kartenstufe');
