@@ -375,10 +375,10 @@ function petTick(p: Player, l: LocState, t: number, tg: Mob | null | undefined) 
 function broadcast(l: LocState, t: number) {
   const evts = l.evts; l.evts = []; const ph = dayPhase();
   const pv = [...l.players].filter(p => p.online || true).map(p => ({ id: p.id, name: p.c.name, cls: p.c.cls, look: p.c.look, lvl: p.c.level, hp: Math.round(p.c.hp), maxHp: p.st.maxHp, x: +p.x.toFixed(1), y: +p.y.toFixed(1), dx: +p.dx.toFixed(1), dy: +p.dy.toFixed(1), guild: p.c.guildId ? G.guilds.get(p.c.guildId)?.tag : undefined, eq: eqv(p), pet: p.c.pets.find(x => x.uid === p.c.activePet && !x.hatchAt) ? SPECIES[p.c.pets.find(x => x.uid === p.c.activePet)!.species].art : undefined, petCol: p.c.pets.find(x => x.uid === p.c.activePet)?.species, emote: p.emote && p.emote.until > t ? p.emote.k : undefined, pvp: !!p.duel, fx: p.fx.filter(f => f.until > t).map(f => f.k), sum: p.summons.map(s => s.kind).join(','), dead: p.dead, party: !!p.partyId }));
-  const mobsByScene = new Map<Player['mapEncounter'], { uid: string; def: string; hp: number; maxHp: number; x: number; y: number; ph: number; fx: string[]; tgt?: string; flash: boolean; add: boolean }[]>();
+  const mobsByScene = new Map<Player['mapEncounter'], { uid: string; def: string; lvl: number; hp: number; maxHp: number; x: number; y: number; ph: number; fx: string[]; tgt?: string; flash: boolean; add: boolean }[]>();
   for (const m of l.mobs) if (!m.dead) {
     const mobs = mobsByScene.get(m.mapEncounter) ?? [];
-    mobs.push({ uid: m.uid, def: m.def.id, hp: m.hp, maxHp: m.maxHp, x: +m.x.toFixed(1), y: +m.y.toFixed(1), ph: m.phase, fx: m.fx.filter(f => f.until > t).map(f => f.k), tgt: m.target || undefined, flash: m.flashT > t, add: m.add });
+    mobs.push({ uid: m.uid, def: m.def.id, lvl: m.lvl, hp: m.hp, maxHp: m.maxHp, x: +m.x.toFixed(1), y: +m.y.toFixed(1), ph: m.phase, fx: m.fx.filter(f => f.until > t).map(f => f.k), tgt: m.target || undefined, flash: m.flashT > t, add: m.add });
     mobsByScene.set(m.mapEncounter, mobs);
   }
   const nv = l.nodes.map(n => ({ uid: n.uid, def: n.def, x: +n.x.toFixed(1), y: +n.y.toFixed(1), ready: n.ready, hp: n.hp }));

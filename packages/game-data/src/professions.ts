@@ -16,7 +16,7 @@ export const PROFS: ProfDef[] = [
   { id: 'husbandry', name: 'Tierzucht', kind: 'craft', desc: 'Futter, Eier und Pet-Pflege.', color: '#ff7aa8' },
 ];
 export interface Recipe { id: string; prof: string; lvl: number; name: string; in: { id: string; n: number }[]; out: { id: string; n: number }; sec: number; exp: number; tier: number; hidden?: boolean; hint?: [string, string] }
-export const RECIPES: Record<string, Recipe> = {};
+export const RECIPES: Record<string, Recipe> = Object.create(null);
 const R = (prof: string, tier: number, out: string, n: number, inn: [string, number][], lvlOff = 0, secMul = 1) => {
   const o = ITEMS[out]; const id = `r_${out}`; const lv = Math.max(1, tierLvl(tier) + lvlOff);
   RECIPES[id] = { id, prof, lvl: lv, name: o?.name || out, in: inn.map(([i, c]) => ({ id: i, n: c })), out: { id: out, n }, sec: Math.round((4 + tier * 3) * secMul), exp: Math.round((6 + tier * 9) * (1 + lvlOff / 20)), tier };
@@ -76,7 +76,7 @@ export const RARE_MATS: Record<string, { id: string; name: string; color: string
 for (const r of Object.values(RARE_MATS)) ITEMS[r.id] = { id: r.id, name: r.name, type: 'material', tier: 5, lvl: 30, stack: 99, price: 900, tradable: true, desc: 'Seltenes Material aus dem Sammeln oder von seltenen Gegnern. Ermöglicht die Meisterfertigung (garantiert Seltenheit „Episch“ bei Ausrüstung, doppelte Ausbeute sonst).', icon: { shape: 'gem', color: r.color } };
 export const MASTER_MAT: Record<string, string> = { smithing: 'm_rare_star', engineering: 'm_rare_star', alchemy: 'm_rare_moon', cooking: 'm_rare_moon', husbandry: 'm_rare_moon', tailoring: 'm_rare_root', building: 'm_rare_root' };
 export interface NodeDef { id: string; prof: string; tier: number; name: string; yield: string; kind: 'vein'|'herb'|'tree'|'crate'; color: string }
-export const NODES: Record<string, NodeDef> = {};
+export const NODES: Record<string, NodeDef> = Object.create(null);
 for (let t = 0; t < 10; t++) {
   NODES[`n_ore_${t}`] = { id: `n_ore_${t}`, prof: 'mining', tier: t, name: `${TIERS[t]}-Erzader`, yield: `m_ore_${t}`, kind: 'vein', color: '#b0b7c0' };
   NODES[`n_herb_${t}`] = { id: `n_herb_${t}`, prof: 'herbalism', tier: t, name: `${TIERS[t]}-Kräuter`, yield: `m_herb_${t}`, kind: 'herb', color: '#5ee06a' };

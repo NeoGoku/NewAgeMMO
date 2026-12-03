@@ -16,7 +16,7 @@ export const DIFFS: Record<string, DiffDef> = {
   apex: { id: 'apex', name: 'Aufstieg', hp: 4.2, atk: 2.05, rew: 3.5, exclusive: 1, rar: 2, extra: true },
 };
 export const DIFF_IDS = ['normal', 'heroic', 'mythic', 'apex'];
-export const RUNS: Record<string, RunDef> = {};
+export const RUNS: Record<string, RunDef> = Object.create(null);
 const R = (d: RunDef) => { RUNS[d.loc] = d; };
 const room = (kind: RoomKind, name: string, text: string, o: Partial<RoomDef> = {}): RoomDef => ({ kind, name, text, ...o });
 R({ loc: 'daemonenkluft', tier: 4, title: 'Dämonenkluft', exclusive: ['dx_azg_ring', 'dx_azg_amulet'], rooms: [

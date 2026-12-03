@@ -3,7 +3,7 @@ import { CLASS_IDS, GEM_KINDS, GEM_GRADES, gemMod, fmtMod, type ModKey } from '@
 export const TIERS = ['Alltags','Eisen','Stahl','Runen','Silber','Mondstahl','Neon','Äther','Drachen','Ur'];
 export const TIER_COLORS = ['#9aa3ad','#b0b7c0','#7fa6d8','#6fd0b0','#d8dde6','#8f8cff','#35e0ff','#c06bff','#ff6b3d','#ffd34d'];
 export const tierLvl = (t: number) => (t === 0 ? 1 : t * 10);
-export const ITEMS: Record<string, ItemDef> = {};
+export const ITEMS: Record<string, ItemDef> = Object.create(null);
 const add = (d: Partial<ItemDef> & Pick<ItemDef, 'id'|'name'|'type'|'icon'>): ItemDef => {
   const full: ItemDef = { tier: 0, lvl: 1, price: 10, stack: 1, desc: '', tradable: true, ...d } as ItemDef; ITEMS[full.id] = full; return full;
 };

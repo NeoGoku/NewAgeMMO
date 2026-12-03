@@ -78,12 +78,16 @@ export async function createCore(store: Store, opts: { verifySession: (token: st
       }).catch(e => log('logout_error', { msg: String(e) }));
     });
   }
+  function tokenExpiredForSec(token: string): number | undefined {
+    try { const exp = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')).exp; return typeof exp === 'number' && exp * 1000 < now() ? (now() - exp * 1000) / 1000 : undefined; } catch { return undefined; }
+  }
   const reply = (conn: Conn, m: any, r: any) => { const out = typeof r === 'string' ? { t: 'err', rid: m.rid, err: r } : { t: 'ok', rid: m.rid, ...(r && typeof r === 'object' ? r : {}) }; conn.ws.readyState === 1 && conn.ws.send(JSON.stringify(out)); };
   async function onMsg(conn: Conn, m: any, receivedAt: number) {
     const ws = conn.ws; const R = (r: any) => reply(conn, m, r);
     if (m.t === 'resume' || m.t === 'refreshSession') {
       const token = typeof m.token === 'string' ? m.token : '';
-      const account = await opts.verifySession(token);
+      let account: Account | undefined;
+      try { account = await opts.verifySession(token); } catch { return R('Anmeldedienst vorübergehend nicht erreichbar. Bitte gleich erneut versuchen.'); }
       if (!account) return R('Sitzung ungültig. Bitte erneut anmelden.');
       if (conn.acc && conn.acc.id !== account.id) return R('Bitte zuerst abmelden.');
       const key = account.name.toLowerCase();
@@ -197,12 +201,15 @@ export async function createCore(store: Store, opts: { verifySession: (token: st
       const token = conn.token;
       if (!token || conn.ws.readyState !== 1 || conn.validating) continue;
       conn.validating = true;
-      void opts.verifySession(token).catch(() => undefined).then(account => {
+      // Transient auth outages and a token that merely awaits its client-side refresh must not drop players.
+      const expiredSec = tokenExpiredForSec(token);
+      if (expiredSec !== undefined && expiredSec < 300) { conn.validating = false; continue; }
+      void opts.verifySession(token).then(account => {
         if (conn.token !== token || conn.ws.readyState !== 1 || account?.id === conn.acc?.id) return;
         if (conn.p) conn.p.online = false;
         conn.ws.send(JSON.stringify({ t: 'sessionExpired' }));
         conn.ws.close();
-      }).finally(() => { conn.validating = false; }).catch(error => log('session_close_error', { msg: String(error) }));
+      }, error => log('session_check_deferred', { msg: String(error).slice(0, 120) })).finally(() => { conn.validating = false; }).catch(error => log('session_close_error', { msg: String(error) }));
     }
   }
   const timers = [

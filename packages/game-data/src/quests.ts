@@ -10,7 +10,7 @@ export interface Goal { k: 'kill'|'collect'|'craft'|'visit'|'talk'|'gather'|'bos
 export interface Reward { exp?: number; gold?: number; items?: { id: string; qty: number; rar?: number }[]; rep?: Record<string, number>; train?: number; stat?: number }
 export interface QuestDef { id: string; name: string; type: 'main'|'side'|'daily'|'weekly'|'bounty'|'class'|'prof'|'hidden'|'event'; giver: string; turnin: string; lvl: number; reputation?: { faction: string; minimum: number }; prereq?: string; cls?: ClassId; branch?: { quest: string; option: string }; desc: string; offer: string; done: string; goals: Goal[]; reward: Reward; choice?: { text: string; options: { id: string; label: string; response?: string; rep: Record<string, number> }[] }; autoStart?: string; repeat?: 'daily'|'weekly'|'repeat'; scale?: boolean; mult?: number; chain?: string; give?: { id: string; qty: number } }
 export const FACTIONS: Record<string, string> = Object.fromEntries(Object.entries(FACTION_TRACKS).map(([id, track]) => [id, track.name]));
-export const QUESTS: Record<string, QuestDef> = {};
+export const QUESTS: Record<string, QuestDef> = Object.create(null);
 const Q = (q: Omit<QuestDef, 'desc'|'offer'|'done'> & Partial<Pick<QuestDef, 'desc'|'offer'|'done'>>) => { QUESTS[q.id] = { desc: q.offer || '', offer: q.desc || '', done: 'Gut gemacht. Hier ist deine Belohnung.', ...q } as QuestDef; };
 const g = (k: Goal['k'], t: string, n: number, label?: string): Goal => ({ k, t, n, label });
 // Hauptgeschichte: Das Erwachen der Leere

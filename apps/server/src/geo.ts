@@ -489,6 +489,8 @@ export function pushGeo(p: Player) {
       canEnter: item.id === p.c.geoLease?.propertyId || item.id === p.c.geoProperty?.id,
     });
   }
+  // Remember the levels the player was shown: a level-up between two map updates must not change the fight they clicked.
+  shownMobLevels.set(p, new Map(objs.filter(x => x.k === 'mob' && x.lvl !== undefined).map(x => [x.id, x.lvl!])));
   send(p, { t: 'geo', me: position, objs, players, rev: t });
 }
 
@@ -499,10 +501,13 @@ H.geoQuestSurvey = (p, m) => {
 };
 NO_CHAR.add('geoQuestSurvey');
 
+const shownMobLevels = new WeakMap<object, Map<string, number>>();
 const findLocWith = (mob: string) => Object.values(LOCS).filter(l => l.spawns.some(s => s.mob === mob) && !l.safe).sort((a, b) => a.lvl[0] - b.lvl[0])[0]?.id || 'stadtpark';
 H.geoInteract = (p, m) => {
   const g = gs(p); if (!g.on || !g.has) return 'Standort nicht aktiv'; if (g.lockUntil > now()) return 'Standort gesperrt'; if (p.dead || p.travel || p.inScene) return 'Nicht möglich'; if (p.combatUntil > now()) return 'Im Kampf nicht möglich';
-  const o = geoObjects(g.lat, g.lon, GEO.viewM + 200, now(), p.c.level, p.c.geoMobCooldowns).find(x => x.id === S(m.id)); if (!o) return 'Objekt nicht mehr vorhanden';
+  let o = geoObjects(g.lat, g.lon, GEO.viewM + 200, now(), p.c.level, p.c.geoMobCooldowns).find(x => x.id === S(m.id)); if (!o) return 'Objekt nicht mehr vorhanden';
+  const shownLevel = o.k === 'mob' && o.role !== 'boss' && !o.extra?.regionalEvent ? shownMobLevels.get(p)?.get(o.id) : undefined;
+  if (shownLevel !== undefined) o = { ...o, lvl: shownLevel };
   const d = haversine(g.lat, g.lon, o.lat, o.lon); if (d > GEO.interactM + (o.r || 0)) return `Zu weit entfernt (${Math.round(d)} m)`;
   const taken = (ttl = Number(o.extra?.ttl) || GEO.spawnBucketMs) => G.geoTaken.set(o.id, now() + ttl);
   switch (o.k) {
