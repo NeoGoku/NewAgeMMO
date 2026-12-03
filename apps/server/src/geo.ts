@@ -6,6 +6,7 @@ import { GEO, GEO_STEER_MODES, geoTravelSpeed, R_EARTH, haversine, quant, rad, w
 import { GEO_ANCHORS, GEO_START, LOCS, MOBS, NODES, ITEMS } from '@nam/game-data';
 import { clamp, deferMessages, G, now, send, sys, uid, type GeoState, type House, type Player } from './state';
 import { H, NO_CHAR } from './handlers';
+import { campObjects } from './tutorial-camp';
 import { setLocSilent, enterScene, enterPartyDungeon, enterRegionalDungeon, enterGeoChallenge, exitScene, leaveDungeon, teleportTo } from './world';
 import { mapNodeBlocked, questEvent, recordRegionalGather, recordRegionalSurvey, recordRegionalVisit } from './quests';
 import { spawnMob, scaledMobDef, profGain, locOf } from './game';
@@ -484,7 +485,7 @@ export function pushGeo(p: Player) {
   loadOsmPoints(g.lat, g.lon);
   const claims = new Map([...G.houses.values()].filter(house => house.propertyId && !house.rentalInterior)
     .map(house => [house.propertyId, house]));
-  const objs = geoObjects(g.lat, g.lon, GEO.viewM, now(), p.c.level, p.c.geoMobCooldowns);
+  const objs = geoObjects(g.lat, g.lon, GEO.viewM, now(), p.c.level, p.c.geoMobCooldowns, campObjects(p, g.lat, g.lon));
   for (const item of objs) {
     if (item.def === 'property') Object.assign(item.extra, propertyMarket(p.c, item.id, item.extra, claims.get(item.id)), {
       canEnter: item.id === p.c.geoLease?.propertyId || item.id === p.c.geoProperty?.id,
@@ -506,7 +507,7 @@ const shownMobLevels = new WeakMap<object, Map<string, number>>();
 const findLocWith = (mob: string) => Object.values(LOCS).filter(l => l.spawns.some(s => s.mob === mob) && !l.safe).sort((a, b) => a.lvl[0] - b.lvl[0])[0]?.id || 'stadtpark';
 H.geoInteract = (p, m) => {
   const g = gs(p); if (!g.on || !g.has) return 'Standort nicht aktiv'; if (g.lockUntil > now()) return 'Standort gesperrt'; if (p.dead || p.travel || p.inScene) return 'Nicht möglich'; if (p.combatUntil > now()) return 'Im Kampf nicht möglich';
-  let o = geoObjects(g.lat, g.lon, GEO.viewM + 200, now(), p.c.level, p.c.geoMobCooldowns).find(x => x.id === S(m.id)); if (!o) return 'Objekt nicht mehr vorhanden';
+  let o = geoObjects(g.lat, g.lon, GEO.viewM + 200, now(), p.c.level, p.c.geoMobCooldowns, campObjects(p)).find(x => x.id === S(m.id)); if (!o) return 'Objekt nicht mehr vorhanden';
   const shownLevel = o.k === 'mob' && o.role !== 'boss' && !o.extra?.regionalEvent ? shownMobLevels.get(p)?.get(o.id) : undefined;
   if (shownLevel !== undefined) o = { ...o, lvl: shownLevel };
   const d = haversine(g.lat, g.lon, o.lat, o.lon); if (d > GEO.interactM + (o.r || 0)) return `Zu weit entfernt (${Math.round(d)} m)`;

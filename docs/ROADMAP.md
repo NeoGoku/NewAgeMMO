@@ -1,18 +1,16 @@
-# Roadmap (12 Phasen: Grafik = Phase 2, Audio = Phase 3 eingeschoben)
-Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVELOPMENT_QUEUE.md`, Umsetzungsstand in `docs/IMPLEMENTATION_STATUS.md`.
+# Roadmap (10 Phasen)
+Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVELOPMENT_QUEUE.md`, Umsetzungsstand in `docs/IMPLEMENTATION_STATUS.md`. Die ursprünglichen Phasen „Story & Dialoge“ und „Weltinhalte“ sowie „Soziales“ und „Housing/Handwerk/Begleiter“ sind zusammengelegt; alle dokumentierten Restaufgaben bleiben erhalten.
 
 1. **Technische Stabilität & Performance** `[fertig, Geräteabnahme offen]` – mobile Rendering-Leistung, GPS-Qualität, Wiederverbindung, Reisen, Routing, räumliche Abfragen, Versionssicherheit. Details unten.
-2. **Grafik & visuelle Identität** `[fertig, Geräteabnahme offen]` – lizenzierte Item-/Skill-Glyphen, Arcane-Tactical-Kartenstil, Marker im Kartenraum, UI-Schrift/HUD-Politur, Loot-Effekt, CC0-Sprite-Atlas für Figuren (modular, mit Ausrüstung), Monster, Bosse, NPCs, Pets samt Animationen. Details unten.
-3. **Audio & Atmosphäre** `[fertig, Geräteabnahme offen]` – CC0-Effekte/Musik/Umgebung, getrennte Lautstärken (Gesamt/Musik/Effekte/Umgebung/Oberfläche) + Stummschalter im HUD, dynamische Musik (Ort/Kampf/Boss/Nacht), Wetter-/Ortsumgebung, Limiter + Stimmenlimit, Mobile-Unlock/Hintergrund/Unterbrechung.
-4. **Onboarding & Spielgefühl** `[fertig, Geräteabnahme offen]` – interaktive Einführung (7 Schritte mit Fortschrittserkennung, Hervorhebung, Wiederholen), Android-Zurück-Geste schließt Fenster, manueller Akkusparmodus, Vibration, Tipp-Rückmeldung.
-5. **Kampf- & Wirtschaftsbalance** `[offen]` – Spieltests/Simulation über Stufe 1–100, Drop-/Gold-/EXP-Kurven, Elite-/Boss-Feintuning.
-6. **Weltinhalte** `[offen]` – Abzweige in Dämonenkluft, Himmelsturm, Void-Herz; eigenständige Dungeon-Karten; weitere Geo-Quests.
-7. **Story & Dialoge** `[offen]` – regional verankerte Handlungszweige, differenzierte Klassenaufgaben, prozedurale Szeneninszenierung.
-8. **Soziales & Weltereignisse** `[offen]` – Gildenterritorien, Gildenräume, Weltereignisse, Gruppeninhalte.
-9. **Housing, Handwerk & Begleiter** `[offen]` – geografische Wohnobjekte, Handwerkstiefe, Pets.
-10. **Asset-Endpolitur** `[offen]` – handgemachte Hauptassets (siehe ASSET_LICENSES.md), Kartenstil-Politur, Wandtexturen für 3D-Gebäude.
-11. **Betrieb & Sicherheit** `[offen]` – Lasttest 50–100 Spieler, Monitoring, Backup/Restore-Automation, Admin/Moderation.
-12. **Beta & Store-Release** `[offen]` – öffentlicher Server, iOS/Android-Abnahme, Store-Vorbereitung.
+2. **Grafik & visuelle Identität** `[fertig, Geräteabnahme offen]` – lizenzierte Glyphen, Arcane-Tactical-Kartenstil, Marker im Kartenraum, UI-Schrift/HUD, CC0-Sprite-Atlas. Rest: echte Frame-Animationen, Reittier-Sprites (siehe Phase 8).
+3. **Audio & Atmosphäre** `[fertig, Geräteabnahme offen]` – CC0-Effekte/Musik/Umgebung, fünf Lautstärken + HUD-Stummschalter, dynamische Musik, Wetter-/Ortsumgebung, Mobile-Lebenszyklus. Rest: Donner bei Sturm, Pet-Laute im Kampf.
+4. **Onboarding & Early Game** `[fertig, Geräteabnahme offen]` – Starterlager mit Mentorin überall (auch ländlich), Einführungsquests, geführte Karten mit Hervorhebung, klassenspezifische Hinweise, serverseitig gespeicherter Fortschritt, überspringbar/wiederholbar, Zurück-Geste, Akkusparmodus, Vibration.
+5. **Kampf- & Wirtschaftsbalance** `[offen]` – Spieltests/Simulation über Stufe 1–100, Drop-/Gold-/EXP-Kurven, Elite-/Boss-Feintuning; Feinschliff der ersten 30 Minuten anhand von Spieldaten.
+6. **Weltinhalte & Story** `[offen]` – Abzweige in Dämonenkluft, Himmelsturm, Void-Herz; eigenständige Dungeon-Karten; weitere Geo-Quests; regional verankerte Handlungszweige, differenzierte Klassenaufgaben, prozedurale Szeneninszenierung, weitere Dialogketten.
+7. **Soziales, Housing & Begleiter** `[offen]` – Gildenterritorien, Gildenräume, Weltereignisse, Gruppeninhalte; geografische Wohnobjekte, Handwerkstiefe, Pets.
+8. **Asset-Endpolitur & Geräteabnahme** `[offen]` – handgemachte Hauptassets (siehe ASSET_LICENSES.md), Kartenstil-Politur, Wandtexturen für 3D-Gebäude, echte Frame-Animationen, Reittier-Sprites; Android-/iOS-Abnahme aller bisherigen Phasen (Audio-Unterbrechungen, Akku, Vibration, Zurück-Geste).
+9. **Betrieb & Sicherheit** `[offen]` – Lasttest 50–100 Spieler, Monitoring, Backup/Restore-Automation, Admin/Moderation.
+10. **Beta & Store-Release** `[offen]` – öffentlicher Server, iOS/Android-Abnahme, Store-Vorbereitung.
 
 ## Phase 1 – Fortschritt
 | Bereich | Stand |
@@ -50,11 +48,13 @@ Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVEL
 | Mobile/Akku | fertig: Entsperren per Geste, `interrupted`-Wiederaufnahme, Suspend im Hintergrund/stumm, Lazy-Laden + Cache, Puffer-Freigabe |
 | Geräteabnahme (Android/iOS) | offen |
 
-## Phase 4 – Fortschritt (Onboarding & Spielgefühl)
+## Phase 4 – Fortschritt (Onboarding & Early Game)
 | Bereich | Stand |
 |---|---|
-| Einführung | fertig: Schritte Willkommen, Bewegen, Kämpfen, Rückkehr, Inventar, Quests, Mehr; erkennt Aktionen selbst (`tutorial.ts`), hebt Navigationsknöpfe hervor, überspringbar, in den Einstellungen wiederholbar |
-| Android-UX | fertig: Zurück-Taste/-Geste schließt Fenster (`useBackClose`), Landscape-Karte der Einführung bestand bereits |
-| Akku | fertig: manueller Akkusparmodus (Auflösung/Effekte wie Stufe 2, Vibration aus) zusätzlich zur Automatik < 20 % |
-| Feedback | fertig: Vibration bei kritischem Treffer, erlittenem Schaden, Stufenaufstieg, Tod (abschaltbar); Tipp-Skalierung auf Navigation/Pills/Skillleiste |
-| Geräteabnahme | offen |
+| Starterlager | fertig: persönlich, bei Bedarf verlegt (> 1,5 km entfernt); Mentorin Lia, 5 Ratten, 6 Rohstoffpunkte, Feldwerkbank (Alchemie) – an jedem Ort, auch ländlich/offline (`tutorial-camp.ts`, Test `apps/server/tests/tutorial.ts`) |
+| Einführungsquests | fertig: t1 Erste Bewährung (Kampf, Starterrüstung nach Klasse), t2 Material sammeln, t3 Feldwerkbank (Heiltrank, Pet-Ei), t4 Kampfkunst; gleiche Belohnung für GPS und virtuell; Weltquests bleiben unverändert |
+| Geführte Karten | fertig: 10 Schritte (Willkommen, Bewegen GPS/virtuell, Mentorin, Kampf, Sammeln, Herstellen, Ausrüstung, Pet, Skills, Abschluss) mit Hervorhebung (Karte/Navigation), klassenspezifischen Tipps, Ton/Vibration |
+| Persistenz | fertig: Schritt/Abschluss/Lager an der Figur (`tut`), geräte-, verbindungs- und neustartfest; ältere Figuren gelten als abgeschlossen |
+| Überspringen/Wiederholen | fertig: „Alles überspringen“ (Lager verschwindet, Quests bleiben bei Mentorin am Plaza), Wiederholung in den Einstellungen ohne Belohnungen |
+| Android/Akku | fertig: Zurück-Geste schließt Fenster, manueller Akkusparmodus, Vibration, Tipp-Feedback |
+| Geräteabnahme | offen (siehe Phase 8) |

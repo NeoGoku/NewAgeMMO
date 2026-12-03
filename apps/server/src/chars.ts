@@ -8,7 +8,7 @@ export function newChar(accountId: string, name: string, cls: ClassId, look: Loo
   const cb = CLASS_BASE[cls]; const c: Character = {
     id: uid('c'), accountId, name, cls, look, level: 1, exp: 0, prestige: 0, pexp: 0, statPoints: 0, attrs: { ...cb.attrs }, bonusPoints: 0, trainExp: 0, hp: 1, res: 0, gold: 100, loc: START_LOC, x: 50, y: 78,
     inventory: [], stash: [], equipment: {}, hotbar: defaultHotbar(cls), quests: {}, questsDone: [], dailyReset: 0, rep: {}, choices: {}, prof: {}, pets: [], activePet: null, summons: [], craftJobs: [], mail: [], friends: [], guildId: null, houseId: null,
-    kills: {}, discovered: [START_LOC], settings: { autoPotion: true, autoLoot: true, autoQuest: false }, arenaPts: 0, honor: 0, created: now(), lastSeen: now(), playtime: 0, titles: [],
+    kills: {}, discovered: [START_LOC], settings: { autoPotion: true, autoLoot: true, autoQuest: false }, arenaPts: 0, honor: 0, created: now(), lastSeen: now(), playtime: 0, titles: [], tut: { step: 0 },
   };
   const w = ITEMS[`w_${cls}_0`]; c.equipment.weapon = { uid: uid('i'), id: w.id, rar: 0, qty: 1, dur: 100 };
   invAdd(c, 'pot_hp_0', 5); invAdd(c, 'pot_mp_0', 3); invAdd(c, 'tp_scroll', 1);

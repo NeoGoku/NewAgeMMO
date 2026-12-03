@@ -450,7 +450,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
       const level = object?.lvl ?? first.player?.lvl;
       const mob = object?.k === 'mob' ? MOBS[object.def] : undefined;
       const status = category === 'property' ? propertyMarkerStatus(object?.extra?.marketStatus, object?.extra?.rentGold) : undefined;
-      const sig = `${title}|${level}|${near}|${category}|${mob?.art}|${status?.label}|${spritesReady()}`;
+      const sig = `${title}|${level}|${near}|${category}|${mob?.art}|${status?.label}|${spritesReady()}|${object?.extra?.tutorial ? 1 : 0}`;
       if (rec.sig === sig) continue;
       rec.sig = sig;
       const accessibleName = [title, level && `Lv ${level}`, status?.label].filter(Boolean).join(' · ');
@@ -458,6 +458,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
       rec.el.setAttribute('aria-label', accessibleName);
       rec.el.classList.toggle('near', near);
       rec.el.classList.toggle('boss', category === 'boss');
+      rec.el.classList.toggle('tut-glow', !!object?.extra?.tutorial);
       rec.el.classList.toggle('mob-token', !!mob);
       rec.el.style.setProperty('--marker-color', color);
       rec.el.style.width = `${radius * 2}px`;

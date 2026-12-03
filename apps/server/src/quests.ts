@@ -1,3 +1,4 @@
+import { tutorialQuestDone } from './tutorial-camp';
 import { QUESTS, ITEMS, MOBS, LOCS, NPCS, NODES, REGIONAL_QUEST_ID, type Goal, type NodeDef, type QuestDef } from '@nam/game-data';
 import { expToNext, haversine, hash32, rad, wrapLon, type GeoCoord, type QuestRegion, type Rarity } from '@nam/shared';
 import { send, sys, now, uid, type Player } from './state';
@@ -195,6 +196,7 @@ export function turnIn(p: Player, id: string, choice?: string): string | null {
     for (const k in rep) p.c.rep[k] = (p.c.rep[k] || 0) + rep[k];
     qs.state = 'turned'; delete p.c.quests[id]; if (q.repeat !== 'repeat') p.c.questsDone.push(id); recalc(p);
     sys(p, `Quest abgegeben: ${q.name} (+${exp} EXP, +${gold} Gold)`, 'quest');
+    tutorialQuestDone(p, q.id);
     send(p, { t: 'quests', q: p.c.quests, done: p.c.questsDone });
   });
   return null;

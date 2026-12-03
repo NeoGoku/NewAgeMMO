@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { TUTORIAL_STEPS, advance, saveTutorial } from '../tutorial';
+import { TUTORIAL_STEPS, advance } from '../tutorial';
+import { buzz } from '../haptic';
 import { CLASS_BASE, expToNext, BAL } from '@nam/shared'; import { SKILLS, LOCS, MOBS, ITEMS } from '@nam/game-data';
-import { state, set, useS, toast } from '../store'; import { toggleMute, view, act, call, logoutAccount, logoutChar, pushChat } from '../game'; import { audio } from '../audio'; import { portraitUrl } from '../render';
+import { state, set, useS, toast } from '../store'; import { tutorialGo, toggleMute, view, act, call, logoutAccount, logoutChar, pushChat } from '../game'; import { audio } from '../audio'; import { portraitUrl } from '../render';
 import { GameCanvas } from './GameCanvas'; import { Bar, skillIcon, useTick, fmt, Icon } from './kit';
 import { Inventory, Character, MapPanel, QuestPanel } from './Panels1'; import { CraftPanel, PetsPanel, HousePanel, HousesList } from './Panels2'; import { GuildPanel, SocialPanel, MarketPanel, TradePanel, ProfilePanel, ArenaPanel } from './Panels3'; import { Dialog } from './Dialog';
 import { GeoScreen } from '../geo'; import { geoDo, geoBus } from '../geo/bus'; import { OptionsBody } from './Screens';
@@ -10,21 +11,22 @@ import { GeoPropertyPanel } from './GeoPropertyPanel';
 import { AdminPanel } from './AdminPanel'; import { AchievementPanel } from './Achievements'; import { BestiaryPanel } from './Bestiary'; import { EndgamePanel } from './Endgame';
 
 function Tutorial({ more }: { more: boolean }) {
-  const i = useS(x => x.tutorial); const walking = useS(x => x.geoWalking); const inScene = useS(x => x.inScene); const panel = useS(x => x.panel);
-  const go = (n: number) => { saveTutorial(n); set({ tutorial: n }); };
+  const i = useS(x => x.tutorial); const replay = useS(x => x.tutorialReplay); const walking = useS(x => x.geoWalking); const inScene = useS(x => x.inScene); const panel = useS(x => x.panel);
+  const char = useS(x => x.char); const mode = useS(x => x.geoMode);
+  const ctx = { walking, inScene, panel, more, char: char!, mode };
   useEffect(() => {
-    if (i < 0) return;
-    const n = advance(i, { walking, inScene, panel, more });
+    if (i < 0 || !char || replay) return;
+    const n = advance(i, ctx);
     if (n === i) return;
-    const t = setTimeout(() => { audio.sfx('notify'); go(n); }, 650);
+    const t = setTimeout(() => { audio.sfx(TUTORIAL_STEPS[i].sfx ?? 'notify'); buzz('tap'); tutorialGo(n); }, 650);
     return () => clearTimeout(t);
-  }, [i, walking, inScene, panel, more]);
-  if (i < 0 || !TUTORIAL_STEPS[i]) return null;
-  const st = TUTORIAL_STEPS[i]; const last = i + 1 >= TUTORIAL_STEPS.length; const auto = !!st.done;
-  return <div className="tutorial" role="dialog" aria-label="Einführung" aria-live="polite"><div className="b">{st.title}</div><div className="sm">{st.body}</div>
+  }, [i, replay, walking, inScene, panel, more, char]);
+  if (i < 0 || !char || !TUTORIAL_STEPS[i]) return null;
+  const st = TUTORIAL_STEPS[i]; const last = i + 1 >= TUTORIAL_STEPS.length; const auto = !!st.done && !replay;
+  return <div className="tutorial" role="dialog" aria-label="Einführung" aria-live="polite" data-step={st.id}><div className="b">{st.title}</div><div className="sm">{st.body(ctx)}</div>
     {auto && <div className="tut-hint">{st.hint}</div>}
     <div className="tut-dots" aria-hidden="true">{TUTORIAL_STEPS.map((x, k) => <i key={x.id} className={k < i ? 'd' : k === i ? 'c' : ''} />)}</div>
-    <div className="row"><span className="dim xs grow">{i + 1}/{TUTORIAL_STEPS.length}</span><button className="btn sm" onClick={() => go(-1)}>Überspringen</button>{(!auto || last) && <button className="btn sm pri" onClick={() => go(last ? -1 : i + 1)}>{last ? 'Los geht’s' : 'Weiter'}</button>}{auto && !last && <button className="btn sm" onClick={() => go(i + 1)}>Schritt überspringen</button>}</div></div>;
+    <div className="row"><span className="dim xs grow">{i + 1}/{TUTORIAL_STEPS.length}</span><button className="btn sm" onClick={() => tutorialGo(-1, true)}>{replay ? 'Beenden' : 'Alles überspringen'}</button>{(!auto || last) && <button className="btn sm pri" onClick={() => tutorialGo(last ? -1 : i + 1)}>{last ? 'Los geht’s' : 'Weiter'}</button>}{auto && !last && <button className="btn sm" onClick={() => tutorialGo(i + 1)}>Schritt überspringen</button>}</div></div>;
 }
 /** Android-Zurück-Taste/Wischgeste schließt Fenster statt die App zu verlassen. */
 function useBackClose(open: boolean, close: () => void) {

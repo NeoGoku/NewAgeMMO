@@ -5,6 +5,7 @@ import { state, set, toast, saveSettings } from './store';
 import { audio } from './audio';
 import { perf, notifyPerf } from './perf';
 import { buzz } from './haptic';
+import { stepOf, TUTORIAL_LENGTH } from './tutorial';
 import { accountRequest, initializeAccountClient, supabase, type AccountReply } from './account';
 
 export const view = { snap: null as any, prev: null as any, snapAt: 0, me: '' as string, evts: [] as any[], mobs: new Map<string, any>() };
@@ -113,7 +114,7 @@ export function startAccount() {
 }
 
 export async function enterGame(id: string): Promise<string | null> {
-  const r = await net.req('enter', { id }); if (r.t === 'err') return r.err; view.me = id; set({ char: r.char, loc: r.loc, screen: 'game', chat: [], dialog: null, panel: null, snap: null, died: null, travel: null, house: null, party: null, guild: null }); audio.startMusic(themeOf(r.loc)); net.send('guildInfo'); net.send('friends');
+  const r = await net.req('enter', { id }); if (r.t === 'err') return r.err; view.me = id; set({ char: r.char, tutorial: stepOf(r.char), tutorialReplay: false, loc: r.loc, screen: 'game', chat: [], dialog: null, panel: null, snap: null, died: null, travel: null, house: null, party: null, guild: null }); audio.startMusic(themeOf(r.loc)); net.send('guildInfo'); net.send('friends');
   if (r.away > 60000) toast(`Willkommen zurück! Du warst ${Math.round(r.away / 60000)} Min. weg.`); return null;
 }
 export async function logoutChar() { const r = await net.req('logout'); if (r.t === 'err') { toast(r.err); return false; } set({ screen: 'chars', chars: r.chars, char: null, snap: null, panel: null, dialog: null }); stopGameAudio(); return true; }
@@ -246,7 +247,7 @@ net.on((m: Msg) => {
       break;
     }
     case 'geo': if (state.screen === 'game' && !state.inScene && m.me?.mode === 'virtual' && m.me?.dest) audio.sfx('step'); break;
-    case 'char': set({ char: m.c }); break;
+    case 'char': set({ char: m.c, ...(state.tutorialReplay ? {} : { tutorial: stepOf(m.c) }) }); break;
     case 'enter': { view.snap = null; view.evts = []; set({ loc: m.loc, travel: null, dialog: null, died: null, house: null, inScene: false }); audio.startMusic(themeOf(m.loc)); break; }
     case 'scene': { if (m.on) { view.snap = null; view.evts = []; audio.sfx('travel'); } else audio.setCombat(false); set({ inScene: !!m.on, dialog: m.on ? null : state.dialog, panel: null }); break; }
     case 'chat': pushChat(m); if (m.ch === 'whisper' || m.ch === 'boss' || m.ch === 'party') audio.sfx(m.ch === 'boss' ? 'boss' : 'chat'); if (m.ch === 'loot') toast(m.text, 'loot'); if (m.ch === 'quest') toast(m.text, 'quest'); break;
@@ -279,3 +280,11 @@ export function applySettings() { const s = state.settings; audio.setVolumes({ m
 export function toggleMute() { audio.unlock(); set({ settings: { ...state.settings, muted: !state.settings.muted } }); applySettings(); }
 // Gespeicherte Einstellungen gelten schon vor dem ersten Tippen (Entsperren folgt per Geste).
 { const s = state.settings; audio.setVolumes({ master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx, ui: s.ui }); audio.muted = s.muted; perf.setUserSaver(s.saver); }
+
+/** Einführung: Schritt speichern (Server, geräteübergreifend) oder beenden/überspringen. Wiederholung läuft nur lokal und ohne Belohnungen. */
+export function tutorialGo(n: number, skip = false) {
+  if (state.tutorialReplay) { set({ tutorial: n, tutorialReplay: n >= 0 }); return; }
+  set({ tutorial: n });
+  if (skip) act('tutSkip'); else act('tutStep', { step: n < 0 ? TUTORIAL_LENGTH : n });
+}
+export function tutorialReplay() { set({ tutorial: 0, tutorialReplay: true, panel: null, navPanel: '' }); }

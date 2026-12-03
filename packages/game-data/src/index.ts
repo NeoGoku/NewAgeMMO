@@ -36,3 +36,5 @@ export function validateData(): string[] {
 }
 export * from './geo';
 export * from './progression';
+
+export * from './tutorial';

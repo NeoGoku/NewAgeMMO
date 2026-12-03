@@ -1,12 +1,11 @@
 import { buzz } from '../haptic';
-import { saveTutorial } from '../tutorial';
 import React, { useEffect, useRef, useState } from 'react';
 import { CLASS_IDS, CLASS_BASE, ATTRS, ATTR_NAMES, NAME_RE, type ClassId, type Look } from '@nam/shared'; import { CLASSES } from '@nam/game-data';
 import { drawBackground, drawCharacter, portraitUrl, drawWeather } from '../render'; import { audio } from '../audio';
 import { UpdatePanel } from './UpdatePanel';
 import { state, set, useS, saveSettings } from '../store';
 import { PASSWORD_MIN, supabase } from '../account';
-import { accountLogin, enterGame, logoutAccount, applySettings, call, renewRecoveryCodes } from '../game';
+import { accountLogin, enterGame, logoutAccount, applySettings, tutorialReplay, call, renewRecoveryCodes } from '../game';
 import { Icon } from './kit';
 function useCanvas(draw: (c: CanvasRenderingContext2D, w: number, h: number, t: number) => void, deps: any[] = []) {
   const ref = useRef<HTMLCanvasElement>(null); const fn = useRef(draw); fn.current = draw;
@@ -166,7 +165,7 @@ export function OptionsBody() {
     <div className="row"><span className="grow">Ton stummschalten</span><button className={`btn sm${s.muted ? ' on' : ''}`} aria-pressed={s.muted} onClick={() => up({ muted: !s.muted })}>{s.muted ? 'Stumm' : 'An'}</button></div>
     <div className="row"><span className="grow">Vibration</span><button className={`btn sm${s.vibrate ? ' on' : ''}`} aria-pressed={s.vibrate} onClick={() => { up({ vibrate: !s.vibrate }); if (!s.vibrate) buzz('tap'); }}>{s.vibrate ? 'An' : 'Aus'}</button></div>
     <div><div className="row"><span className="grow">Akkusparmodus</span><button className={`btn sm${s.saver ? ' on' : ''}`} aria-pressed={s.saver} onClick={() => up({ saver: !s.saver })}>{s.saver ? 'An' : 'Aus'}</button></div><div className="dim xs">Senkt Auflösung und Effekte und schaltet Vibration ab. Unter 20 % Akku greift die Absenkung automatisch.</div></div>
-    <div className="row"><span className="grow">Einführung</span><button className="btn sm" onClick={() => { saveTutorial(0); set({ tutorial: 0, panel: null, navPanel: '' }); }}>Wiederholen</button></div>
+    <div className="row"><span className="grow">Einführung</span><button className="btn sm" onClick={() => tutorialReplay()}>Wiederholen</button></div>
     <div className="row"><span className="grow">Schadenszahlen anzeigen</span><button className={`btn sm${s.showDmg ? ' on' : ''}`} onClick={() => up({ showDmg: !s.showDmg })}>{s.showDmg ? 'An' : 'Aus'}</button></div>
     <div className="row"><span className="grow">Bildschirmwackeln</span><button className={`btn sm${s.shake ? ' on' : ''}`} onClick={() => up({ shake: !s.shake })}>{s.shake ? 'An' : 'Aus'}</button></div>
     <div className="row"><span className="grow">Grafikqualität (Partikel)</span><button className="btn sm" onClick={() => up({ quality: s.quality === 'high' ? 'low' : 'high' })}>{s.quality === 'high' ? 'Hoch' : 'Niedrig (Akku)'}</button></div>

@@ -198,3 +198,6 @@ button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
 @keyframes tutpulse{50%{box-shadow:0 0 0 2px var(--cy),0 0 4px #35e0ff44}}
 @media (prefers-reduced-motion:reduce){.navbar button.tut-hl{animation:none}}
 .navbar button:active,.pill-btn:active,.skillbar button:active{transform:scale(.94);transition:transform .06s}
+.tut-glow{filter:drop-shadow(0 0 6px #5ef2ff) drop-shadow(0 0 12px #5ef2ffaa);animation:tutpulse2 1.4s ease-in-out infinite}
+@keyframes tutpulse2{50%{filter:drop-shadow(0 0 2px #5ef2ff88)}}
+@media (prefers-reduced-motion:reduce){.tut-glow{animation:none}}
