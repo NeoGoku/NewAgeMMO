@@ -2,7 +2,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body,#root{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer}input,select{font:inherit;user-select:text;-webkit-user-select:text}
-.app{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden}canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
+.shell{position:fixed;inset:0 0 var(--kb,0px) 0;overflow:hidden;background:var(--bg)}.app{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}.shell>.app{position:absolute}canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .btn{background:linear-gradient(#27406e,#162548);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:40px;color:var(--txt);box-shadow:0 2px 10px #0006,inset 0 1px #fff2;transition:.12s}
 .btn:hover{border-color:var(--cy);box-shadow:0 0 14px #35e0ff55}.btn:active{transform:scale(.97)}.btn.pri{background:linear-gradient(#2fb4d6,#1b6f94);border-color:#7fe9ff}.btn.dng{background:linear-gradient(#a8283a,#5d1220)}.btn.sm{padding:5px 9px;min-height:30px;font-size:12px}.btn[disabled]{opacity:.45;pointer-events:none}.btn.on{border-color:var(--grn);box-shadow:0 0 12px #5ee06a66}
 .row{display:flex;gap:8px;align-items:center}.col{display:flex;flex-direction:column;gap:8px}.grow{flex:1;min-width:0}.wrap{flex-wrap:wrap}.dim{color:var(--dim)}.gold{color:var(--gold)}.err{color:var(--red)}.ok{color:var(--grn)}.c{text-align:center}.sm{font-size:12px}.xs{font-size:11px}.b{font-weight:700}
@@ -88,11 +88,8 @@ input[type=range]{width:100%;accent-color:var(--cy)}
 .property-filter-fields input,.property-filter-fields select{width:100%;min-width:0;min-height:34px;padding:4px 6px}
 .property-filter-actions{display:flex;flex-wrap:wrap;gap:6px}
 /* ---- iOS/Mobil-Härtung: dynamische Viewport-Höhe, Tastatur, Safe Areas ---- */
-:root{--app-h:100dvh}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-html,body,#root{height:var(--app-h);overscroll-behavior:none}
-.app{height:var(--app-h)}
-@supports not (height:100dvh){:root{--app-h:100vh}}
+html,body,#root{overscroll-behavior:none}
 /* 16px verhindert das automatische Hineinzoomen von iOS Safari beim Fokussieren */
 input,select,textarea{font-size:16px;-webkit-appearance:none;appearance:none;touch-action:manipulation}
 input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto}
