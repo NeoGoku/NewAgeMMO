@@ -147,7 +147,7 @@ export function CharCreate() {
       <div className="dim sm">Hautton</div><div className="row wrap">{SKIN.map(c => <div key={c} className={`swatch${look.skin === c ? ' on' : ''}`} style={{ background: c }} onClick={() => setLook(l => ({ ...l, skin: c }))} />)}</div>
       {err && <div className="err" role="alert">{err}</div>}<div className="col ccact"><button className="btn pri" disabled={busy} onClick={create}>{busy ? 'Erstelle…' : `✔ Charakter erstellen (Platz ${slot + 1})`}</button><button className="btn sm" onClick={() => set({ screen: 'chars' })}>← Abbrechen</button></div></div></div></div></div>;
 }
-const VOLUMES = [['master', 'Gesamtlautstärke'], ['music', 'Musik'], ['ambience', 'Umgebungsgeräusche'], ['sfx', 'Soundeffekte']] as const;
+const VOLUMES = [['master', 'Gesamtlautstärke'], ['music', 'Musik'], ['ambience', 'Umgebung (Wetter, Ort)'], ['sfx', 'Effekte (Kampf, Zauber, Beute)'], ['ui', 'Oberfläche']] as const;
 
 export function OptionsBody() {
   const s = useS(x => x.settings);
@@ -159,8 +159,9 @@ export function OptionsBody() {
   return <div className="col">{VOLUMES.map(([key, label]) => <label key={key}>
     <span className="row"><span className="grow">{label}</span><span className="dim" aria-hidden="true">{Math.round(s[key] * 100)}%</span></span>
     <input type="range" min={0} max={1} step={.05} value={s[key]} onChange={e => up({ [key]: +e.target.value })}
-      onPointerUp={key === 'sfx' ? () => { audio.unlock(); audio.sfx('click'); } : undefined} />
+      onPointerUp={key === 'sfx' ? () => { audio.unlock(); audio.sfx('hit'); } : key === 'ui' ? () => { audio.unlock(); audio.sfx('click'); } : undefined} />
   </label>)}
+    <div className="row"><span className="grow">Ton stummschalten</span><button className={`btn sm${s.muted ? ' on' : ''}`} aria-pressed={s.muted} onClick={() => up({ muted: !s.muted })}>{s.muted ? 'Stumm' : 'An'}</button></div>
     <div className="row"><span className="grow">Schadenszahlen anzeigen</span><button className={`btn sm${s.showDmg ? ' on' : ''}`} onClick={() => up({ showDmg: !s.showDmg })}>{s.showDmg ? 'An' : 'Aus'}</button></div>
     <div className="row"><span className="grow">Bildschirmwackeln</span><button className={`btn sm${s.shake ? ' on' : ''}`} onClick={() => up({ shake: !s.shake })}>{s.shake ? 'An' : 'Aus'}</button></div>
     <div className="row"><span className="grow">Grafikqualität (Partikel)</span><button className="btn sm" onClick={() => up({ quality: s.quality === 'high' ? 'low' : 'high' })}>{s.quality === 'high' ? 'Hoch' : 'Niedrig (Akku)'}</button></div>

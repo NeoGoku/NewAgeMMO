@@ -152,6 +152,17 @@ try {
     }
   }
   console.log('✓ Viewport: App und Navigation füllen alle Größen/Ausrichtungen/Skalierungen');
+  const mute = page.getByTestId('mute-toggle');
+  await mute.waitFor({ timeout: 15000 });
+  await mute.click();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('nam.settings')).muted), true, 'Stumm wird gespeichert');
+  assert.equal(await mute.getAttribute('aria-pressed'), 'true');
+  await mute.click();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('nam.settings')).muted), false);
+  await page.waitForTimeout(1500);
+  const audioReq = await page.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.includes('/audio/')).length);
+  assert.ok(audioReq > 0 && audioReq < 40, `Audio wird nach der Geste lazy vorgeladen (${audioReq} Dateien)`);
+  console.log('✓ Audio: HUD-Stummschalter persistiert, Effekte lazy geladen');
   console.log('✓ Keine Skriptfehler');
 } catch (e) { try { console.log('PAGE:', (await ctxPage?.innerText('body'))?.slice(0, 400), '\nERRORS:', errorsRef.join('|')); } catch { /* */ } console.log(glog.split('\n').filter(l => /error/i.test(l)).slice(-5).join('\n')); throw e; }
 finally { await browser?.close(); await vite.close(); game.kill(); }

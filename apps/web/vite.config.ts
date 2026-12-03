@@ -18,6 +18,8 @@ export default defineConfig({
     globPatterns: ['**/*.{svg,png,jpg,webp,geojson,pbf}', 'braunschweig-walking.json'], globIgnores: ['**/index.html', '**/404.html', '**/version.json'],
     maximumFileSizeToCacheInBytes: 5e6, importScripts: ['sw-migration.js'], skipWaiting: true, clientsClaim: true, cleanupOutdatedCaches: true, navigateFallback: null,
     runtimeCaching: [
+      // Audio wird erst bei Bedarf geladen und danach dauerhaft zwischengespeichert (Dateien sind versioniert über den Build-Hash der App, Inhalte ändern sich selten).
+      { urlPattern: ({ url }: { url: URL }) => /\/audio\/.+\.mp3$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'nam-audio-v1', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 90 } } },
       { urlPattern: ({ url }: { url: URL }) => url.pathname.endsWith('/version.json'), handler: 'NetworkOnly', options: { fetchOptions: { cache: 'no-store' } } },
       { urlPattern: ({ request }: { request: Request }) => request.mode === 'navigate', handler: 'NetworkOnly', options: { fetchOptions: { cache: 'no-store' } } }
     ]
