@@ -7,3 +7,4 @@ export { drawNode, drawHotspot, drawLink } from './world';
 export { drawFx, drawFloatText, drawBar, drawNameplate } from './fx';
 export { drawFurniture, drawRoom, roomGrid } from './furniture';
 export { iconVersion, onIconsReady, iconUrl, portraitUrl, petIconUrl, mobIconUrl } from './icons';
+export { spritesReady, onSpritesReady, loadSprites } from './sprites';

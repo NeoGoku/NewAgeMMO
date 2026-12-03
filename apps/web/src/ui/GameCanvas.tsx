@@ -38,7 +38,7 @@ export function GameCanvas() {
           items.push({ y: d.y, draw: () => { const s = sc(d.y, h) * 1.05; const px = X(d.x), py = Y(d.y); const isT = target === p.id; if (isT) ring(ctx, px, py, s, now, '#5ee06a');
             if (p.pet) drawPet(ctx, px - 36 * s * d.face, py + 3 * s, s * .75, p.pet, '#fff', 0, now);
             for (const sm of (p.sum || '').split(',').filter(Boolean)) drawSummon(ctx, px + 44 * s * -d.face, py - 4 * s, s * .9, sm, (({ wolf: '#9fd0ff', phoenix: '#ff8a3d', golem: '#9a8a70', drake: '#ff4d3d', titan: '#7fe0ff' }) as any)[sm] || '#fff', now, 0);
-            drawCharacter(ctx, px, py, s, { cls: p.cls, look: p.look, eq: p.eq, facing: d.face, t: now, moving: mv, attack: d.atk, emote: p.emote, mount: !!p.eq?.mount, hp: p.hp / p.maxHp, dead: (p as any).dead });
+            drawCharacter(ctx, px, py, s, { cls: p.cls, look: p.look, eq: p.eq, facing: d.face, t: now, moving: mv, attack: d.atk, flash: d.flash, emote: p.emote, mount: !!p.eq?.mount, hp: p.hp / p.maxHp, dead: (p as any).dead });
             drawBar(ctx, px - 26 * s, py - 104 * s, 52 * s, 6 * s, p.hp / p.maxHp, p.id === view.me ? '#5ee06a' : p.party ? '#4aa8ff' : '#ff8a3d'); drawNameplate(ctx, p.name, px, py - 108 * s, p.id === view.me ? '#7fe9ff' : '#fff', p.guild ? `<${p.guild}> Lv${p.lvl}` : `Lv${p.lvl}`);
             hits.current.push({ k: 'pl', id: p.id, x: px - 26 * s, y: py - 100 * s, w: 52 * s, h: 104 * s }); } }); }
         for (const id of [...disp.keys()]) if (!seen.has(id) && !id.startsWith('m') && now - disp.get(id)!.seen > 800) disp.delete(id);

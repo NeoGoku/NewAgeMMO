@@ -41,6 +41,7 @@ try {
     let rid = 1e6; window.__rpc = (t, f = {}) => new Promise(res => { const id = ++rid; const sock = window.__ws.at(-1); const h = e => { const m = JSON.parse(e.data); if (m.rid === id) { sock.removeEventListener('message', h); res(m); } }; sock.addEventListener('message', h); sock.send(JSON.stringify({ t, rid: id, ...f })); });
   });
   const page = await ctx.newPage();
+  const atlasResponses = []; page.on('response', r => { if (/dcss-atlas\.png/.test(r.url())) atlasResponses.push(r.status()); });
   const errors = errorsRef; ctxPage = page;
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|tile|WebGL|GL |fetch|CORS|ServiceWorker|unsupported MIME/i.test(m.text())) errors.push('console: ' + m.text()); });
@@ -116,6 +117,23 @@ try {
   await page.locator('.navbar').waitFor({ timeout: 20000 });
   assert.equal((await page.evaluate(() => window.__rpc('ping'))).t, 'ok', 'Ping nach Wiederverbindung');
   console.log('✓ Wiederverbindung nach toter Verbindung (Ping-Erkennung, erneuter Spielstart)');
+  // Sprites: Atlas wurde lazy geladen; alle Monsterarten, Klassen, Pets und NPCs zeichnen tatsächlich Pixel (kein Rückfall auf Platzhalter).
+  assert.ok(atlasResponses.includes(200), 'Sprite-Atlas geladen');
+  const sprite = await page.evaluate(async () => {
+    const r = await import('/src/render/index.ts'); const g = await import('/src/render/sprites.ts');
+    await new Promise(res => { const t = setInterval(() => { if (r.spritesReady()) { clearInterval(t); res(1); } }, 50); });
+    const cv = document.createElement('canvas'); cv.width = 400; cv.height = 400; const ctx = cv.getContext('2d');
+    const px = () => { const d = ctx.getImageData(0, 0, 400, 400).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n; };
+    const kinds = ['rat','wolf','bird','boar','spider','wisp','golem','bear','drake','thug','soldier','drone','bot','turret','mech','assassin','cultist','imp','hound','fiend','demon','wraith','elemental','dragon','seraph','titan','voidheart'];
+    const missing = []; for (const k of kinds) { ctx.clearRect(0, 0, 400, 400); if (!g.hasMobSprite(k)) { missing.push(k); continue; } r.drawMob(ctx, 200, 380, 1, { kind: k, color: '#c04030', scale: 1 }, { t: 0, flash: 0, attack: 0, dead: 0, facing: 1 }); if (px() < 80) missing.push(k + '(leer)'); }
+    const look = { gender: 'f', face: 1, body: 1, hair: 3, hairColor: '#aa3311', tattoo: 0, skin: '#e0b090' };
+    for (const cls of ['dark_mage','light_mage','archer','shield_sword','dual_sword','healer','summoner','tank']) { for (const [attack, dead] of [[0, false], [.5, false], [0, true]]) { ctx.clearRect(0, 0, 400, 400); r.drawCharacter(ctx, 200, 380, 1, { cls, look, eq: { weapon: `w_${cls}_3`, chest: 'a_chest_plate_5' }, facing: 1, t: 500, moving: false, attack, dead }); if (px() < 150) missing.push(cls + (dead ? '-tot' : attack ? '-schlag' : '')); } }
+    for (const sp of ['rat','fox','owl','cat','wolfpup','boarlet','sprite','golemling','drakelet','phoenixling','slime','botling']) { ctx.clearRect(0, 0, 400, 400); r.drawPet(ctx, 200, 380, 1, sp, '', 1, 0); if (px() < 40) missing.push('pet:' + sp); }
+    ctx.clearRect(0, 0, 400, 400); r.drawHotspot(ctx, 'person', 200, 380, 1, 0, false, 'Mira', '#ffb0c0'); if (px() < 150) missing.push('npc');
+    return missing;
+  });
+  assert.deepEqual(sprite, [], 'Sprites fehlen/leer: ' + sprite.join(','));
+  console.log('✓ Sprites: Atlas lazy geladen, 27 Monsterarten, 8 Klassen (Idle/Schlag/Tod), Pets und NPCs zeichnen');
   // Viewport-Regression: Navigation klebt am sichtbaren unteren Rand, keine leere Fläche – für alle Größen, Ausrichtungen, UI-Skalierungen und Toolbar-Änderungen.
   const fills = async label => {
     const r = await page.evaluate(() => { const b = (q) => document.querySelector(q)?.getBoundingClientRect(); const a = b('.app'), n = b('.navbar');

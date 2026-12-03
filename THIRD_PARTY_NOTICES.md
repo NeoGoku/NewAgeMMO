@@ -38,3 +38,4 @@ Alle Layer-Definitionen (`apps/web/src/geo/styles/*.ts`), Piktogramme (Linien-Gl
 ## Phase 2 – Grafik
 - **game-icons.net** (CC BY 3.0, https://creativecommons.org/licenses/by/3.0/): Symbole von Lorc, Delapouite, Irongamer und Willdabeast als Pfade in `apps/web/src/render/glyphs.ts`; Änderungen: Einfärbung, Beleuchtung, Skalierung, Kontur. Quelle: https://game-icons.net und https://github.com/game-icons/icons.
 - **Rajdhani** (SIL OFL 1.1, © 2014 Indian Type Foundry): `apps/web/public/fonts/rajdhani-SemiBold.woff2`, `rajdhani-Bold.woff2` (Latin-Teilmenge, WOFF2). Lizenztext: https://github.com/google/fonts/blob/main/ofl/rajdhani/OFL.txt
+- **Dungeon Crawl Stone Soup Tiles** (CC0 1.0, OpenGameArt – https://opengameart.org/content/dungeon-crawl-32x32-tiles): 772 Sprites für Figuren, Monster und Begleiter als Atlas `apps/web/public/sprites/dcss-atlas.png`; Änderungen: Auswahl, Packen, Einfärbung, Kontur, Animation zur Laufzeit.

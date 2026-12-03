@@ -178,3 +178,5 @@ Sitzungsprüfung ausfalltolerant, prototypsichere Datentabellen, Wiederverbindun
 - Phase 1 (Stabilität/Performance): siehe `docs/ROADMAP.md`. Automatisiert geprüft: GPS-Filter und Grafikstufen (Unit), Protokollversion/Ping/Offline-Reise (Server), Viewport/Spielablauf (Browser). Nicht geprüft: Messwerte auf echten Geräten.
 
 - Phase 2 (Grafik): siehe `docs/ROADMAP.md`. Item-/Skill-Icons nutzen lizenzierte Glyphen; Karten-Stil „Arcane Tactical“ ergänzt. Figuren/Monster bleiben prozedural.
+
+- Phase 2 vollständig: Figuren/Monster/NPCs/Pets zeichnen aus dem CC0-Sprite-Atlas (modular, animiert); Reittiere bleiben prozedural.

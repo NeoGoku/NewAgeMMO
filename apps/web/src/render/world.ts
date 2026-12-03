@@ -1,4 +1,5 @@
 import { Ctx, TAU, blob, poly, glow, shade, mix, alpha, lg, clamp, gray, rr, pr, star } from './util';
+import { drawSpriteNpc } from './sprites';
 
 const sin = Math.sin, cos = Math.cos;
 /* ---------- Ressourcenpunkte ---------- */
@@ -51,8 +52,10 @@ const stall = (c: Ctx, t: number, x: number, w: number, c1: string, c2: string, 
   awn(c, x, -70, w, c1, c2); for (let i = 0; i < 4; i++) { blob(c, x + 14 + i * ((w - 28) / 3), -34, 6, 6, i % 2 ? goods : shade(goods, .25)); }
   glow(c, x + w / 2, -56, w * .5, '#ffd890', .22); void t;
 };
+let npcLabel = '';
 const person: HDraw = (c, t, hv, col) => {
   const b = sin(t / 600) * 1, cc = col || '#7a8cff'; glow(c, 0, -40, 40, cc, hv ? .5 : .22);
+  if (npcLabel) { const r = drawSpriteNpc(c, 1, npcLabel, cc, false, t); if (r) return [r.w, r.h]; }
   c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 1, 16, 5, 0, 0, TAU); c.fill();
   c.fillStyle = lg(c, 0, -52, 0, 0, 0, shade(cc, .15), 1, shade(cc, -.55)); c.beginPath(); c.moveTo(-9, -50 + b); c.quadraticCurveTo(-18, -22, -15, 0); c.lineTo(15, 0); c.quadraticCurveTo(18, -22, 9, -50 + b); c.closePath(); c.fill(); c.strokeStyle = shade(cc, -.75); c.lineWidth = 1.4; c.stroke();
   c.fillStyle = lg(c, -10, -76, 10, -54, 0, shade(cc, .3), 1, shade(cc, -.5)); c.beginPath(); c.arc(0, -62 + b, 12, 0, TAU); c.fill(); c.stroke();
@@ -145,7 +148,7 @@ const H: Record<string, HDraw> = {
   },
 };
 export function drawHotspot(ctx: Ctx, art: string, x: number, y: number, scale: number, t: number, hover: boolean, label: string, color?: string): { x: number; y: number; w: number; h: number } {
-  const fn = H[art] || H.shop; const hv = hover ? 1.04 : 1;
+  const fn = H[art] || H.shop; const hv = hover ? 1.04 : 1; npcLabel = art === 'person' ? label || 'npc' : '';
   ctx.save(); ctx.translate(x, y); ctx.scale(scale * hv, scale * hv);
   ctx.fillStyle = 'rgba(0,0,0,.3)'; if (art !== 'person') { ctx.beginPath(); ctx.ellipse(0, 1, 50, 7, 0, 0, TAU); ctx.fill(); }
   const [w, h] = fn(ctx, t, hover, color || '');
