@@ -13,6 +13,7 @@ import { startTravel, teleportTo, joinLoc } from './world';
 import { acceptQuest, turnIn, availableAt, readyAt, questEvent, dailyReset } from './quests';
 import { guildQuestAdd } from './guild-quest';
 import { regionalNpcNearby } from './geo-world';
+import { mentorNearby } from './tutorial-camp';
 type HandlerResult = string | null | void | Record<string, any>;
 export type Handler = (p: Player, m: any, receivedAt?: number) => HandlerResult | Promise<HandlerResult>;
 export const H: Record<string, Handler> = {};
@@ -126,7 +127,7 @@ const npcHere = (p: Player, id: string) => {
   if (!g?.on || p.inScene) return npc.loc === p.loc ? npc : null;
   if (!g.has) return null;
   const [lat, lon] = placeNear(npc.loc, 'npc:' + npc.id);
-  return haversine(g.lat, g.lon, lat, lon) <= 260 || regionalNpcNearby(id, g.lat, g.lon, 160) ? npc : null;
+  return haversine(g.lat, g.lon, lat, lon) <= 260 || regionalNpcNearby(id, g.lat, g.lon, 160) || mentorNearby(p, id) ? npc : null;
 };
 const miraRadio = (p: Player, id: string) => id === 'mira' && p.geo?.on && p.geo.has && !p.inScene && !p.houseId;
 

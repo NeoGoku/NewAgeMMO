@@ -2,23 +2,23 @@ import { useSyncExternalStore } from 'react';
 import type { Character, StateMsg } from '@nam/shared';
 import { defaultPropertyFilters, type PropertyFilters } from './geo/property-filter';
 export interface Toast { id: number; text: string; kind: string }
-export interface Settings { master: number; music: number; ambience: number; sfx: number; ui: number; muted: boolean; showDmg: boolean; uiScale: number; quality: 'low' | 'high'; mapQuality: 'auto' | 'low' | 'medium' | 'high'; shake: boolean }
+export interface Settings { master: number; music: number; ambience: number; sfx: number; ui: number; muted: boolean; vibrate: boolean; saver: boolean; showDmg: boolean; uiScale: number; quality: 'low' | 'high'; mapQuality: 'auto' | 'low' | 'medium' | 'high'; shake: boolean }
 export interface S {
   newCodes: string[] | null; recoveryCodes: number;
   inScene: boolean; geoMode: string; geoWalking: boolean; navPanel: string; hudChat: boolean;
   propertyFilters: PropertyFilters;
   screen: 'auth' | 'chars' | 'create' | 'options' | 'game'; user: string; chars: any[]; createSlot: number; char: Character | null; loc: string; snap: StateMsg | null;
   chat: { ch: string; from: string; text: string; at: number; to?: string; cls?: string }[]; dialog: any; panel: string | null; toasts: Toast[]; invites: any[]; party: any; guild: any; guildList: any[]; friends: any[]; market: any; houses: any; house: any; visitors: any[]; trade: any; profile: any;
-  settings: Settings; conn: 'ok' | 'lost' | 'connecting'; travel: { to: string; ms: number; start: number; from: string } | null; died: { until: number } | null; autoFarm: number; target: any; admin: boolean; selected: any; stationProf: string | null; tracked: string | null; menuOpen: boolean; combatLog: string[]; levelUp: number; fps: number;
+  settings: Settings; conn: 'ok' | 'lost' | 'connecting'; travel: { to: string; ms: number; start: number; from: string } | null; died: { until: number } | null; autoFarm: number; target: any; admin: boolean; selected: any; stationProf: string | null; tracked: string | null; menuOpen: boolean; combatLog: string[]; levelUp: number; fps: number; tutorial: number; tutorialReplay: boolean;
 }
 const load = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } };
-const settings = load<Settings>('nam.settings', { master: .8, music: .5, ambience: .5, sfx: .8, ui: .6, muted: false, showDmg: true, uiScale: 1, quality: 'high', mapQuality: 'auto', shake: true });
+const settings = load<Settings>('nam.settings', { master: .8, music: .5, ambience: .5, sfx: .8, ui: .6, muted: false, vibrate: true, saver: false, showDmg: true, uiScale: 1, quality: 'high', mapQuality: 'auto', shake: true });
 export const state: S = {
   newCodes: null, recoveryCodes: 0,
   inScene: false, geoMode: 'virtual', geoWalking: false, navPanel: '', hudChat: false,
   propertyFilters: defaultPropertyFilters,
   screen: 'auth', user: '', chars: [], createSlot: 0, char: null, loc: 'aurelia_plaza', snap: null, chat: [], dialog: null, panel: null, toasts: [], invites: [], party: null, guild: null, guildList: [], friends: [], market: null, houses: null, house: null, visitors: [], trade: null, profile: null,
-  settings, conn: 'ok', travel: null, died: null, autoFarm: 0, target: null, admin: false, selected: null, stationProf: null, tracked: null, menuOpen: true, combatLog: [], levelUp: 0, fps: 60,
+  settings, conn: 'ok', travel: null, died: null, autoFarm: 0, target: null, admin: false, selected: null, stationProf: null, tracked: null, menuOpen: true, combatLog: [], levelUp: 0, fps: 60, tutorial: -1, tutorialReplay: false,
 };
 const subs = new Set<() => void>(); let ver = 0; const cache = new Map<(s: S) => any, { v: number; r: any }>();
 export function set(patch: Partial<S>) { Object.assign(state, patch); ver++; subs.forEach(f => f()); }

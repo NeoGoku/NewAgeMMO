@@ -163,6 +163,29 @@ try {
   const audioReq = await page.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.includes('/audio/')).length);
   assert.ok(audioReq > 0 && audioReq < 40, `Audio wird nach der Geste lazy vorgeladen (${audioReq} Dateien)`);
   console.log('✓ Audio: HUD-Stummschalter persistiert, Effekte lazy geladen');
+  // Phase 4: Zurück-Geste schließt Fenster, Einführung ist bedienbar
+  await page.locator('.navbar button', { hasText: 'Inventar' }).click();
+  await page.waitForSelector('.panel, .win, [role="dialog"]:not(.tutorial)', { timeout: 5000 }).catch(() => {});
+  const openBefore = await page.evaluate(() => document.querySelectorAll('.panel, .win').length);
+  await page.goBack().catch(() => {});
+  await page.waitForTimeout(400);
+  const openAfter = await page.evaluate(() => document.querySelectorAll('.panel, .win').length);
+  assert.ok(openBefore > openAfter, `Zurück schließt das Fenster (${openBefore} -> ${openAfter})`);
+  assert.ok(await page.locator('.navbar').isVisible(), 'App bleibt nach Zurück im Spiel');
+  console.log('✓ Zurück-Taste schließt Fenster, App bleibt geöffnet');
+  // Phase 4: Einführung ist serverseitig persistent; Überspringen gilt dauerhaft
+  assert.ok(await page.locator('.tutorial').first().isVisible(), 'Einführung erscheint bei neuer Figur');
+  const stepBefore = await page.locator('.tutorial').first().getAttribute('data-step');
+  await page.locator('.tutorial button', { hasText: 'Weiter' }).first().click().catch(() => {});
+  await page.reload(); await page.getByText('Flowheld').first().click(); await page.getByRole('button', { name: /Spielen/ }).click(); await page.locator('.navbar').waitFor({ timeout: 30000 });
+  await page.locator('.tutorial').first().waitFor({ timeout: 10000 });
+  const stepAfter = await page.locator('.tutorial').first().getAttribute('data-step');
+  assert.notEqual(stepAfter, stepBefore === 'welcome' ? 'welcome' : '__none__', 'Schritt bleibt nach Neuladen erhalten (' + stepBefore + ' -> ' + stepAfter + ')');
+  await page.locator('.tutorial button', { hasText: 'Alles überspringen' }).first().click();
+  await page.reload(); await page.getByText('Flowheld').first().click(); await page.getByRole('button', { name: /Spielen/ }).click(); await page.locator('.navbar').waitFor({ timeout: 30000 });
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator('.tutorial').count(), 0, 'Überspringen gilt auch nach Neuladen');
+  console.log('✓ Einführung: Schritt und Überspringen serverseitig gespeichert');
   console.log('✓ Keine Skriptfehler');
 } catch (e) { try { console.log('PAGE:', (await ctxPage?.innerText('body'))?.slice(0, 400), '\nERRORS:', errorsRef.join('|')); } catch { /* */ } console.log(glog.split('\n').filter(l => /error/i.test(l)).slice(-5).join('\n')); throw e; }
 finally { await browser?.close(); await vite.close(); game.kill(); }

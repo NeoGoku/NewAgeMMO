@@ -127,3 +127,7 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 ## Phase 3 (Roadmap) – Audio & Atmosphäre
 - [fertig] Neue Audio-Engine (`apps/web/src/audio.ts`), CC0-Assets (`scripts/build-audio.py`), HUD-Stummschalter, 5 Lautstärkeregler, dynamische Musik/Umgebung, Mobile-Lebenszyklus, Cache; Test `apps/web/tests/audio.ts`.
 - [offen] Geräteabnahme (Android/iOS-Unterbrechungen, Akku), eigene Musik/Sprachausgabe, Wetter-Donner, Pet-Begleiter-Laute im Kampf.
+
+## Phase 4 (Roadmap) – Onboarding & Early Game
+- [fertig] Starterlager + Einführungsquests t1–t4 + geführte Karten + serverseitige Persistenz + Überspringen/Wiederholen + Zurück-Geste/Akkusparmodus/Vibration. Tests: `apps/server/tests/tutorial.ts`, `apps/web/tests/tutorial.ts`, `perf-gps.ts`, `game-flow.mjs`.
+- [offen] Geräteabnahme (Phase 8), Balance der ersten 30 Minuten anhand echter Spieldaten (Phase 5), Weiterführung nach t4 in die Hauptgeschichte außerhalb Aurelias (Phase 6).

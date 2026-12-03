@@ -130,7 +130,7 @@ function fillerCandidates(lat: number, lon: number): { id: string; lat: number; 
   return out.sort((a, b) => haversine(lat, lon, a.lat, a.lon) - haversine(lat, lon, b.lat, b.lon));
 }
 
-export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now(), level?: number, cooldowns?: Record<string, number>): GeoObj[] {
+export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now(), level?: number, cooldowns?: Record<string, number>, extra: readonly GeoObj[] = []): GeoObj[] {
   const out: GeoObj[] = [];
   const normals: GeoObj[] = [];
   const keep = (object: GeoObj, distance = radius) => {
@@ -156,6 +156,7 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
   const byDistance = (a: GeoObj, b: GeoObj) => haversine(lat, lon, a.lat, a.lon) - haversine(lat, lon, b.lat, b.lon);
   const bucket = Math.floor(t / GEO.spawnBucketMs);
   for (const o of STATIC) keep(o);
+  for (const o of extra) keep(o);
   for (const territory of territoryObjects()) keep(territory);
   for (const cell of nearbyCells(lat, lon, radius)) {
     const id = cellId(cell.row, cell.column);

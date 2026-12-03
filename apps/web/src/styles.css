@@ -190,3 +190,14 @@ button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
 .btn.pri{background:linear-gradient(#3b8bd8,#1c4f94)}
 .navbar button{font-weight:700;font-size:12px;text-transform:uppercase;position:relative}
 .navbar button.on::after,.navbar button[aria-pressed=true]::after{content:'';position:absolute;top:0;left:22%;right:22%;height:2px;border-radius:0 0 3px 3px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+
+/* Phase 4: Einführung, Rückmeldung */
+.tut-hint{font-size:12px;color:var(--cy);font-weight:600}
+.tut-dots{display:flex;gap:5px}.tut-dots i{width:18px;height:4px;border-radius:2px;background:#ffffff26}.tut-dots i.d{background:var(--grn)}.tut-dots i.c{background:var(--cy)}
+.navbar button.tut-hl{animation:tutpulse 1.2s ease-in-out infinite;box-shadow:0 0 0 2px var(--cy),0 0 16px #35e0ffaa;border-radius:12px}
+@keyframes tutpulse{50%{box-shadow:0 0 0 2px var(--cy),0 0 4px #35e0ff44}}
+@media (prefers-reduced-motion:reduce){.navbar button.tut-hl{animation:none}}
+.navbar button:active,.pill-btn:active,.skillbar button:active{transform:scale(.94);transition:transform .06s}
+.tut-glow{filter:drop-shadow(0 0 6px #5ef2ff) drop-shadow(0 0 12px #5ef2ffaa);animation:tutpulse2 1.4s ease-in-out infinite}
+@keyframes tutpulse2{50%{filter:drop-shadow(0 0 2px #5ef2ff88)}}
+@media (prefers-reduced-motion:reduce){.tut-glow{animation:none}}

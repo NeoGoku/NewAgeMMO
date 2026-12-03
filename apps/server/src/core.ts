@@ -12,7 +12,7 @@ import { H, NO_CHAR, claimCrafts } from './handlers';
 import { joinLoc, leaveDungeon } from './world'; import { leaveParty, cancelTrade, guildWarCheck } from './social'; import { offlinePets } from './pethouse'; import { marketExpire } from './market';
 import { dailyReset } from './quests'; import { guildEconomyTick } from './guild-quest'; import { leaveHouseSilent } from './world';
 import { geoTick } from './geo'; import type { WalkingNetwork } from './walking-network';
-import { configureRouting } from './geo-routing'; import './social'; import './dungeons'; import './crafting'; import './forge'; import './endless'; import './market'; import './pethouse'; import './achievements';
+import { configureRouting } from './geo-routing'; import './social'; import './dungeons'; import './crafting'; import './forge'; import './endless'; import './market'; import './pethouse'; import './achievements'; import './tutorial';
 export interface SockLike { readyState: number; send(d: string): void; close(): void; on(ev: 'message' | 'close', fn: (d?: any) => void): void }
 export const log = (ev: string, d: any = {}) => console.log(JSON.stringify({ t: new Date().toISOString(), ev, ...d }));
 interface Conn { validating?: boolean; ws: SockLike; acc?: Account; token?: string; p?: Player; rid: number; tokens: number; tokAt: number }

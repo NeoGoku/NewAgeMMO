@@ -15,6 +15,7 @@ N('envoy_syndikat','Kontakt Silas','Schattensyndikat','aurelia_plaza','human','#
 N('envoy_union','Ingenieurin Nila','Technikerunion','aurelia_plaza','robot','#80e9e2','Defekte Geräte und verlorene Leitungen sind unsere Arbeit.',[],{});
 N('torben','Torben Eisenfaust','Ausrüster','aurelia_plaza','human','#c0a070','Frische Ausrüstung gefällig? Die beste Stahlware nördlich des Hafens.',['shop','repair'],{ shop: { types: ['weapon','armor','accessory'], tiers: [0,1,2] } });
 N('lena','Lena Quirl','Apothekerin','aurelia_plaza','human','#a0f0c0','Tränke, Elixiere, Rollen – alles, was das Leben rettet.',['shop'],{ shop: { types: ['consumable'], tiers: [0,1,2,3] } });
+N('mentor','Lia Wegweiser','Mentorin der Neuankömmlinge','aurelia_plaza','human','#5ef2ff','Schön, dass du da bist! Ich zeige dir die ersten Schritte – ein paar Aufgaben, und du kommst auf eigenen Wegen zurecht.',[],{});
 N('orwin','Archivar Orwin','Questverwalter','aurelia_plaza','human','#c0c0ff','Das Schwarze Brett der Stadt. Aufträge, Kunde, Ruhm – such dir etwas aus.',['stats'],{});
 N('vex','Vex Transportal','Teleporter','aurelia_plaza','robot','#35e0ff','Teleportnetz online. Ziel wählen, bezahlen, verschwinden.',['teleport'],{});
 N('bankier','Bankier Hollis','Lagerhalter','aurelia_plaza','human','#e0d080','Dein persönliches Lager ist sicher bei mir.',['stash','mailbox'],{});

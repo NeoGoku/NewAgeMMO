@@ -42,3 +42,8 @@ for (let i = 0; i < 100; i++) b.sample(60); assert.equal(b.level, 2, 'Akkusparen
 b.setBatterySaver(false); for (let i = 0; i < 24; i++) b.sample(60); assert.equal(b.level, 0, 'Erholung nach Laden');
 const q = new PerfGovernor(); q.setFloor(1); for (let i = 0; i < 100; i++) q.sample(60); assert.equal(q.level, 1, 'Nutzerwahl "niedrig" bleibt');
 console.log('✓ GPS-Filter und adaptive Grafikstufen');
+{
+  const g = new PerfGovernor(); g.setUserSaver(true); assert.equal(g.level, 2, 'Manueller Akkusparmodus');
+  g.setBatterySaver(true); g.setBatterySaver(false); assert.equal(g.level, 2, 'Manueller Modus bleibt trotz Akku-Auto aus');
+  g.setUserSaver(false); for (let i = 0; i < 30; i++) g.sample(60); assert.equal(g.level, 0, 'Erholung nach Abschalten');
+}
