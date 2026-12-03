@@ -25,6 +25,9 @@ export const GEO_TERRITORIES = {
   arenawest: { loc: 'arena', name: 'Westtor der Arena', radius: 70, offsetLon: -.003 },
   arenaaussen: { loc: 'arena', name: 'Außenring des Colosseums', radius: 80, offsetLon: .006 },
   irrlichtfurt: { loc: 'schattenmoor', name: 'Irrlichtfurt', radius: 100, offsetLon: -.012 },
+  arena_nordloge: { loc: 'arena', name: 'Nordloge des Colosseums', radius: 65, offsetLon: .0018, offsetLat: .0024 },
+  moor_wehr: { loc: 'schattenmoor', name: 'Wehr am Moorkanal', radius: 95, offsetLat: .006 },
+  moor_observatorium: { loc: 'schattenmoor', name: 'Moorobservatorium', radius: 80, offsetLon: .004, offsetLat: -.006 },
   rabenhorst: { loc: 'schattenmoor', name: 'Rabenhorst', radius: 85, offsetLon: .012 },
 } as const;
 export type GeoTerritoryId = keyof typeof GEO_TERRITORIES;

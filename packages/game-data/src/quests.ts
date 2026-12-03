@@ -1,13 +1,15 @@
+import { FACTION_TRACKS, FACTION_RANKS, FIELD_LEVELS } from './progression';
+import { fieldReward } from '@nam/shared';
 import { EXPEDITIONS } from './dungeons';
 import { CLASS_IDS, expToNext, type ClassId } from '@nam/shared';
 import { PROFS } from './professions';
 import { CLASSES } from './classes';
 import { MOBS } from './monsters';
 import { LOCS, NPCS } from './world';
-export interface Goal { k: 'kill'|'collect'|'craft'|'visit'|'talk'|'gather'|'boss'|'dungeon'|'expedition'|'region'|'survey'|'regional_hunt'|'regional_gather'|'regional_event'; t: string; n: number; label?: string }
+export interface Goal { k: 'kill'|'collect'|'craft'|'visit'|'talk'|'gather'|'boss'|'dungeon'|'expedition'|'region'|'survey'|'regional_hunt'|'regional_gather'|'regional_event'; t: string; n: number; label?: string; minLevel?: number }
 export interface Reward { exp?: number; gold?: number; items?: { id: string; qty: number; rar?: number }[]; rep?: Record<string, number>; train?: number; stat?: number }
-export interface QuestDef { id: string; name: string; type: 'main'|'side'|'daily'|'weekly'|'bounty'|'class'|'prof'|'hidden'|'event'; giver: string; turnin: string; lvl: number; prereq?: string; cls?: ClassId; branch?: { quest: string; option: string }; desc: string; offer: string; done: string; goals: Goal[]; reward: Reward; choice?: { text: string; options: { id: string; label: string; response?: string; rep: Record<string, number> }[] }; autoStart?: string; repeat?: 'daily'|'weekly'|'repeat'; scale?: boolean; mult?: number; chain?: string; give?: { id: string; qty: number } }
-export const FACTIONS: Record<string, string> = { rat: 'Magierrat', syndikat: 'Schattensyndikat', union: 'Technikerunion' };
+export interface QuestDef { id: string; name: string; type: 'main'|'side'|'daily'|'weekly'|'bounty'|'class'|'prof'|'hidden'|'event'; giver: string; turnin: string; lvl: number; reputation?: { faction: string; minimum: number }; prereq?: string; cls?: ClassId; branch?: { quest: string; option: string }; desc: string; offer: string; done: string; goals: Goal[]; reward: Reward; choice?: { text: string; options: { id: string; label: string; response?: string; rep: Record<string, number> }[] }; autoStart?: string; repeat?: 'daily'|'weekly'|'repeat'; scale?: boolean; mult?: number; chain?: string; give?: { id: string; qty: number } }
+export const FACTIONS: Record<string, string> = Object.fromEntries(Object.entries(FACTION_TRACKS).map(([id, track]) => [id, track.name]));
 export const QUESTS: Record<string, QuestDef> = {};
 const Q = (q: Omit<QuestDef, 'desc'|'offer'|'done'> & Partial<Pick<QuestDef, 'desc'|'offer'|'done'>>) => { QUESTS[q.id] = { desc: q.offer || '', offer: q.desc || '', done: 'Gut gemacht. Hier ist deine Belohnung.', ...q } as QuestDef; };
 const g = (k: Goal['k'], t: string, n: number, label?: string): Goal => ({ k, t, n, label });
@@ -244,3 +246,60 @@ Q({ id: 'exp_companion', name: 'Ein Licht für den Heimweg', type: 'prof', giver
   offer: 'Orwin: „Verbinde Leuchtspore, Kühlspule und Prismenkern an einer Tierzuchtstation. Das Relaislicht kann dich dann begleiten.“',
   done: 'Orwin: „Wenn es wieder zu flackern beginnt, folge ihm. Du hast den Boten heimgebracht.“',
   goals: [g('craft', 'egg_relay_wisp', 1)], reward: { exp: 65000, train: 450, items: [{ id: 'petfood_0', qty: 6 }] } });
+
+for (const level of FIELD_LEVELS) {
+  const count = 4 + Math.floor(level / 10);
+  Q({ id: `field_${level}`, name: `Feldakte ${level}: Sicherer Einsatz`, type: 'bounty', giver: 'orwin', turnin: 'orwin', lvl: level,
+    offer: `Orwin: „Sichere die Umgebung. Besiege ${count} Gegner ungefähr auf der Stufe dieser Feldakte.“`,
+    done: 'Orwin: „Die Feldakte ist vollständig. Den Rest übernehmen die Patrouillen.“',
+    goals: [{ ...g('kill', '*', count, `Besiege ${count} Gegner ab Stufe ${Math.max(1, level - 5)}`), minLevel: Math.max(1, level - 5) }],
+    reward: fieldReward(level) });
+}
+for (const [faction, track] of Object.entries(FACTION_TRACKS)) {
+  for (const [index, rank] of FACTION_RANKS.entries()) {
+    const id = `faction_${faction}_${index}`;
+    const payout = fieldReward(rank.level);
+    Q({ id, name: `${track.name}: ${rank.name}`, type: 'side', giver: track.contact, turnin: track.contact, lvl: rank.level,
+      prereq: index ? `faction_${faction}_${index - 1}` : undefined,
+      reputation: index ? { faction, minimum: rank.rep } : undefined,
+      offer: `„${track.deed}. Hilf uns gegen ${MOBS[track.targets[index]].name}.“`,
+      done: `„Dein Beitrag steht in unserer Chronik. Dieses Abzeichen gehört dir.“`,
+      goals: [g('kill', track.targets[index], 4 + index * 2)],
+      reward: { ...payout, rep: { [faction]: [50, 85, 100, 125][index] }, items: [{ id: id + '_badge', qty: 1 }] } });
+  }
+  Q({ id: `faction_${faction}_weekly`, name: `${track.name}: Wochenauftrag`, type: 'weekly',
+    giver: track.contact, turnin: track.contact, lvl: 10, repeat: 'weekly', prereq: `faction_${faction}_0`,
+    goals: [g('kill', '*', 18, 'Besiege 18 Gegner ab Stufe 8')].map(goal => ({ ...goal, minLevel: 8 })),
+    offer: `„${track.deed}. Bringe die Patrouille sicher durch die Woche.“`,
+    reward: { ...fieldReward(15), rep: { [faction]: 35 } } });
+}
+const MASTERY_TRIALS = {
+  dark_mage: ['daemonenkluft', 'himmelsturm'], light_mage: ['himmelsturm', 'kristallgrotte'],
+  archer: ['himmelsturm', 'kristallgrotte'], shield_sword: ['daemonenkluft', 'himmelsturm'],
+  dual_sword: ['daemonenkluft', 'kristallgrotte'], healer: ['kristallgrotte', 'himmelsturm'],
+  summoner: ['kristallgrotte', 'daemonenkluft'], tank: ['himmelsturm', 'daemonenkluft'],
+} as const satisfies Record<ClassId, readonly [string, string]>;
+for (const cls of CLASS_IDS) {
+  for (const path of ['a', 'b'] as const) {
+    const story = CLASS_STORY[cls];
+    const trial = MASTERY_TRIALS[cls][path === 'a' ? 0 : 1];
+    Q({ id: `mastery_${cls}_${path}`, cls, type: 'class', name: `${story.title}: Meisterprüfung`,
+      giver: 'orwin', turnin: 'orwin', lvl: 80, prereq: `cs_${cls}_3${path}`, chain: `cs_${cls}`,
+      offer: `Orwin: „${story[path][1]} Beweise deinen Weg auf dem Expeditionspfad: ${LOCS[trial].name}.“`,
+      done: 'Orwin: „Die Chronik ist vollständig. Deine Meisterfertigkeiten stehen im Fertigkeitsbaum bereit.“',
+      goals: [g('expedition', trial, 1)], reward: { ...fieldReward(80), stat: 2 } });
+  }
+}
+
+for (const [loc, id, npc, name] of [
+  ['daemonenkluft', 'watch_ember', 'kluft_waechter', 'Befehl der Aschenwacht'],
+  ['himmelsturm', 'watch_storm', 'turm_waechter', 'Das Auge des Sturms'],
+  ['voidherz', 'watch_rift', 'leere_seher', 'An der Rissbrücke'],
+] as const) {
+  const expedition = EXPEDITIONS[loc];
+  Q({ id, name, type: 'side', giver: npc, turnin: npc, lvl: expedition.level,
+    offer: `„Nehmt den Weg ${expedition.name} und beendet den Lauf. Die geborgenen Fragmente kann eine Schmiede weiterverarbeiten.“`,
+    done: '„Die Wache hält. Der Werkstatt steht jetzt ein weiteres Stück des Materials zur Verfügung.“',
+    goals: [g('expedition', loc, 1)],
+    reward: { ...fieldReward(expedition.level), items: [{ id: expedition.material, qty: 1 }] } });
+}

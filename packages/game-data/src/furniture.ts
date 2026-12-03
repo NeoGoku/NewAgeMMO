@@ -11,6 +11,9 @@ export const FURNITURE: FurnDef[] = [
   F('forge','Heimschmiede',3,2,'bench',3200,'#e0702a','bench'), F('loom','Webstuhl',3,1,'bench',2200,'#c46cff','bench'), F('stove','Küchenherd',3,1,'bench',2000,'#ffb02e','bench'), F('joinery','Tischlerbank',3,1,'bench',1900,'#a67c52','bench'), F('pen','Zuchtgehege',3,2,'petbed',2600,'#ff7aa8','petbed'), F('rack','Werkzeugwand',2,1,'deco',700,'#9aa3ad','shelf'), F('orchard','Obstgarten',4,3,'garden',2400,'#6fbf4a','garden'),
   F('wardrobe','Kleiderschrank',2,1,'chest',2200,'#8a6a45','chest'), F('vault','Gildentresor',3,2,'chest',9000,'#6a7488','safe'), F('flowerbed','Blumenbeet',3,1,'garden',600,'#e06aa0','garden'), F('orchard','Kleiner Obstgarten',4,3,'garden',3800,'#5aa04a','garden'),
   F('bench_garden','Gartenbank',2,1,'deco',150,'#9a7a52','chair'), F('fountain','Brunnen',2,2,'deco',2600,'#5ab0e0','aquarium'), F('globe','Weltkugel',1,1,'deco',700,'#3a78c8','statue'), F('banner','Wappenbanner',1,1,'deco',380,'#c04a4a','statue'),
+  F('relay_table','Relaiskartentisch',4,2,'table',2700,'#5acdc7','table'),
+  F('signal_lamp','Signalleuchte',1,1,'light',1400,'#76f2e4','lamp'),
+  F('watch_standard','Banner der Wacht',1,2,'deco',2100,'#9b93ff','statue'),
   F('hearth','Steinofen',2,1,'light',1700,'#e0802a','fire'), F('bookcase','Große Bibliothek',3,1,'deco',1900,'#6a4a2a','shelf'), F('trophy','Trophäenwand',3,1,'deco',2400,'#d8b04a','statue'), F('bath','Badewanne',2,1,'deco',1300,'#bfe6ff','aquarium'),
 ];
 export const ROOM_STYLES = [

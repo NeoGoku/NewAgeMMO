@@ -56,7 +56,7 @@ export function recalc(p: Player) {
   const sb = setBonusOf(c.equipment, itemDef); for (const k in sb.mods) mods[k] += (sb.mods as any)[k];
   const gd = c.guildId && G.guilds.get(c.guildId); if (gd) { mods.atkPct += (gd.skills.dmg || 0) * .02; mods.hpPct += (gd.skills.hp || 0) * .02; }
   const pet = c.pets.find(x => x.uid === c.activePet); if (pet && pet.energy > 0 && SPECIES[pet.species].role === 'buff') mods.atkPct += .03 + pet.level * .002 * RARITY_MULT[pet.rar];
-  const gear = gearOf(c.equipment, itemDef); const pvpMods = { ...mods }; for (const k in gear.mods) mods[k] = (mods[k] || 0) + (gear.mods as any)[k];
+  const gear = gearOf(c.equipment, itemDef); const pvpMods = { ...mods }; for (const [k, bonus] of Object.entries(sb.namedMods)) pvpMods[k] -= bonus; for (const k in gear.mods) mods[k] = (mods[k] || 0) + (gear.mods as any)[k];
   p.mods = mods; p.st = derive(c.cls, c.level, c.attrs, gear, c.prestige, mods);
   p.pvpSt = derive(c.cls, BAL.pvpNormLevel, pvpAttrs(c.cls), pvpGear(), 0, pvpMods);
   p.st.maxHp = Math.max(1, p.st.maxHp); c.hp = Math.min(c.hp, p.st.maxHp);

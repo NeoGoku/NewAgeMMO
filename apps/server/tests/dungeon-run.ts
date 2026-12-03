@@ -1,14 +1,15 @@
 // Dungeon-Lauf: Räume, Falle, Schatz, Rast, Boss, Schwierigkeit, exklusive Beute.
 import assert from 'node:assert/strict';
-import { DUNGEON_LAYOUT, DIFFS, EXPEDITIONS, ITEMS, LOCS, RUNS, validateData } from '@nam/game-data';
-import { invAdd, invCount, newChar, recalc } from '../src/chars';
+import { DUNGEON_LAYOUT, DIFFS, CLASSES, EXPEDITION_SETS, EXPEDITION_SET_SLOTS, EXPEDITIONS, FACTION_TRACKS, QUESTS, RECIPES, SKILLS, ITEMS, LOCS, RUNS, validateData } from '@nam/game-data';
+import { CLASS_IDS, combatGoldFactor, combatLevelFactor, companionCombatXP, craftDuration, fieldReward, setBonusOf } from '@nam/shared';
+import { invAdd, invCount, mkItem, newChar, recalc } from '../src/chars';
 import { H } from '../src/handlers';
 import { G, type Player } from '../src/state';
 import { newDungeon, damageMob } from '../src/game';
 import { geoObjects } from '../src/geo-world';
 import { GEO_ANCHORS } from '@nam/game-data';
 import { runView, setRunDiff } from '../src/dungeon-run'; import '../src/dungeons';
-import { acceptQuest, turnIn } from '../src/quests';
+import { acceptQuest, questEvent, turnIn } from '../src/quests';
 import { pendingReward } from '../src/character-save';
 import '../src/pethouse';
 import { makeStore } from './store-fixture';
@@ -164,4 +165,78 @@ for (const diff of ['normal', 'mythic']) {
   assert.ok(p.c.pets.some(pet => pet.species === 'relay_wisp'));
   pass('Gemeinsamer Expeditionspfad, Boss-Abgabe, Tageslimit, Ringfertigung und Begleiter');
 }
-console.log(`Dungeon-Läufe OK (${ok})`);
+
+{
+  const { p, d } = mk('wurzelhoehle', 'apex');
+  const r = d.run!;
+  assert.ok(d.mobs.every(mob => mob.lvl >= 90));
+  while (r.room < RUNS[d.id].rooms.length - 1) {
+    if (p.x < r.room * 100) p.x = r.room * 100 + DUNGEON_LAYOUT.entry.x;
+    if (RUNS[d.id].rooms[r.room].kind === 'trap') {
+      Object.assign(p, { ...DUNGEON_LAYOUT.fixture, x: r.room * 100 + DUNGEON_LAYOUT.fixture.x });
+      assert.equal(H.dungeonTrap(p, { mode: 'endure' }), undefined);
+    } else kill(p, d);
+    Object.assign(p, { ...DUNGEON_LAYOUT.door, x: r.room * 100 + DUNGEON_LAYOUT.door.x });
+    assert.equal(H.dungeonNext(p, {}), undefined);
+    p.x = p.dx;
+  }
+  assert.equal(d.mobs[0].lvl, 100);
+  assert.equal(d.mobs[0].def.name, 'Thorn, Herr der Sporen');
+  assert.equal(d.mobs[0].def.phases?.at(-1)?.hp, .2);
+  kill(p, d);
+  await pendingReward(p);
+  const saved = await G.store.get('chars', p.id);
+  assert.ok(saved);
+  assert.equal(invCount(saved, 'apex_seal'), 1);
+  pass('Aufstieg skaliert frühe Kammern und speichert das Siegel des neuen Bosskampfs');
+}
+
+{
+  const { p } = mk('neonkrater', 'normal');
+  assert.equal(acceptQuest(p, 'field_100'), null);
+  questEvent(p, 'kill', 'rat', 100, 'beast', 2);
+  assert.equal(p.c.quests.field_100.prog[0], 0);
+  questEvent(p, 'kill', 'void_titan', 100, 'demon', 100);
+  assert.equal(p.c.quests.field_100.state, 'done');
+  assert.ok(fieldReward(100).exp > 0);
+  const penalty = combatLevelFactor(100, 10);
+  assert.ok(combatGoldFactor(penalty) < 1 && companionCombatXP(400, penalty) < companionCombatXP(400, 1));
+  assert.equal(craftDuration(100, 1, 25, false), 90);
+
+  for (const [faction, track] of Object.entries(FACTION_TRACKS)) {
+    const intro = `faction_${faction}_0`;
+    assert.equal(acceptQuest(p, intro), null);
+    questEvent(p, 'kill', track.targets[0], 4);
+    assert.equal(turnIn(p, intro), null);
+    await pendingReward(p);
+    assert.equal(p.c.rep[faction], 50);
+    assert.equal(invCount(p.c, intro + '_badge'), 1);
+    assert.equal(acceptQuest(p, `faction_${faction}_1`), null);
+    assert.match(String(acceptQuest(p, `faction_${faction}_2`)), /Ruf 160/);
+  }
+  for (const cls of CLASS_IDS) {
+    const c = newChar('test', cls, cls, look);
+    c.level = 80;
+    c.choices.specialization = 'assault';
+    const hero = { ...p, c };
+    for (const path of ['a', 'b']) assert.ok(QUESTS[`mastery_${cls}_${path}`]);
+    assert.equal(CLASSES[cls].skills.filter(s => s.mastery).length, 2);
+    const skillId = `${cls}_master_assault`;
+    assert.ok(SKILLS[skillId]?.mastery);
+    assert.equal(H.hotbar(hero, { slot: 2, id: skillId }), 'Nicht verfügbar');
+    c.questsDone.push(`mastery_${cls}_a`);
+    assert.equal(H.hotbar(hero, { slot: 2, id: skillId }), undefined);
+  }
+  for (const set of EXPEDITION_SETS) {
+    const equipment = Object.fromEntries(EXPEDITION_SET_SLOTS.map(({ slot }) => {
+      const id = `watch_${set.id}_${slot}`;
+      assert.ok(RECIPES['r_' + id]);
+      return [slot, mkItem(id)];
+    }));
+    assert.ok(setBonusOf(equipment, id => ITEMS[id]).lines.some(line => line.includes(set.name)));
+    delete equipment.head;
+    assert.ok(setBonusOf(equipment, id => ITEMS[id]).lines.every(line => !line.includes(set.name)));
+  }
+  pass('Feldstufen, Fraktionsränge, alle acht Klassen und drei Ausrüstungssets');
+}
+console.log(`Dungeon-Läufe und Kampagnenfortschritt OK (${ok})`);

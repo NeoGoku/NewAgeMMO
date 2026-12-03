@@ -1,7 +1,7 @@
 import type { ClassId, Icon } from '@nam/shared';
 export type SkillKind = 'dmg'|'aoe'|'dot'|'drain'|'heal'|'aoeheal'|'hot'|'shield'|'buff'|'debuff'|'stun'|'summon'|'taunt'|'multi'|'execute';
 export type Element = 'shadow'|'light'|'fire'|'ice'|'nature'|'phys'|'arcane'|'holy';
-export interface SkillDef { id: string; cls: ClassId; specialization?: Specialization; name: string; lvl: number; cd: number; cost: number; kind: SkillKind; target: 'enemy'|'ally'|'self'|'aoe'|'party'; pow: number; el: Element; desc: string; dur?: number; n?: number; stat?: string; val?: number; stun?: number; summon?: string; icon: Icon }
+export interface SkillDef { id: string; cls: ClassId; specialization?: Specialization; mastery?: true; name: string; lvl: number; cd: number; cost: number; kind: SkillKind; target: 'enemy'|'ally'|'self'|'aoe'|'party'; pow: number; el: Element; desc: string; dur?: number; n?: number; stat?: string; val?: number; stun?: number; summon?: string; icon: Icon }
 export interface Passive { lvl: number; name: string; desc: string; mods: { atkPct?: number; defPct?: number; critAdd?: number; hpPct?: number; dodgeAdd?: number; speedPct?: number; lifesteal?: number; thorns?: number } }
 export interface ClassDef { id: ClassId; name: string; role: string; desc: string; color: string; resource: string; skills: SkillDef[]; passives: Passive[]; summons?: Record<string, { name: string; color: string; kind: string }> }
 export const ELEMENT_COLOR: Record<Element, string> = { shadow: '#9a4dff', light: '#fff2a0', fire: '#ff7a2d', ice: '#7fe0ff', nature: '#6fdc5a', phys: '#e8e8f0', arcane: '#ff5de0', holy: '#ffe9a0' };
@@ -137,6 +137,52 @@ for (const cls of classes) {
     });
   }
 }
+type MasterySkill = Pick<SkillDef, 'name' | 'kind' | 'target' | 'pow' | 'desc'> & X;
+const masterySkills: Record<ClassId, [MasterySkill, MasterySkill]> = {
+  dark_mage: [
+    { name: 'Abgrundernte', kind: 'drain', target: 'enemy', pow: 3.2, desc: 'Entzieht dem Ziel Leben und heilt dich.' },
+    { name: 'Nachtmantel', kind: 'shield', target: 'self', pow: 2.8, dur: 14, desc: 'Ein langlebiger Schild aus verdichteter Dunkelheit.' },
+  ],
+  light_mage: [
+    { name: 'Sonnenaufgang', kind: 'aoe', target: 'aoe', pow: 2.2, desc: 'Licht trifft die Gruppe um dein Ziel.' },
+    { name: 'Umbra-Prisma', kind: 'shield', target: 'ally', pow: 2.8, desc: 'Schirmt einen Verbündeten oder dich ab.' },
+  ],
+  archer: [
+    { name: 'Dreifachfährte', kind: 'multi', target: 'enemy', pow: 1.15, n: 3, desc: 'Drei Schüsse treffen dasselbe Ziel.' },
+    { name: 'Pfadfinderzeichen', kind: 'buff', target: 'party', pow: 1, stat: 'dodge', val: 12, dur: 10, desc: 'Erhöht vorübergehend das Ausweichen der Gruppe.' },
+  ],
+  shield_sword: [
+    { name: 'Bastionsbrecher', kind: 'stun', target: 'enemy', pow: 2.6, stun: 1.2, desc: 'Ein Schildhieb unterbricht das Ziel kurz.' },
+    { name: 'Schildreihe', kind: 'buff', target: 'party', pow: 1, stat: 'def', val: .22, dur: 10, desc: 'Stärkt die Rüstung der Gruppe.' },
+  ],
+  dual_sword: [
+    { name: 'Letzter Schnitt', kind: 'execute', target: 'enemy', pow: 2, desc: 'Doppelter Schaden gegen schwer verwundete Gegner.' },
+    { name: 'Klingenparade', kind: 'buff', target: 'self', pow: 1, stat: 'dodge', val: 18, dur: 8, desc: 'Erhöht kurz dein Ausweichen.' },
+  ],
+  healer: [
+    { name: 'Gericht des Morgens', kind: 'dot', target: 'enemy', pow: 3.1, dur: 6, desc: 'Brennt sechs Sekunden lang auf dem Ziel.' },
+    { name: 'Chor der Heilung', kind: 'aoeheal', target: 'party', pow: 2.4, desc: 'Heilt anwesende Gruppenmitglieder.' },
+  ],
+  summoner: [
+    { name: 'Titanenbund', kind: 'summon', target: 'self', pow: 1.2, dur: 16, summon: 'titan', desc: 'Ruft einen Titanen für Flächenangriffe.' },
+    { name: 'Fessel des Hüters', kind: 'summon', target: 'self', pow: 1.15, dur: 20, summon: 'golem', desc: 'Der Golem bindet Gegner an sich.' },
+  ],
+  tank: [
+    { name: 'Erdriss', kind: 'aoe', target: 'aoe', pow: 2.1, desc: 'Trifft mehrere Gegner in der Front.' },
+    { name: 'Unerschütterlich', kind: 'taunt', target: 'self', pow: 1, dur: 11, desc: 'Bindet Gegner und mindert erlittenen Schaden.' },
+  ],
+};
+for (const cls of classes) {
+  for (const [index, path] of (['assault', 'ward'] as const).entries()) {
+    const skill = masterySkills[cls.id][index];
+    const el = cls.skills[0].el;
+    cls.skills.push({ ...skill, cls: cls.id, id: `${cls.id}_master_${path}`, mastery: true, lvl: 80,
+      specialization: path, cost: 33, cd: path === 'assault' ? 22 : 32, el, icon: { shape: 'sk_' + skill.kind, color: ELEMENT_COLOR[el] } });
+  }
+}
+export const masteryUnlocked = (skill: SkillDef, quests: readonly string[]) =>
+  !skill.mastery || quests.includes(`mastery_${skill.cls}_a`) || quests.includes(`mastery_${skill.cls}_b`);
+
 export const CLASSES: Record<ClassId, ClassDef> = Object.fromEntries(classes.map(c => [c.id, c])) as any;
 export const SKILLS: Record<string, SkillDef> = Object.fromEntries(classes.flatMap(c => c.skills.map(s => [s.id, s])));
 export const defaultHotbar = (cls: ClassId) => { const s = CLASSES[cls].skills; return [s[0].id, s[1].id, s[2].id, null, null, null] as (string|null)[]; };

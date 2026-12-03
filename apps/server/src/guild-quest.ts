@@ -29,7 +29,7 @@ export function guildEconomyTick() {
   }
 }
 export function upgradeHq(p: Player): string | { hq: number } {
-  const g = p.c.guildId ? G.guilds.get(p.c.guildId) : undefined; if (!g || g.members[p.id]?.rank < 3) return 'Nur der Anführer';
+  const g = p.c.guildId ? G.guilds.get(p.c.guildId) : undefined; if (!g || (g.members[p.id]?.rank ?? -1) < 3) return 'Nur der Anführer';
   const hq = g.hq ?? 0; if (hq >= GUILD_HQ_MAX) return 'Hauptquartier auf Höchststufe'; if (g.level < (hq + 1) * 3) return `Gildenstufe ${(hq + 1) * 3} nötig`;
   const cost = guildHqCost(hq); if (g.gold < cost) return `Gildenkasse braucht ${cost} Gold`;
   g.gold -= cost; g.hq = hq + 1; notify(g, `Gildenhauptquartier auf Stufe ${g.hq} ausgebaut!`); persist(g); return { hq: g.hq };

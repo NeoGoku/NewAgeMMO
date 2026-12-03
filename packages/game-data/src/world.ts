@@ -10,6 +10,9 @@ const npcHs = (id: string, x: number, y: number, art = 'person'): Hotspot => ({ 
 const stHs = (prof: string, x: number, y: number, label: string, art = 'forge'): Hotspot => ({ id: `st_${prof}_${x}`, kind: 'station', x, y, label, prof, art });
 // ---- NPCs ----
 N('mira','Mira Falkenhain','Aurelia-Begrüßerin','aurelia_plaza','human','#ffb0c0','Willkommen in Aurelia, Reisender! Im Jahr 2030 ist Magie Alltag – und die Stadt hat Arbeit für jeden.',['heal','mailbox'],{});
+N('envoy_rat','Gesandte Yara','Magierrat','aurelia_plaza','human','#b7aaff','Ein Archiv ist nur sicher, wenn jemand den Weg dorthin offen hält.',[],{});
+N('envoy_syndikat','Kontakt Silas','Schattensyndikat','aurelia_plaza','human','#f48f9d','Der Hafen hat viele Wege. Die besten stehen auf keiner Karte.',[],{});
+N('envoy_union','Ingenieurin Nila','Technikerunion','aurelia_plaza','robot','#80e9e2','Defekte Geräte und verlorene Leitungen sind unsere Arbeit.',[],{});
 N('torben','Torben Eisenfaust','Ausrüster','aurelia_plaza','human','#c0a070','Frische Ausrüstung gefällig? Die beste Stahlware nördlich des Hafens.',['shop','repair'],{ shop: { types: ['weapon','armor','accessory'], tiers: [0,1,2] } });
 N('lena','Lena Quirl','Apothekerin','aurelia_plaza','human','#a0f0c0','Tränke, Elixiere, Rollen – alles, was das Leben rettet.',['shop'],{ shop: { types: ['consumable'], tiers: [0,1,2,3] } });
 N('orwin','Archivar Orwin','Questverwalter','aurelia_plaza','human','#c0c0ff','Das Schwarze Brett der Stadt. Aufträge, Kunde, Ruhm – such dir etwas aus.',['stats'],{});

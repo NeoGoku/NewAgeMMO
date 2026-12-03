@@ -1,5 +1,5 @@
-import { DUNGEON_GUARDS, DUNGEON_LAYOUT, dungeonX, dungeonRoomAt, DIFFS, RUNS, expeditionAt, EXPEDITION_ROOM, ITEMS, LOCS, requiredLevel, type DiffDef, type RoomDef } from '@nam/game-data';
-import type { Rarity } from '@nam/shared';
+import { APEX_BOSSES, APEX_SEAL, DUNGEON_GUARDS, DUNGEON_LAYOUT, dungeonX, dungeonRoomAt, DIFFS, RUNS, expeditionAt, EXPEDITION_ROOM, ITEMS, LOCS, requiredLevel, type DiffDef, type RoomDef } from '@nam/game-data';
+import { apexRewardCaps, scaleMobStats, type Rarity } from '@nam/shared';
 import { now, rnd, rint, sys, send, uid, type DungeonState, type LocState, type Mob, type Player } from './state';
 import { spawnMob } from './game';
 import { questEvent } from './quests';
@@ -12,10 +12,15 @@ export function initRun(d: DungeonState, diff = 'normal') {
 }
 function scaleMob(m: Mob, df: DiffDef) {
   const extra: Mob['skills'] = df.extra && m.def.role !== 'normal' ? [{ k: 'stun', every: 13, pow: 1 }, ...(df.id === 'mythic' ? [{ k: 'summon' as const, every: 16, pow: 1 }] : [])] : [];
-  const def = m.def;
-  m.def = { ...def, hp: Math.round(def.hp * df.hp), atk: Math.round(def.atk * df.atk), exp: Math.round(def.exp * df.rew), gold: [Math.round(def.gold[0] * df.rew), Math.round(def.gold[1] * df.rew)],
+  const apex = df.id === 'apex';
+  const level = Math.min(100, Math.max(m.lvl, m.def.role === 'boss' ? 100 : m.def.role === 'elite' ? 95 : 90));
+  const def = apex ? scaleMobStats(m.def, level) : m.def;
+  const caps = apex ? apexRewardCaps(def.lvl, def.role) : undefined;
+  const gold = (amount: number) => Math.min(Math.round(amount * df.rew), caps?.gold ?? Infinity);
+  m.def = { ...def, hp: Math.round(def.hp * df.hp), atk: Math.round(def.atk * df.atk),
+    exp: Math.min(Math.round(def.exp * df.rew), caps?.exp ?? Infinity), gold: [gold(def.gold[0]), gold(def.gold[1])],
     skills: [...def.skills, ...extra], phases: def.phases?.map(ph => ({ ...ph, skills: [...ph.skills, ...extra] })) };
-  m.hp = m.maxHp = m.def.hp; m.skills = m.def.skills;
+  m.lvl = m.def.lvl; m.hp = m.maxHp = m.def.hp; m.skills = m.def.skills;
 }
 export function activeRoom(d: DungeonState, index = d.run!.room): RoomDef | undefined {
   return (d.run?.route === 'expedition' && index === EXPEDITION_ROOM ? expeditionAt(d.id)?.room : undefined)
@@ -37,6 +42,7 @@ export function recordExpeditionClear(p: Player, mob: Mob) {
   const left = invAdd(p.c, expedition.material, 1);
   if (left) p.c.mail.push({ id: uid('ml'), from: 'Expedition', subject: expedition.name, gold: 0, items: [mkItem(expedition.material, left)], t: now() });
   sys(p, `Expeditionsfund: ${expedition.materialName}`, 'loot');
+  return true;
 }
 
 export function enterRoom(d: DungeonState) {
@@ -46,10 +52,20 @@ export function enterRoom(d: DungeonState) {
     player.target = null;
     player.auto = false;
   }
-  for (const s of room.mobs ?? []) for (let i = 0; i < s.n; i++) scaleMob(spawnMob(d, s.mob, false, { x: dungeonX(run.room, room.kind === 'boss' ? 70 : rint(32, 75)), y: room.kind === 'boss' ? 66 : rint(60, 85) }), df);
+  for (const s of room.mobs ?? []) for (let i = 0; i < s.n; i++) {
+    const boss = room.kind === 'boss';
+    const mob = spawnMob(d, s.mob, false, { x: dungeonX(run.room, boss ? 70 : rint(32, 75)), y: boss ? 66 : rint(60, 85) });
+    const apex = boss && run.diff === 'apex' ? APEX_BOSSES[d.id as keyof typeof APEX_BOSSES] : undefined;
+    if (apex) {
+      mob.def = { ...mob.def, name: apex, phases: [...(mob.def.phases ?? []).filter(phase => phase.hp > .2),
+        { hp: .2, text: `${apex} entfesselt seine letzte Reserve!`, skills: [...mob.def.skills,
+          { k: 'enrage', every: 8, pow: .12 }, { k: 'aoe', every: 10, pow: 1.55 }] }] };
+    }
+    scaleMob(mob, df);
+  }
   tell(d, `Raum ${run.room + 1}/${RUNS[d.id].rooms.length}: ${room.name} – ${room.text}`);
 }
-export function setRunDiff(d: DungeonState, diff: string) { if (d.run && d.run.room === 0 && DIFFS[diff]) { d.run.diff = diff; enterRoom(d); } }
+export function setRunDiff(d: DungeonState, diff: string) { if (d.run && d.run.room === 0 && Object.hasOwn(DIFFS, diff)) { d.run.diff = diff; enterRoom(d); } }
 export function revealDungeonGuard(d: DungeonState) {
   const run = d.run!;
   const guard = DUNGEON_GUARDS[d.id];
@@ -86,6 +102,11 @@ export function runBossLoot(d: DungeonState, p: Player, guard = false) {
     send(p, { t: 'loot', items: [ITEMS[win].name] });
   }
   if (guard) return;
+  if (run.diff === 'apex' && run.done && p.c.level >= requiredLevel(d.id, run.diff, d.def.lvl[0], d.def.lvl[1])) {
+    const left = invAdd(p.c, APEX_SEAL, 1);
+    if (left) p.c.mail.push({ id: uid('ml'), from: 'Aufstieg', subject: RUNS[d.id].title, gold: 0, items: [mkItem(APEX_SEAL, left)], t: now() });
+    sys(p, 'Aufstiegssiegel erhalten.', 'loot');
+  }
   invAdd(p.c, `tome_${RUNS[d.id].tier}`, df.rar + 1);
   const mk = `dungeonClears:${d.id}:${run.diff}`;
   p.c.choices[mk] = String(+(p.c.choices[mk] || 0) + 1);
@@ -106,6 +127,6 @@ export const rewardMult = (d: DungeonState) => DIFFS[d.run?.diff ?? 'normal'].re
 export { isEquip, gainExp, rnd };
 
 export function allowedDiff(p: Player, locId: string): string {
-  const diff = p.c.choices.dungDiff && DIFFS[p.c.choices.dungDiff] ? p.c.choices.dungDiff : 'normal'; const def = LOCS[locId];
+  const diff = p.c.choices.dungDiff && Object.hasOwn(DIFFS, p.c.choices.dungDiff) ? p.c.choices.dungDiff : 'normal'; const def = LOCS[locId];
   return p.c.level >= requiredLevel(locId, diff, def.lvl[0], def.lvl[1]) ? diff : 'normal';
 }

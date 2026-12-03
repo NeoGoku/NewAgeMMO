@@ -10,7 +10,7 @@ const run = (p: Player): DungeonState | null => (p.dungeon?.dungeon.run ? p.dung
 const guard = (p: Player) => { const d = run(p); return !d ? 'Du bist in keinem Dungeon-Lauf' : p.dead ? 'Du bist tot' : d; };
 /** Schwierigkeit für den nächsten Dungeon-Betritt (außerhalb des Dungeons). */
 H.dungeonDiff = (p, m) => {
-  const diff = S(m.diff, 12); if (!DIFFS[diff]) return 'Unbekannte Schwierigkeit'; if (p.dungeon) return 'Nur vor dem Betreten wählbar';
+  const diff = S(m.diff, 12); if (!Object.hasOwn(DIFFS, diff)) return 'Unbekannte Schwierigkeit'; if (p.dungeon) return 'Nur vor dem Betreten wählbar';
   p.c.choices.dungDiff = diff; p.dirty = true; sys(p, `Dungeon-Schwierigkeit: ${DIFFS[diff].name}`); return { diff };
 };
 H.dungeonNext = (p, m) => {

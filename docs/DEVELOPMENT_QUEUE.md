@@ -89,3 +89,12 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 - [implementiert] Fünf Aufträge verbinden die Karten-NPCs und Dungeon-Eingänge von Stufe 8 bis 50. Ein Bossabschluss über den Seitenpfad zählt für Quest und persönliches Tagesmaterial. Drei Schmiederezepte und ein Zuchtrezept verarbeiten die handelbaren Funde zu Ringen und einem neuen Begleiter.
 - [offen] Weitere Abzweige in Dämonenkluft, Himmelsturm und Void-Herz und eigenständige Gebietslayouts. Weitere regional verankerte Handlungszweige, stärker differenzierte Klassenaufgaben, geografische Gilden- und Wohnobjekte sowie zusätzliche Gildenräume und Weltereignisse bleiben Ausbauziele.
 - [offen] Übergreifende Kampf- und Wirtschaftsprogression mit Spieltests über mehrere Stufenbereiche abgleichen. Ausbau von Dialogen und prozeduraler Szeneninszenierung bleibt offen.
+
+## Gameplayphase · Aufstieg der Wachten
+
+- [implementiert] Elf Feldakten von Stufe 1 bis 100. Gegner-Mindeststufen begrenzen Fortschritt durch überstufiges Farmen. Die letzte Akte zahlt Prestige-EXP aus.
+- [implementiert] Alle acht Klassen erhalten eine Meisterprüfung je bestehendem Erzählzweig und je eine neue PvE-Fertigkeit für die Angriffs- und Schutzspezialisierung. Bestehende Pfade, Vorlagen und Questfortschritte bleiben gültig.
+- [implementiert] Drei Fraktionen mit Kartenbotschaftern, je vier Rufstufen, einmaligen Abzeichen und einem wiederkehrenden Wochenauftrag.
+- [implementiert] Drei zusätzliche Expeditionsabzweige und sechs Aufstieg-Bossvarianten mit einer Schlussphase. Tägliche Siegel, neue Expeditionsteile und drei herstellbare Ausrüstungssets richten sich an Stufe 40, 70 und 90.
+- [implementiert] Hauptquartier bis Stufe 8, zwei zusätzliche Werkstatt-Etagen, drei PvP-Gebiete, Expeditions-Gildenauftrag und private vierte Etage ab Stufe 60. Neue herstellbare Möbel nutzen das vorhandene Platzierungssystem.
+- [implementiert] Abgestufte Feldbelohnungen, weniger Gold und Begleiter-EXP aus stark unterstufigen Kämpfen, Aufstiegsobergrenzen, Gesellenbonus ab Berufsstufe 25 und zusätzliche PvE-Setboni. Langzeitbalance bleibt im laufenden Spiel zu beobachten.

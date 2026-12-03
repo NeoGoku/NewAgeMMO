@@ -36,7 +36,7 @@ const holdTime = (owner: Guild | undefined) => GUILD_TERRITORY.holdMs + (owner?.
 function coordinates(id: GeoTerritoryId) {
   const territory = GEO_TERRITORIES[id];
   const [lat, lon] = GEO_ANCHORS[territory.loc];
-  return { lat, lon: lon + ('offsetLon' in territory ? territory.offsetLon : 0) };
+  return { lat: lat + ('offsetLat' in territory ? territory.offsetLat : 0), lon: lon + ('offsetLon' in territory ? territory.offsetLon : 0) };
 }
 
 function playerDistance(p: Player, { lat, lon }: { lat: number; lon: number }, time: number) {

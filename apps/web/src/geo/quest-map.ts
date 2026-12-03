@@ -1,4 +1,4 @@
-import { GEO_ANCHORS, RECIPES, LOCS, NODES, NPCS, placeNear, type Goal, type QuestDef } from '@nam/game-data';
+import { GEO_ANCHORS, RECIPES, LOCS, MOBS, NODES, NPCS, placeNear, type Goal, type QuestDef } from '@nam/game-data';
 import { haversine, type GeoObj, type QuestRegion } from '@nam/shared';
 
 export const questCategory: Record<QuestDef['type'], string> = {
@@ -32,7 +32,7 @@ function objectivePin(goal: Goal, objects: GeoObj[], from?: { lat: number; lon: 
   }
   if (goal.k === 'visit' || goal.k === 'dungeon') return mapAnchor(goal.t);
   const match = (o: GeoObj) => {
-    if (goal.k === 'kill' || goal.k === 'boss') return o.k === 'mob' && (goal.t === '*' || goal.t === o.def);
+    if (goal.k === 'kill' || goal.k === 'boss') return o.k === 'mob' && (goal.t === '*' || goal.t === o.def) && (o.lvl ?? 0) >= (goal.minLevel ?? 0);
     if (goal.k === 'gather') return o.k === 'node' && (goal.t === '*' || NODES[o.def]?.yield === goal.t);
     if (goal.k === 'craft') return o.k === 'station' && Object.values(RECIPES).some(r => r.out.id === goal.t && r.prof === o.def);
     return false;
@@ -41,7 +41,7 @@ function objectivePin(goal: Goal, objects: GeoObj[], from?: { lat: number; lon: 
   const best = from ? nearby.sort((a, b) => haversine(from.lat, from.lon, a.lat, a.lon) - haversine(from.lat, from.lon, b.lat, b.lon))[0] : nearby[0];
   if (best) return { key: 'objective', role: 'objective', name: best.name, lat: best.lat, lon: best.lon, radius: best.r || 150 };
   const loc = Object.values(LOCS).find(l => {
-    if (goal.k === 'kill' || goal.k === 'boss') return l.spawns.some(s => goal.t === '*' || s.mob === goal.t);
+    if (goal.k === 'kill' || goal.k === 'boss') return l.spawns.some(s => (goal.t === '*' || s.mob === goal.t) && (MOBS[s.mob]?.lvl ?? 0) >= (goal.minLevel ?? 0));
     if (goal.k === 'gather') return l.nodes.some(n => goal.t === '*' || NODES[n.def]?.yield === goal.t);
     return false;
   });

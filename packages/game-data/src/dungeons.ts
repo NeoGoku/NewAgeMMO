@@ -13,8 +13,9 @@ export const DIFFS: Record<string, DiffDef> = {
   normal: { id: 'normal', name: 'Normal', hp: 1, atk: 1, rew: 1, exclusive: .25, rar: 0, extra: false },
   heroic: { id: 'heroic', name: 'Heroisch', hp: 1.8, atk: 1.35, rew: 1.8, exclusive: .5, rar: 1, extra: true },
   mythic: { id: 'mythic', name: 'Mythisch', hp: 3.2, atk: 1.75, rew: 3, exclusive: 1, rar: 2, extra: true },
+  apex: { id: 'apex', name: 'Aufstieg', hp: 4.2, atk: 2.05, rew: 3.5, exclusive: 1, rar: 2, extra: true },
 };
-export const DIFF_IDS = ['normal', 'heroic', 'mythic'];
+export const DIFF_IDS = ['normal', 'heroic', 'mythic', 'apex'];
 export const RUNS: Record<string, RunDef> = {};
 const R = (d: RunDef) => { RUNS[d.loc] = d; };
 const room = (kind: RoomKind, name: string, text: string, o: Partial<RoomDef> = {}): RoomDef => ({ kind, name, text, ...o });
@@ -111,7 +112,7 @@ for (const run of Object.values(RUNS)) {
       attrs: { luk: Math.round(2 + L * .12) }, price: 8000 * (run.tier + 1), stack: 1, tradable: true, desc: `Exklusive Waffe aus dem ${run.title}. ${TIERS[run.tier]}-Qualität, überlegene Werte.`, icon: { shape: WEAPON_NAME[c][1], color: col || TIER_COLORS[run.tier] } } as ItemDef;
   }
 }
-export const requiredLevel = (loc: string, diff: string, lo: number, hi: number) => diff === 'heroic' ? Math.round((lo + hi) / 2) : diff === 'mythic' ? hi : 1;
+export const requiredLevel = (loc: string, diff: string, lo: number, hi: number) => diff === 'apex' ? Math.min(100, Math.max(90, hi)) : diff === 'heroic' ? Math.round((lo + hi) / 2) : diff === 'mythic' ? hi : 1;
 
 export const EXPEDITIONS = {
   wurzelhoehle: {
@@ -132,6 +133,24 @@ export const EXPEDITIONS = {
     room: { kind: 'combat', name: 'Unteres Prisma', text: 'Frost sammelt sich in der tiefsten Kammer. Kristallgolems halten den Durchgang.', hazard: HAZARDS.frost,
       mobs: [{ mob: 'crystal_golem', n: 2 }, { mob: 'ice_wraith', n: 2 }] },
   },
+  daemonenkluft: {
+    level: 36, name: 'Glutstollen', material: 'exp_ember', materialName: 'Glutkern',
+    ring: 'exp_ember_ring', ringName: 'Ring der Glutwache', color: '#ff7950',
+    room: { kind: 'combat', name: 'Glutstollen', text: 'Glut braust durch die Seitenkammer. Aschekrieger folgen ihrem Hauptmann.', hazard: HAZARDS.burn,
+      mobs: [{ mob: 'demon_elite', n: 1 }, { mob: 'fiend', n: 4 }] },
+  },
+  himmelsturm: {
+    level: 70, name: 'Sturmring', material: 'exp_storm', materialName: 'Sturmspindel',
+    ring: 'exp_storm_ring', ringName: 'Ring des Sturmkreises', color: '#90caff',
+    room: { kind: 'combat', name: 'Sturmring', text: 'Ein offener Ring sammelt Blitze. Himmelsdrachen bewachen den Übergang.', hazard: HAZARDS.storm,
+      mobs: [{ mob: 'sky_drake', n: 1 }, { mob: 'storm_elem', n: 4 }] },
+  },
+  voidherz: {
+    level: 90, name: 'Rissbrücke', material: 'exp_rift', materialName: 'Rissfragment',
+    ring: 'exp_rift_ring', ringName: 'Ring der Risswache', color: '#b676ff',
+    room: { kind: 'combat', name: 'Rissbrücke', text: 'Der Riss pulsiert. Ritter und ein Titan verteidigen die letzte Verbindung.', hazard: HAZARDS.storm,
+      mobs: [{ mob: 'void_titan', n: 1 }, { mob: 'void_knight', n: 4 }] },
+  },
 } satisfies Record<string, { level: number; name: string; material: string; materialName: string; ring: string; ringName: string; color: string; room: RoomDef }>;
 export const EXPEDITION_ROOM = 2;
 export const expeditionAt = (loc: string) => Object.hasOwn(EXPEDITIONS, loc) ? EXPEDITIONS[loc as keyof typeof EXPEDITIONS] : undefined;
@@ -144,4 +163,32 @@ for (const [loc, expedition] of Object.entries(EXPEDITIONS)) {
   ITEMS[ring] = { id: ring, name: ringName, type: 'accessory', slot: 'ring', tier, lvl: level,
     stack: 1, price: level * 20, tradable: true, npcStock: false, hp: level * 7, attrs: { vit: 4 + Math.floor(level / 2), wil: 3 + Math.floor(level / 3) },
     icon: { shape: 'ring', color }, desc: 'Verarbeitete Expeditionsbeute. Erhöht Leben, Vitalität und Willenskraft.' };
+}
+
+export const APEX_BOSSES = {
+  wurzelhoehle: 'Thorn, Herr der Sporen',
+  neonkrater: 'Omega-Prime, Nullprotokoll',
+  daemonenkluft: 'Azgoroth, König der Asche',
+  kristallgrotte: 'Prisma, Stimme der Geode',
+  himmelsturm: 'Valkyr, Auge des Sturms',
+  voidherz: 'Das erwachte Void-Herz',
+} as const;
+export const APEX_SEAL = 'apex_seal';
+ITEMS[APEX_SEAL] = { id: APEX_SEAL, type: 'material', name: 'Aufstiegssiegel', stack: 50, tier: 9, lvl: 1, price: 250,
+  npcStock: false, tradable: true, desc: 'Tägliche Beute auf der Schwierigkeit Aufstieg.', icon: { shape: 'gem', color: '#edc8ff' } };
+
+export const EXPEDITION_SETS = [
+  { id: 'ember', name: 'Aschenwacht', level: 40, tier: 4, material: EXPEDITIONS.daemonenkluft.material, color: '#ff7950' },
+  { id: 'storm', name: 'Sturmwacht', level: 70, tier: 7, material: EXPEDITIONS.himmelsturm.material, color: '#90caff' },
+  { id: 'rift', name: 'Risswacht', level: 90, tier: 9, material: EXPEDITIONS.voidherz.material, color: '#b676ff' },
+] as const;
+export const EXPEDITION_SET_SLOTS = [
+  { slot: 'head', name: 'Helm' }, { slot: 'chest', name: 'Brustschutz' }, { slot: 'gloves', name: 'Handschuhe' },
+] as const;
+for (const set of EXPEDITION_SETS) for (const piece of EXPEDITION_SET_SLOTS) {
+  const id = `watch_${set.id}_${piece.slot}`;
+  const base = ITEMS[`a_${piece.slot}_plate_${set.tier}`];
+  ITEMS[id] = { ...base, id, type: 'armor', slot: piece.slot, name: `${set.name}: ${piece.name}`, set: set.id,
+    npcStock: false, desc: `Drei Teile aktivieren den Bonus der ${set.name}.`,
+    icon: { ...base.icon, color: set.color } };
 }

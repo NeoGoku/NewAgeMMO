@@ -1,3 +1,5 @@
+import { masteryUnlocked } from '@nam/game-data';
+import { combatGoldFactor, combatLevelFactor, companionCombatXP } from '@nam/shared';
 import { pathTalent } from '@nam/game-data';
 import { guildQuestAdd } from './guild-quest';
 import { activeRoom, initRun, recordExpeditionClear, runMobDead, runBossLoot, runView } from './dungeon-run';
@@ -121,15 +123,17 @@ function killMob(l: LocState, m: Mob) {
   for (const [, g] of groups) {
     const n = g.length; const bonus = 1 + .15 * (n - 1); const party = n > 1 ? G.parties.get(g[0].partyId!) : null; const totLv = g.reduce((s, p) => s + p.c.level, 0);
     for (const p of g) {
-      const share = party?.expMode === 'level' ? p.c.level / totLv : 1 / n; const diff = p.c.level - m.lvl; const lf = diff > 8 ? Math.max(.1, 1 - (diff - 8) * .1) : 1;
+      const share = party?.expMode === 'level' ? p.c.level / totLv : 1 / n; const lf = combatLevelFactor(p.c.level, m.lvl);
       if ((m.dmg[p.id] || 0) < m.maxHp * (m.def.role === 'boss' ? .005 : .0) && (challenge || n === 1)) continue;
       const countsForQuest = !m.add || isPrimaryEncounter(m);
       const bossReward = m.dungeon && (m.def.role === 'boss' || m.chamberGuard) && !challenge ? (m.chamberGuard ? 'dungeonGuard:' + m.dungeon.id : 'dungeonReward:' + m.def.id) + (m.dungeon.run ? ':' + m.dungeon.run.diff : '') : undefined;
       const rewardDay = String(Math.floor(now() / 864e5));
+      let firstExpeditionClear = false;
+      const guildExpeditionCredit = () => { if (firstExpeditionClear) guildQuestAdd(p, 'expedition'); };
       if (bossReward && p.c.choices[bossReward] === rewardDay) {
         sys(p, 'Die Gruppenbelohnung für diesen Boss hast du heute bereits erhalten.');
         if (m.dungeon?.run?.route === 'expedition' && m.dungeon.run.done && !m.add && !m.chamberGuard) {
-          publishProgress(p, () => recordExpeditionClear(p, m));
+          publishProgress(p, () => { firstExpeditionClear = recordExpeditionClear(p, m) === true; }, guildExpeditionCredit);
         }
         continue;
       }
@@ -144,19 +148,20 @@ function killMob(l: LocState, m: Mob) {
           if (challenge.kind === 'event') recordRegionalEvent(p, challenge.point);
         }
         if (bossReward) {
-          recordExpeditionClear(p, m);
+          firstExpeditionClear = recordExpeditionClear(p, m) === true;
           p.c.choices[bossReward] = rewardDay;
           if (m.dungeon?.run) runBossLoot(m.dungeon, p, !!m.chamberGuard);
         }
         if (isPrimaryEncounter(m) && m.mapEncounter) p.c.loc = m.mapEncounter.origin;
-        gainExp(p, m.def.exp * share * bonus * lf * (n > 1 ? n : 1) / (n > 1 ? 1 : 1)); lootFor(p, m, m.add ? .1 : 1); petExpGain(p, m.def.exp * .2);
-        gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * (m.add ? .1 : 1) * (1 + petLoot(p) + guildSk(p, 'gold') * .02)); p.c.gold += gold;
-        p.c.kills[m.def.id] = (p.c.kills[m.def.id] || 0) + 1; if (countsForQuest) questEvent(p, 'kill', m.def.id, 1, m.def.fam);
+        gainExp(p, m.def.exp * share * bonus * lf * (n > 1 ? n : 1) / (n > 1 ? 1 : 1)); lootFor(p, m, m.add ? .1 : 1); petExpGain(p, companionCombatXP(m.def.exp, lf));
+        gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * combatGoldFactor(lf) * (m.add ? .1 : 1) * (1 + petLoot(p) + guildSk(p, 'gold') * .02)); p.c.gold += gold;
+        p.c.kills[m.def.id] = (p.c.kills[m.def.id] || 0) + 1; if (countsForQuest) questEvent(p, 'kill', m.def.id, 1, m.def.fam, m.lvl);
         if (m.def.role === 'normal' && isPrimaryEncounter(m) && m.mapEncounter && m.mapEncounter === p.mapEncounter) {
           recordRegionalHunt(p, m.mapEncounter.mobPosition);
         }
         const gd = p.c.guildId && G.guilds.get(p.c.guildId); if (gd) { gd.exp += Math.ceil(m.def.exp * .02); const gm = gd.members[p.id]; if (gm) gm.contrib += 1; guildLevel(gd); } if (countsForQuest) { guildQuestAdd(p, 'kills'); if (m.def.role === 'boss') guildQuestAdd(p, 'boss'); }
       }, () => {
+        guildExpeditionCredit();
         ev(l, { k: 'loot', x: m.x, y: m.y - 10, v: `+${gold}g`, id: p.id });
         if (challenge && p.dungeon?.dungeon === l) {
           sys(p, `${challenge.title} abgeschlossen · +${gold} Gold`, 'boss');
@@ -202,6 +207,7 @@ function pickGear(slot: string, tier: number, cls: string): string {
 // ---------- Fertigkeiten ----------
 export function useSkill(p: Player, skillId: string): string | null {
   const s0 = SKILLS[skillId]; const t = now(); if (!s0 || s0.cls !== p.c.cls) return 'Unbekannte Fertigkeit';
+  if (!masteryUnlocked(s0, p.c.questsDone)) return 'Schließe zuerst deine Meisterprüfung ab';
   if (p.c.level < s0.lvl) return `Benötigt Level ${s0.lvl}`;
   if (p.dead) return 'Du bist tot';
   if (s0.specialization && p.c.choices.specialization !== s0.specialization) return 'Wähle zuerst diesen Pfad im Fertigkeitsbaum';
@@ -209,6 +215,7 @@ export function useSkill(p: Player, skillId: string): string | null {
   const rk = skillRankMods(pvp ? 1 : p.c.skillRank?.[skillId]);
   const talent = !pvp && s0.specialization ? pathTalent(p.c.choices.pathTalent, s0.specialization, p.c.level) : undefined;
   const combo = !!s0.specialization && (p.skillChainUntil ?? 0) > t;
+  if (pvp && s0.mastery) return 'Meisterfertigkeiten sind für PvE vorgesehen';
   const s = { ...s0, pow: s0.pow * rk.pow * (combo ? 1.25 : 1) * (talent?.power ?? 1), cd: s0.cd * rk.cd * (talent?.cooldown ?? 1), cost: Math.ceil(s0.cost * rk.cost * (talent?.cost ?? 1)) };
   if (p.travel) return 'Du reist gerade'; if (p.stunnedUntil > t || fxHas(p.fx, 'stun')) return 'Betäubt'; if ((p.cd[skillId] || 0) > t) return 'Abklingzeit'; if (p.c.res < s.cost) return `Nicht genug ${CLASSES[p.c.cls].resource}`;
   const l = locOf(p); if (l.def.safe && !p.duel) { if (s.target === 'enemy' || s.target === 'aoe') return 'In sicheren Zonen nicht erlaubt'; }

@@ -1,3 +1,4 @@
+import { personalFloorLimit } from '@nam/shared';
 import { BAL, VIRTUAL_PLOT, RARITY_MULT, type PetInst, type Rarity } from '@nam/shared';
 import { COMFORT_TIERS, guildFloorCount, comfortOf, PET_TRAIT_IDS, ITEMS, SPECIES, FURN, ROOM_STYLES, EVO_LEVELS, LOCS, NPCS, petExp, trainingReward } from '@nam/game-data';
 import { G, now, uid, send, sys, toLoc, type Player, type House } from './state';
@@ -119,7 +120,7 @@ H.houseUpgrade = (p) => {
   const h = myHouse(p); if (!h || h.rentalInterior || h.ownerId !== p.id) return 'Nur der Eigentümer kann aufwerten'; const n = h.upgrade || 0; if (n >= 5) return 'Höchste Aufwertung erreicht';
   const cost = houseUpgradeCost(n); if (p.c.gold < cost) return `Kostet ${cost} Gold`; p.c.gold -= cost; h.upgrade = n + 1; p.dirty = true; hsave(h); hsync(h); sys(p, `Immobilie aufgewertet (Stufe ${h.upgrade}).`, 'loot');
 };
-H.houseFloor = (p) => { const h = myHouse(p); if (!h || !canEdit(p, h) || h.kind !== 'player') return 'Keine Berechtigung'; if (h.floors >= 3) return 'Maximal 3 Etagen'; const cost = BAL.floorCost * h.floors; if (p.c.gold < cost) return `Kostet ${cost} Gold`; p.c.gold -= cost; h.floors++; hsave(h); hsync(h); p.dirty = true; };
+H.houseFloor = (p) => { const h = myHouse(p); if (!h || !canEdit(p, h) || h.kind !== 'player') return 'Keine Berechtigung'; const limit = personalFloorLimit(p.c.level); if (h.floors >= limit) return `Maximal ${limit} Etagen`; const cost = BAL.floorCost * h.floors; if (p.c.gold < cost) return `Kostet ${cost} Gold`; p.c.gold -= cost; h.floors++; hsave(h); hsync(h); p.dirty = true; };
 H.houseVisit = (p, m) => { const h = myHouse(p); if (!h || h.rentalInterior || h.ownerId !== p.c.id || !canEdit(p, h)) return 'Nur der Besitzer'; const v = S(m.mode, 8); if (!['all', 'friends', 'private'].includes(v)) return 'Ungültig'; h.visit = v as any; hsave(h); hsync(h); };
 H.houseRent = (p, m) => { const h = myHouse(p); if (!h || h.ownerId !== p.c.id) return 'Nur der Besitzer'; if (h.propertyId) return 'Vermietung ist für Parzellen verfügbar'; const price = Math.max(0, Math.min(1e6, Math.floor(Number(m.price)) || 0)); h.rent = price ? { tenant: '', tenantName: '', price, until: 0 } : null; hsave(h); hsync(h); };
 H.houseRentTake = (p, m) => { const h = G.houses.get(S(m.id)); if (!h || h.propertyId || !h.rent || h.rent.until > now()) return 'Nicht zu mieten'; if (p.c.gold < h.rent.price) return 'Nicht genug Gold'; p.c.gold -= h.rent.price; const o = G.chars.get(h.ownerId); if (o) { o.mail.push({ id: uid('ml'), from: 'Miete', subject: `Miete von ${p.c.name}`, gold: h.rent.price, items: [], t: now() }); } h.rent.tenant = p.c.id; h.rent.tenantName = p.c.name; h.rent.until = now() + 864e5; hsave(h); p.dirty = true; sys(p, 'Haus für 24 h gemietet.'); };

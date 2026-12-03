@@ -1,3 +1,5 @@
+import { masteryUnlocked } from '@nam/game-data';
+import { craftDuration } from '@nam/shared';
 import { dungeonX } from '@nam/game-data';
 import { pathTalent, SPECIALIZATIONS, type Specialization } from '@nam/game-data';
 import { BAL, ATTRS, CLASS_BASE, RARITY_MULT, bonusPointCost, type Attr, type Rarity, type Slot, type ItemInst } from '@nam/shared';
@@ -67,7 +69,7 @@ H.skillPreset = (p, m) => {
   const available = (id: string | null) => {
     if (id === null) return true;
     const s = SKILLS[id];
-    return !!s && s.cls === p.c.cls && s.lvl <= p.c.level && (!s.specialization || s.specialization === p.c.choices.specialization);
+    return !!s && s.cls === p.c.cls && masteryUnlocked(s, p.c.questsDone) && s.lvl <= p.c.level && (!s.specialization || s.specialization === p.c.choices.specialization);
   };
   if (m.action === 'save') {
     p.c.skillPresets ??= {};
@@ -84,7 +86,7 @@ H.skillPreset = (p, m) => {
   p.dirty = true;
 };
 H.skill = (p, m) => { const e = useSkill(p, S(m.id)); if (e) return e; p.manualAt = Date.now(); };
-H.hotbar = (p, m) => { const s = N(m.slot, 0, 5); const id = m.id ? S(m.id) : null; if (id && (!SKILLS[id] || SKILLS[id].cls !== p.c.cls || SKILLS[id].lvl > p.c.level || (SKILLS[id].specialization && SKILLS[id].specialization !== p.c.choices.specialization))) return 'Nicht verfügbar'; p.c.hotbar[s] = id; p.dirty = true; };
+H.hotbar = (p, m) => { const s = N(m.slot, 0, 5); const id = m.id ? S(m.id) : null; if (id && (!SKILLS[id] || SKILLS[id].cls !== p.c.cls || !masteryUnlocked(SKILLS[id], p.c.questsDone) || SKILLS[id].lvl > p.c.level || (SKILLS[id].specialization && SKILLS[id].specialization !== p.c.choices.specialization))) return 'Nicht verfügbar'; p.c.hotbar[s] = id; p.dirty = true; };
 H.emote = (p, m) => { p.emote = { k: S(m.k, 12), until: now() + 4000 }; };
 H.autoFarm = (p, m) => { if (!m.on) { p.autoFarm = null; p.auto = false; p.target = null; return; } if (LOCS[p.loc].safe) return 'In sicheren Zonen nicht möglich'; if (p.dead) return 'Du bist tot'; if (LOCS[p.loc].kind === 'arena') return 'Nicht in der Arena'; p.autoFarm = { until: now() + BAL.autoFarmMaxMs, hx: p.x, hy: p.y }; send(p, { t: 'autoFarm', on: true, ms: BAL.autoFarmMaxMs }); };
 H.settings = (p, m) => { for (const k of ['autoPotion', 'autoLoot', 'autoQuest'] as const) if (k in m) p.c.settings[k] = !!m[k]; p.dirty = true; };
@@ -171,7 +173,7 @@ H.craft = (p, m) => {
   for (const i of r.in) if (invCount(p.c, i.id) < i.n * qty) return `Material fehlt: ${ITEMS[i.id].name} x${i.n * qty}`;
   const master = !!m.master; const mm = MASTER_MAT[r.prof]; if (master) { if (!mm || invCount(p.c, mm) < qty) return `Meisterfertigung benötigt ${mm ? ITEMS[mm].name : 'ein seltenes Material'} x${qty}`; }
   const spec = specOf(p.c, r.prof);
-  for (const i of r.in) invRemove(p.c, i.id, i.n * qty); if (master) invRemove(p.c, mm, qty); const mastery = pr.lvl >= 100 ? .6 : pr.lvl >= 50 ? .8 : 1; const secs = Math.max(2, r.sec * qty * mastery * (st === 'house' ? .8 : 1) * (spec?.fast ?? 1));
+  for (const i of r.in) invRemove(p.c, i.id, i.n * qty); if (master) invRemove(p.c, mm, qty); const secs = craftDuration(r.sec, qty, pr.lvl, st === 'house', spec?.fast);
   const last = p.c.craftJobs.reduce((t, j) => Math.max(t, j.end), now()); p.c.craftJobs.push({ id: uid('j'), recipe: r.id, qty, start: last, end: last + secs * 1000, ...(master ? { master: true } : {}) }); p.dirty = true; sys(p, `Herstellung gestartet: ${r.name} x${qty}`);
 };
 const specOf = (c: any, prof: string) => PROF_SPECS[prof]?.find(x => x.id === c.profSpec?.[prof]);

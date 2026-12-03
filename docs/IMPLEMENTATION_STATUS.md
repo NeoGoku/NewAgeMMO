@@ -17,6 +17,13 @@
 - Öffentliche OSM-Abfragen wechseln bei Fehlern zwischen Overpass-Anbietern. Gebäudetags werden vor der Projektion zwischengespeichert, damit ein Kartenursprungswechsel die Antworten weiterverwenden kann.
 - Ein verschlüsselter und zeitlich begrenzter GitHub-Actions-Backup-Pfad und eine lokale Android-Schlüsselerstellung mit geschützten Dateien sind vorbereitet. Der verschlüsselte Dump wurde in einer isolierten Datenbank wiederhergestellt. Chromium prüft den Passwort-Reset einschließlich Link, Speicherung und Abmeldung mit einer Auth-Fixture.
 
+## Aufstieg der Wachten
+
+- Feldakten auf elf Stufen und zwölf Fraktionsaufträge mit drei Wochenaufträgen. Ruf, Abzeichen und Questabschluss werden gemeinsam im Charakter gespeichert.
+- Sechzehn Meisterfertigkeiten für die acht Klassen, freigeschaltet durch die fortgesetzten Klassengeschichten. Meisterfertigkeiten und die neuen benannten Setboni gelten im PvE.
+- Sechs Dungeons mit vier Schwierigkeitsgraden, sechs Expeditionswegen und Aufstieg-Endgegnern. Aufstieg skaliert Gegner auf Stufe 90–100. Die neue Schlussphase und das tägliche Siegel ergänzen die reguläre Beute. Drei Schmiedesets nutzen Expeditionsfunde.
+- Gilden erhalten einen Expeditionsauftrag, zusätzliche Gebiete und Räume. Private Häuser können ab Stufe 60 vier Etagen haben. Balancewerte für Fortschritt, Kampfbeute, Begleiter und Handwerk stehen zentral in `balance.ts`.
+
 ## Relaisexpeditionen
 
 - Drei Dungeon-Abzweige mit getrenntem Zugang, eigenen Gegnergruppen und Gift-, Entladungs- oder Frostgefahr. Der Standardweg bleibt verfügbar. In Gruppen gilt der gewählte Pfad für alle.

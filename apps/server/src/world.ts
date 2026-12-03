@@ -1,4 +1,4 @@
-import { RUNS, DUNGEON_LAYOUT } from '@nam/game-data';
+import { RUNS, requiredLevel, DUNGEON_LAYOUT } from '@nam/game-data';
 import { ITEMS, LOCS, NPCS } from '@nam/game-data';
 import { CLASS_BASE, type GeoObj } from '@nam/shared';
 import { G, now, send, sys, clamp, toLoc, type DungeonState, type GeoChallenge, type Player } from './state';
@@ -54,6 +54,9 @@ export function enterPartyDungeon(p: Player, locId: string, entranceId?: string)
   const key = party.id + ':' + locId + (entranceId ? ':' + entranceId : '');
   let dungeon = G.dungeons.get(key);
   if (!dungeon) { dungeon = newDungeon(key, def); if (dungeon.run) setRunDiff(dungeon, allowedDiff(p, locId)); }
+  if (dungeon.run?.diff === 'apex' && p.c.level < requiredLevel(locId, 'apex', def.lvl[0], def.lvl[1])) {
+    return `Aufstieg benötigt Stufe ${requiredLevel(locId, 'apex', def.lvl[0], def.lvl[1])}`;
+  }
   joinDungeon(p, dungeon);
 }
 

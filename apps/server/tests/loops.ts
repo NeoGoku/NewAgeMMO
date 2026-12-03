@@ -102,7 +102,7 @@ let ok = 0; const pass = (m: string) => { ok++; console.log('✓', m); };
 }
 {
   const p = fresh('aurelia_plaza');
-  assert(Object.values(CLASSES).every(cls => cls.skills.length === 12 && cls.skills.filter(skill => skill.specialization).length === 2));
+  assert(Object.values(CLASSES).every(cls => cls.skills.filter(skill => !skill.mastery).length === 12 && cls.skills.filter(skill => skill.specialization && !skill.mastery).length === 2));
   assert.match(String(H.specialize(p, { path: 'assault' })), /Level 20/);
   p.c.level = 40;
   assert.equal(H.specialize(p, { path: 'assault' }), undefined);

@@ -22,13 +22,13 @@ export function dailyReset(p: Player) {
 }
 /** Regionale Quests zählen nur, solange ihr Zeitraum (Tag/Woche) aktuell ist. */
 const regionalFresh = (p: Player, id: string) => { dailyReset(p); return !!p.c.quests[id]; };
-export function questEvent(p: Player, kind: 'kill' | 'item' | 'craft' | 'gather' | 'visit' | 'talk' | 'expedition' | RegionalGoal, target: string, n = 1, fam?: string) {
+export function questEvent(p: Player, kind: 'kill' | 'item' | 'craft' | 'gather' | 'visit' | 'talk' | 'expedition' | RegionalGoal, target: string, n = 1, fam?: string, enemyLevel?: number) {
   let changed = false;
   for (const [id, qs] of Object.entries(p.c.quests)) {
     if (qs.state !== 'active') continue; const q = QUESTS[id]; if (!q) continue;
     q.goals.forEach((g, i) => {
       let inc = 0;
-      if (kind === 'kill') { if (g.k === 'kill' && (g.t === '*' || g.t === target)) inc = n; else if (g.k === 'boss' && g.t === target) inc = n; else if (g.k === 'dungeon' && g.t === p.loc) inc = n; }
+      if (kind === 'kill') { if (g.k === 'kill' && (g.minLevel === undefined || (enemyLevel ?? 0) >= g.minLevel) && (g.t === '*' || g.t === target)) inc = n; else if (g.k === 'boss' && g.t === target) inc = n; else if (g.k === 'dungeon' && g.t === p.loc) inc = n; }
       else if (kind === 'craft' && g.k === 'craft' && (g.t === '*' || g.t === target)) inc = n; else if (kind === 'gather' && g.k === 'gather' && (g.t === '*' || g.t === target)) inc = n;
       else if (kind === 'expedition' && g.k === kind && g.t === target) inc = n;
       else if (isRegional(kind) && g.k === kind && target === id) inc = 1;
@@ -150,6 +150,7 @@ export function recordRegionalEvent(p: Player, point: GeoCoord) {
 
 export function canAccept(p: Player, q: QuestDef): string | null {
   const c = p.c; if (c.level < q.lvl) return `Benötigt Level ${q.lvl}`; if (c.quests[q.id] && c.quests[q.id].state !== 'turned') return 'Bereits angenommen'; if (c.questsDone.includes(q.id) && q.repeat !== 'repeat') return 'Bereits abgeschlossen';
+  if (q.reputation && (c.rep[q.reputation.faction] ?? 0) < q.reputation.minimum) return `Benötigt Ruf ${q.reputation.minimum}`;
   if (q.cls && q.cls !== c.cls) return 'Nur für eine andere Klasse verfügbar';
   if (q.prereq && !c.questsDone.includes(q.prereq)) return 'Vorquest fehlt';
   if (q.branch && c.choices[q.branch.quest] !== q.branch.option) return 'Dieser Handlungszweig wurde nicht gewählt';

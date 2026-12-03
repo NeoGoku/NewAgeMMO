@@ -135,5 +135,49 @@ export function setBonusOf(eq: Partial<Record<string, ItemInst>>, defs: (id: str
   if (n >= 3) { mods.atkPct += .03; mods.hpPct += .03; lines.push('3 Teile: +3 % Schaden, +3 % Leben'); }
   if (n >= 5) { mods.atkPct += .03; mods.defPct += .05; lines.push('5 Teile: +3 % Schaden, +5 % Rüstung'); }
   if (n >= 7) { mods.atkPct += .04; mods.critAdd += 3; mods.speedPct += .03; lines.push('7 Teile: +4 % Schaden, +3 Krit., +3 % Tempo'); }
-  return { tier, n, mods, lines };
+  const sets = new Map<string, number>();
+  for (const item of Object.values(eq)) {
+    const name = item && defs(item.id)?.set;
+    if (typeof name === 'string') sets.set(name, (sets.get(name) ?? 0) + 1);
+  }
+  const namedMods = { hpPct: 0, defPct: 0, atkPct: 0, speedPct: 0 };
+  for (const [id, count] of sets) {
+    if (count < 3 || !Object.hasOwn(FIELD_SET_MODS, id)) continue;
+    const set = FIELD_SET_MODS[id as keyof typeof FIELD_SET_MODS];
+    for (const [stat, value] of Object.entries(set.bonus)) {
+      namedMods[stat as keyof typeof namedMods] += value;
+      mods[stat as keyof typeof namedMods] += value;
+    }
+    const names = { hpPct: 'Leben', defPct: 'Rüstung', atkPct: 'Schaden', speedPct: 'Tempo' };
+    lines.push(`${set.name} (3 Teile): ${Object.entries(set.bonus).map(([stat, value]) => `+${Math.round(value * 100)} % ${names[stat as keyof typeof names]}`).join(', ')}`);
+  }
+  return { tier, n, mods, namedMods, lines };
+}
+
+/** One assignment gives roughly a third of a level and a bounded equipment budget. */
+export function fieldReward(level: number) {
+  return { exp: level === BAL.maxLevel ? Math.round(BAL.prestigeExp * .35) : Math.round(expToNext(level) * .35),
+    gold: Math.round(35 + level ** 1.65 * 2.4), train: 20 + level * 4 };
+}
+export const combatLevelFactor = (playerLevel: number, enemyLevel: number) =>
+  Math.max(.1, 1 - Math.max(0, playerLevel - enemyLevel - 8) * .1);
+export const companionCombatXP = (rewardXP: number, levelFactor: number) =>
+  Math.max(1, Math.floor(rewardXP * .2 * Math.max(.25, levelFactor)));
+export function craftDuration(baseSeconds: number, quantity: number, proficiency: number, home: boolean, speed = 1) {
+  return Math.max(2, baseSeconds * quantity * (proficiency >= 100 ? .6 : proficiency >= 50 ? .8 : proficiency >= 25 ? .9 : 1)
+    * (home ? .8 : 1) * speed);
+}
+export const FIELD_SET_MODS = {
+  ember: { name: 'Aschenwacht', bonus: { hpPct: .04, defPct: .04 } },
+  storm: { name: 'Sturmwacht', bonus: { atkPct: .04, speedPct: .03 } },
+  rift: { name: 'Risswacht', bonus: { hpPct: .05, atkPct: .04 } },
+} as const;
+
+export const combatGoldFactor = (levelFactor: number) => .5 + .5 * levelFactor;
+export const personalFloorLimit = (level: number) => level >= 60 ? 4 : 3;
+
+export function apexRewardCaps(level: number, role: string) {
+  const boss = role === 'boss';
+  const scale = boss ? 1 : role === 'elite' ? .22 : .1;
+  return { exp: Math.round(expToNext(level) * .65 * scale), gold: Math.round(fieldReward(level).gold * 2 * scale) };
 }

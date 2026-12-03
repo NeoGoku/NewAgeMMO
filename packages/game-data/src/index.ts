@@ -1,3 +1,4 @@
+import { FACTION_TRACKS, FACTION_RANKS } from './progression';
 export * from './items'; export * from './furniture'; export * from './classes'; export * from './monsters'; export * from './professions'; export * from './world'; export * from './quests'; export * from './pets'; export * from './achievements'; export * from './dungeons'; export * from './guild';
 import { EXPEDITIONS, RUNS } from './dungeons';
 import { ITEMS } from './items'; import { MOBS } from './monsters'; import { LOCS, NPCS } from './world'; import { QUESTS } from './quests'; import { SPECIES } from './pets';
@@ -5,6 +6,16 @@ import { NODES, RECIPES } from './professions'; import { SKILLS } from './classe
 import { GEO_ANCHORS, GEO_REGIONAL_NPCS, GEO_TERRITORIES } from './geo';
 for (const sp of Object.values(SPECIES)) ITEMS['egg_' + sp.id] = { id: 'egg_' + sp.id, name: sp.name + '-Ei', type: 'egg', tier: 0, lvl: 1, stack: 20, price: 400, desc: 'Brüte das Ei aus – ein neues Pet schlüpft.', icon: { shape: 'egg', color: sp.color }, tradable: true, use: { hatch: sp.id } };
 ITEMS.egg_relay_wisp.npcStock = false;
+for (const [faction, track] of Object.entries(FACTION_TRACKS)) {
+  for (const [index, rank] of FACTION_RANKS.entries()) {
+    const id = `faction_${faction}_${index}_badge`;
+    ITEMS[id] = { id, name: `${track.name}: Abzeichen · ${rank.name}`, type: 'accessory', slot: 'amulet',
+      tier: Math.floor(rank.level / 10), lvl: rank.level, stack: 1, price: 0, npcStock: false, tradable: false,
+      hp: 15 + rank.level * 4, attrs: faction === 'rat' ? { wil: 2 + index * 6 } :
+        faction === 'syndikat' ? { agi: 2 + index * 6 } : { vit: 2 + index * 6 },
+      icon: { shape: 'amulet', color: track.color }, desc: 'Persönliche Auszeichnung für Dienste an der Fraktion.' };
+  }
+}
 /** Validiert Referenzen der Spieldaten (stabile IDs). Gibt Fehlerliste zurück. */
 export function validateData(): string[] {
   const e: string[] = [];
@@ -24,3 +35,4 @@ export function validateData(): string[] {
   return e;
 }
 export * from './geo';
+export * from './progression';

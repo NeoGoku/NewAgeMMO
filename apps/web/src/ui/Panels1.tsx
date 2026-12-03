@@ -1,3 +1,4 @@
+import { masteryUnlocked, factionRank, FACTION_RANKS } from '@nam/game-data';
 import React, { useState, useMemo } from 'react';
 import { setBonusOf, skillRankMods, skillUpgradeCost, SKILL_RANK_MAX, ATTRS, ATTR_NAMES, SLOTS, SLOT_NAMES, RARITY_COLORS, RARITY_MULT, derive, gearOf, CLASS_BASE, bonusPointCost, BAL, type Slot, type ItemInst, type Attrs } from '@nam/shared';
 import { PATH_TALENTS, SPECIALIZATIONS, ITEMS, SKILLS, CLASSES, LOCS, NPCS, MOBS, QUESTS, FACTIONS, ELEMENT_COLOR } from '@nam/game-data';
@@ -49,15 +50,17 @@ export function Character() {
           <button className="btn sm" disabled={!c.skillPresets?.[slot]} onClick={() => act('skillPreset', { slot, action: 'load' })}>Laden</button>
         </div>)}
       </details>
-      <div className="col scroll" style={{ maxHeight: 340 }}>{cd.skills.map(s => { const lock = c.level < s.lvl || (!!s.specialization && c.choices.specialization !== s.specialization); return <div key={s.id} className={`card row${pick === s.id ? ' sel' : ''}`} style={{ opacity: lock ? .5 : 1, cursor: lock ? 'default' : 'pointer', padding: 7 }} onClick={() => !lock && setPick(pick === s.id ? '' : s.id)}><div className="slot" style={{ borderColor: ELEMENT_COLOR[s.el] }}>{skillIcon(s.id)}</div><div className="grow"><b>{s.name}</b> <span className="pill">{lock ? `Lv ${s.lvl}` : s.kind}</span><div className="dim xs">{s.desc}</div><div className="xs">Kosten {s.cost} {cd.resource} · Abklingzeit {s.cd}s · Stärke ×{s.pow || '—'}</div>{!lock && <SkillRank id={s.id} lvl={s.lvl} />}</div></div>; })}</div></div>}
+      <div className="col scroll" style={{ maxHeight: 340 }}>{cd.skills.map(s => { const lock = !masteryUnlocked(s, c.questsDone) || c.level < s.lvl || (!!s.specialization && c.choices.specialization !== s.specialization); return <div key={s.id} className={`card row${pick === s.id ? ' sel' : ''}`} style={{ opacity: lock ? .5 : 1, cursor: lock ? 'default' : 'pointer', padding: 7 }} onClick={() => !lock && setPick(pick === s.id ? '' : s.id)}><div className="slot" style={{ borderColor: ELEMENT_COLOR[s.el] }}>{skillIcon(s.id)}</div><div className="grow"><b>{s.name}</b> <span className="pill">{!masteryUnlocked(s, c.questsDone) ? 'Meisterprüfung' : lock ? `Lv ${s.lvl}` : s.kind}</span><div className="dim xs">{s.desc}{s.mastery && ' · PvE'}</div><div className="xs">Kosten {s.cost} {cd.resource} · Abklingzeit {s.cd}s · Stärke ×{s.pow || '—'}</div>{!lock && <SkillRank id={s.id} lvl={s.lvl} />}</div></div>; })}</div></div>}
     {tab === 'paths' && <div className="col">
       <b>{cd.skills[0].name} → Spezialisierung</b>
       <p className="dim sm">Nach der ersten Fertigkeit deiner Klasse bleibt sechs Sekunden Zeit für eine verstärkte Folgefertigkeit. Wechsle den Pfad außerhalb einer Kampfszene.</p>
       <div className="row wrap">{Object.entries(SPECIALIZATIONS).map(([id, path]) => {
         const finish = cd.skills.find(s => s.specialization === id)!;
+        const mastery = cd.skills.find(s => s.specialization === id && s.mastery);
         return <section className="card col grow" key={id}>
           <b>{path.name} · Stufe {path.level}</b>
           <span>{finish.name}</span>
+          {mastery && <span className="xs dim">{mastery.name} · Meisterprüfung ab Stufe 80 · PvE</span>}
           <span className="dim sm">{id === 'assault' ? 'Schaden am gewählten Ziel' : finish.kind === 'heal' ? 'Heilt dich selbst' : 'Absorbiert erlittenen Schaden'}</span>
           <button className="btn sm" disabled={c.level < path.level || c.choices.specialization === id} onClick={() => act('specialize', { path: id })}>
             {c.choices.specialization === id ? 'Aktiv' : 'Pfad wählen'}
@@ -76,7 +79,7 @@ export function Character() {
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,150px)' }}>{ATTRS.map(a => <button key={a} className="btn" disabled={c.trainExp < cost} onClick={() => { act('buyBonus', { attr: a }); audio.sfx('levelup'); }}>+1 {ATTR_NAMES[a]}</button>)}</div>
       <div className="card sm">⭐ Prestige: ab Level 100 füllt zusätzliche EXP die Prestige-Leiste ({fmt(c.pexp)} / {fmt(BAL.prestigeExp)}). Jeder Rang: +1 Punkt & +1 % alle Werte. Rang: <b>{c.prestige}</b></div></div>}
     {tab === 'summ' && <div className="col">{Object.entries(cd.summons || {}).map(([k, s]) => { const sk = cd.skills.find(x => x.summon === k)!; const act_ = view.snap?.me.sum?.find((x: any) => x.kind === k); return <div key={k} className="card row" style={{ opacity: c.level >= sk.lvl ? 1 : .45 }}><span style={{ width: 14, height: 40, borderRadius: 4, background: s.color }} /><div className="grow"><b>{s.name}</b><div className="dim xs">Freischaltung Lv {sk.lvl} · Skill „{sk.name}“ · Stärke ×{sk.pow}</div></div>{act_ ? <span className="ok">aktiv {Math.ceil(act_.left / 1000)}s</span> : <span className="dim">bereit</span>}</div>; })}<div className="dim sm">Beschworene Kreaturen kämpfen automatisch an deiner Seite und sind getrennt von Pets.</div></div>}
-    {tab === 'rep' && <div className="col">{Object.entries(FACTIONS).map(([k, n]) => <div key={k} className="card row"><b className="grow">{n}</b><span className={(c.rep[k] || 0) >= 0 ? 'ok' : 'err'}>{c.rep[k] || 0}</span></div>)}<div className="dim sm">Entscheidungen in Quests verändern dein Ansehen bei den Fraktionen.</div><div className="card sm">Ehre: <b>{c.honor}</b> · Arenapunkte: <b>{c.arenaPts}</b> · Titel: {c.titles.join(', ') || '—'}</div></div>}
+    {tab === 'rep' && <div className="col">{Object.entries(FACTIONS).map(([k, n]) => <div key={k} className="card row"><b className="grow">{n}</b><span className={(c.rep[k] || 0) >= 0 ? 'ok' : 'err'}>{c.rep[k] || 0} · {factionRank(c.rep[k] ?? 0)?.name ?? 'Misstrauen'}{FACTION_RANKS.find(rank => rank.rep > (c.rep[k] ?? 0)) && ` / ${FACTION_RANKS.find(rank => rank.rep > (c.rep[k] ?? 0))!.rep}`}</span></div>)}<div className="dim sm">Entscheidungen in Quests verändern dein Ansehen bei den Fraktionen.</div><div className="card sm">Ehre: <b>{c.honor}</b> · Arenapunkte: <b>{c.arenaPts}</b> · Titel: {c.titles.join(', ') || '—'}</div></div>}
   </Win>;
 }
 export function MapPanel() {

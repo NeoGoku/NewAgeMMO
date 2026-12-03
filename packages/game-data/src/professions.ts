@@ -1,4 +1,4 @@
-import { EXPEDITIONS, RUNS } from './dungeons';
+import { APEX_SEAL, EXPEDITIONS, EXPEDITION_SETS, EXPEDITION_SET_SLOTS, RUNS } from './dungeons';
 import { ITEMS, TIERS, tierLvl, WEAPON_NAME } from './items';
 import { CLASS_IDS } from '@nam/shared';
 import { FURNITURE } from './furniture';
@@ -99,6 +99,15 @@ for (const [loc, expedition] of Object.entries(EXPEDITIONS)) {
 }
 RECIPES.r_egg_relay_wisp = {
   id: 'r_egg_relay_wisp', prof: 'husbandry', lvl: 1, name: 'Relaislicht-Ei',
-  in: Object.values(EXPEDITIONS).map(expedition => ({ id: expedition.material, n: 1 })),
+  in: [EXPEDITIONS.wurzelhoehle, EXPEDITIONS.neonkrater, EXPEDITIONS.kristallgrotte].map(expedition => ({ id: expedition.material, n: 1 })),
   out: { id: 'egg_relay_wisp', n: 1 }, tier: 3, sec: 75, exp: 80,
 };
+
+for (const set of EXPEDITION_SETS) for (const piece of EXPEDITION_SET_SLOTS) {
+  const out = `watch_${set.id}_${piece.slot}`;
+  const id = 'r_' + out;
+  RECIPES[id] = { id, prof: 'smithing', lvl: set.level, name: ITEMS[out].name, tier: set.tier,
+    in: [{ id: set.material, n: 2 }, { id: `i_ingot_${set.tier}`, n: 2 },
+      ...(set.id === 'rift' ? [{ id: APEX_SEAL, n: 1 }] : [])],
+    out: { id: out, n: 1 }, sec: 35 + set.tier * 7, exp: 22 + set.tier * 8 };
+}
