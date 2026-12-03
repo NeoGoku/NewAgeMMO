@@ -14,5 +14,6 @@ Kanonische Anforderungen: `docs/GDD.md` (Spielkonzept), `docs/ARCHITECTURE.md` (
 - Kampf-Fortschritt und Logout erst nach bestätigter Speicherung melden. Der Spielserver speichert Spielfortschritt für das Supabase-Konto.
 - Transaktionen (Handel/Markt/Gilde) laufen synchron im Speicher und werden danach persistiert; Items haben eindeutige `uid`.
 - Grafik/Ton sind prozedural (`apps/web/src/render`, `apps/web/src/audio.ts`); keine fremden Assets ohne Eintrag in `docs/ASSET_LICENSES.md`.
+- Keine Pixel-/Retro-Grafik (auch keine 32×32-Sprites): nur glatte, detaillierte, hochauflösende Grafik.
 - Vor Abschluss: `npm run typecheck`, `npm test`, `npm run build`. Keine Secrets committen. Keine destruktiven Git-Operationen.
 - Nach jedem Paket: `docs/DEVELOPMENT_QUEUE.md` + `docs/IMPLEMENTATION_STATUS.md` aktualisieren, committen.

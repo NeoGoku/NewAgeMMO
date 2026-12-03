@@ -4,7 +4,6 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { GEO, haversine, roamPos, type GeoObj, type GeoPlayer, type GeoTravelMode, type GeoTravelView } from '@nam/shared';
 import { set, state as gameState, useS } from '../store';
 import { perf, onPerf } from '../perf';
-import { spritesReady } from '../render';
 import { GpsFilter } from './gps-filter';
 import { MOBS, QUESTS, DIFFS, DIFF_IDS, LOCS, requiredLevel } from '@nam/game-data';
 import { mobIconUrl, portraitUrl } from '../render';
@@ -450,7 +449,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
       const level = object?.lvl ?? first.player?.lvl;
       const mob = object?.k === 'mob' ? MOBS[object.def] : undefined;
       const status = category === 'property' ? propertyMarkerStatus(object?.extra?.marketStatus, object?.extra?.rentGold) : undefined;
-      const sig = `${title}|${level}|${near}|${category}|${mob?.art}|${status?.label}|${spritesReady()}|${object?.extra?.tutorial ? 1 : 0}`;
+      const sig = `${title}|${level}|${near}|${category}|${mob?.art}|${status?.label}|${object?.extra?.tutorial ? 1 : 0}`;
       if (rec.sig === sig) continue;
       rec.sig = sig;
       const accessibleName = [title, level && `Lv ${level}`, status?.label].filter(Boolean).join(' · ');

@@ -2,9 +2,8 @@ import { ITEMS } from '@nam/game-data';
 import type { ClassId, Look } from '@nam/shared';
 import { Ctx, TAU, blob, poly, glow, shade, mix, alpha, lg, clamp, mkCanvas, ctx2, star, parse, rgb, rr, pr, softShadow, litSprite, getLighting, texture } from './util';
 import { mobShape } from './mobs';
-import { drawSpriteChar, drawSpritePortrait } from './sprites';
 
-export interface CharOpts { cls: ClassId; look: Look; eq: Record<string, string>; facing: 1 | -1; t: number; moving: boolean; attack: number; emote?: string; mount?: boolean; hp?: number; dead?: boolean; flash?: number }
+export interface CharOpts { cls: ClassId; look: Look; eq: Record<string, string>; facing: 1 | -1; t: number; moving: boolean; attack: number; emote?: string; mount?: boolean; hp?: number; dead?: boolean }
 const sin = Math.sin, cos = Math.cos;
 
 const CLS: Record<ClassId, { main: string; trim: string; wc: string; plate: boolean }> = {
@@ -293,7 +292,6 @@ export function drawCharacter(ctx: Ctx, x: number, y: number, scale: number, o: 
   softShadow(ctx, (o.mount ? 46 : 22) * scale, (o.mount ? 9 : 6.5) * scale, o.mount ? .5 : .46);
   const maxT = Math.max(0, ...Object.values(o.eq || {}).map(id => ITEMS[id]?.tier || 0));
   if (maxT >= 6 && !fadeDead) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -46 * scale, 60 * scale, CLS[o.cls]?.wc || '#fff', .16 + .06 * sin(o.t / 400)); ctx.restore(); }
-  if (!o.mount && drawSpriteChar(ctx, 0, 0, scale, { cls: o.cls, look: o.look, eq: o.eq, facing: o.facing, t: o.t, moving: o.moving, attack: o.attack, hp: o.hp, dead: fadeDead, flash: o.flash })) { ctx.restore(); return; }
   if (fadeDead) { ctx.scale(scale * o.facing, scale); ctx.translate(0, -2); ctx.rotate(Math.PI / 2 * .98); ctx.translate(-30, 22); ctx.globalAlpha = .75; body(ctx, { ...o, moving: false, attack: 0, emote: undefined }, false); ctx.globalAlpha = 1; ctx.restore(); return; }
   const big = !!o.mount;
   litSprite(ctx, scale, big ? -130 : -70, big ? -200 : -150, big ? 130 : 70, 20, c => {
@@ -310,10 +308,8 @@ export function drawPortrait(c: Ctx, size: number, cls: ClassId, look: Look, eq:
   rr(c, 0, 0, size, size, size * .14); c.save(); c.clip();
   c.fillStyle = lg(c, 0, 0, size, size, 0, shade(mix(P.trim, '#10131c', .75), .1), 1, '#0a0c14'); c.fillRect(0, 0, size, size);
   const g = c.createRadialGradient(size * .5, size * .4, 2, size * .5, size * .45, size * .6); g.addColorStop(0, alpha(P.trim, .5)); g.addColorStop(1, alpha(P.trim, 0)); c.fillStyle = g; c.fillRect(0, 0, size, size);
-  if (!drawSpritePortrait(c, size, cls, look, eq || {})) {
-    const sc = size / 62; c.translate(size / 2, size * .46 + 66 * sc); c.scale(sc, sc);
-    body(c, { cls, look, eq: eq || {}, facing: 1, t: 1200, moving: false, attack: 0 }, true);
-  }
+  const sc = size / 62; c.translate(size / 2, size * .46 + 66 * sc); c.scale(sc, sc);
+  body(c, { cls, look, eq: eq || {}, facing: 1, t: 1200, moving: false, attack: 0 }, true);
   c.restore(); c.strokeStyle = alpha(P.trim, .7); c.lineWidth = 2; rr(c, 1, 1, size - 2, size - 2, size * .14); c.stroke();
 }
 void mkCanvas; void ctx2; void parse; void rgb;
