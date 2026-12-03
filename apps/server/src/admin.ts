@@ -25,8 +25,11 @@ export async function createAdmin(
   disconnect: (accountId: string) => void,
 ) {
   const order = new WriteOrder();
-  const allows = (username: string) => !!username && (configuredUsers() ?? '').split(',')
-    .some(user => user.trim().toLowerCase() === username.toLowerCase());
+  // ADMIN_USERS darf Benutzernamen oder (für übernommene Konten) die frühere E-Mail-Adresse enthalten.
+  const allows = (account: Pick<Account, 'name' | 'email'>) => {
+    const configured = (configuredUsers() ?? '').split(',').map(user => user.trim().toLowerCase()).filter(Boolean);
+    return [account.name, account.email].some(value => !!value && configured.includes(value.toLowerCase()));
+  };
 
   const readDocument = () => store.get<AuditDocument>(AUDIT_COLLECTION, AUDIT_KEY);
   const entries = (doc: AuditDocument | null) => Array.isArray(doc) ? doc : doc?.audit ?? [];
@@ -56,7 +59,7 @@ export async function createAdmin(
 
   async function handle(actor: Account, request: AdminRequest, validSession: () => Promise<boolean>) {
     return order.run('admin', async () => {
-      if (!allows(actor.name) || !await validSession() || !allows(actor.name)) return NO_ACCESS;
+      if (!allows(actor) || !await validSession() || !allows(actor)) return NO_ACCESS;
 
       const players = [...G.players.values()].filter(player => player.online && player.ws.readyState === 1);
       const stats = { online: players.length, tickMs: G.stats.tickMs, msgs: G.stats.msgs };
@@ -83,13 +86,13 @@ export async function createAdmin(
         const text = typeof request.text === 'string' ? request.text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200) : '';
         if (!text) return 'Bitte eine Ankündigung eingeben.';
         await log('announce', text);
-        if (!allows(actor.name)) return NO_ACCESS;
+        if (!allows(actor)) return NO_ACCESS;
         for (const p of G.players.values()) sys(p, '📢 ' + text, 'boss');
         return {};
       }
       if (request.cmd === 'respawn') {
         await log('respawn');
-        if (!allows(actor.name)) return NO_ACCESS;
+        if (!allows(actor)) return NO_ACCESS;
         respawnAll();
         return {};
       }
@@ -106,7 +109,7 @@ export async function createAdmin(
         return accounts.run(accountKey, async () => {
           const account = await store.get<Account>('accounts', accountKey);
           if (!account || (character && account.id !== character.accountId)) return 'Account nicht gefunden';
-          if (!allows(actor.name) || !await validSession() || !allows(actor.name)) return NO_ACCESS;
+          if (!allows(actor) || !await validSession() || !allows(actor)) return NO_ACCESS;
           if (cmd === 'ban' && actor.id === account.id) return 'Der eigene Account kann nicht gesperrt werden.';
           const current = restrictions[account.id];
           const restriction: Restriction = { ...(current ?? { account: account.name, muted: false }) };
@@ -133,7 +136,7 @@ export async function createAdmin(
       const target = player.c.name;
       if (request.cmd === 'kick') {
         await log('kick', undefined, target);
-        if (!allows(actor.name)) return NO_ACCESS;
+        if (!allows(actor)) return NO_ACCESS;
         if (!current()) return 'Spieler offline';
         send(player, { t: 'kicked' });
         player.ws.close();
@@ -147,7 +150,7 @@ export async function createAdmin(
         const validGold = () => Number.isSafeInteger(player.c.gold + amount) && player.c.gold + amount >= 0;
         if (!validGold()) return 'Ungültiger Goldbestand';
         await log('gold', String(amount), target);
-        if (!allows(actor.name)) return NO_ACCESS;
+        if (!allows(actor)) return NO_ACCESS;
         if (!current()) return 'Spieler offline';
         if (!validGold()) return 'Ungültiger Goldbestand';
         player.c.gold += amount;
@@ -155,7 +158,7 @@ export async function createAdmin(
         const item = request.id;
         if (typeof item !== 'string' || !Object.prototype.hasOwnProperty.call(ITEMS, item) || amount <= 0) return 'Ungültiger Gegenstand oder Menge';
         await log('give', item + ' × ' + amount, target);
-        if (!allows(actor.name)) return NO_ACCESS;
+        if (!allows(actor)) return NO_ACCESS;
         if (!current()) return 'Spieler offline';
         invAdd(player.c, item, amount);
       }

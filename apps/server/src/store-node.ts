@@ -2,7 +2,8 @@ import fs from 'node:fs'; import { GameStoreBusyError, type Store } from './stor
 import type { Character } from '@nam/shared';
 import { PostgresOsmCache } from './osm-store-pg';
 import { WriteOrder } from './write-order';
-export class PgStore implements Store {
+import type { AccountDb, AccountRow } from './accounts';
+export class PgStore implements Store, AccountDb {
   kind = 'postgres'; pool: any; private writes = new WriteOrder();
   osmCache?: PostgresOsmCache;
   private nextOsmPrune = 0;
@@ -56,6 +57,7 @@ export class PgStore implements Store {
         alter table nam_game.osm_region_points enable row level security;
         revoke all on all tables in schema nam_game from public, anon, authenticated;
       `);
+      await this.pool.query(fs.readFileSync(new URL('../../../database/account/001_player_accounts.sql', import.meta.url), 'utf8'));
     }
     this.osmCache = new PostgresOsmCache(this.pool, () => this.hasGis());
     this.pruneOsm();
@@ -68,12 +70,63 @@ export class PgStore implements Store {
     `);
     return result.rows[0].ready === true;
   }
-  async sessionExists(userId: string, sessionId: string) {
+  /** Gültige Auth-Sitzung eines über den Spielserver registrierten Kontos; sonst null. */
+  async sessionAccount(userId: string, sessionId: string): Promise<{ username: string; legacyEmail?: string } | null> {
     const result = await this.pool.query(
-      'select 1 from auth.sessions where user_id = $1 and id = $2 and (not_after is null or not_after > now())',
+      `select a.username, a.legacy_email from auth.sessions s join nam_game.player_accounts a on a.user_id = s.user_id
+        where s.user_id = $1 and s.id = $2 and (s.not_after is null or s.not_after > now())`,
       [userId, sessionId],
     );
-    return result.rowCount === 1;
+    const row = result.rows[0];
+    return row ? { username: row.username, legacyEmail: row.legacy_email ?? undefined } : null;
+  }
+  private account = (r: any): AccountRow | null => r ? { userId: r.user_id, username: r.username, loginEmail: r.login_email } : null;
+  async findByKey(key: string) { return this.account((await this.pool.query('select * from nam_game.player_accounts where username_key = $1', [key])).rows[0]); }
+  async findByLegacyEmail(email: string) { return this.account((await this.pool.query('select * from nam_game.player_accounts where lower(legacy_email) = $1', [email])).rows[0]); }
+  async findByUserId(userId: string) { return this.account((await this.pool.query('select * from nam_game.player_accounts where user_id = $1', [userId])).rows[0]); }
+  async createAccount(a: { userId: string; username: string; key: string; email: string; password: string }): Promise<'ok' | 'taken'> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('begin');
+      await client.query(
+        `insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+           created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+         values ('00000000-0000-0000-0000-000000000000', $1, 'authenticated', 'authenticated', $2, crypt($3, gen_salt('bf', 10)), now(),
+           '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')`, [a.userId, a.email, a.password]);
+      await client.query(
+        `insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+         values (gen_random_uuid(), $1::uuid, $1::text, jsonb_build_object('sub', $1::text, 'email', $2::text, 'email_verified', true), 'email', now(), now(), now())`, [a.userId, a.email]);
+      await client.query('insert into nam_game.player_accounts (user_id, username, username_key, login_email) values ($1, $2, $3, $4)', [a.userId, a.username, a.key, a.email]);
+      await client.query('commit');
+      return 'ok';
+    } catch (error: any) {
+      await client.query('rollback').catch(() => undefined);
+      if (error?.code === '23505') return 'taken';
+      console.error('account_create_failed', error?.code, String(error?.message).slice(0, 200));
+      throw Object.assign(new Error('Konto konnte nicht angelegt werden (' + (error?.code ?? 'db') + ').'), { status: 500 });
+    } finally { client.release(); }
+  }
+  async replaceCodes(userId: string, hashes: string[]) {
+    const client = await this.pool.connect();
+    try {
+      await client.query('begin');
+      await client.query('delete from nam_game.recovery_codes where user_id = $1', [userId]);
+      for (const hash of hashes) await client.query('insert into nam_game.recovery_codes (user_id, code_hash) values ($1, $2)', [userId, hash]);
+      await client.query('commit');
+    } catch (error) { await client.query('rollback').catch(() => undefined); throw error; } finally { client.release(); }
+  }
+  async consumeCode(userId: string, hash: string) {
+    return (await this.pool.query('delete from nam_game.recovery_codes where user_id = $1 and code_hash = $2', [userId, hash])).rowCount === 1;
+  }
+  async countCodes(userId: string) { return Number((await this.pool.query('select count(*) as n from nam_game.recovery_codes where user_id = $1', [userId])).rows[0].n); }
+  async setPassword(userId: string, password: string) {
+    const client = await this.pool.connect();
+    try {
+      await client.query('begin');
+      await client.query("update auth.users set encrypted_password = crypt($2, gen_salt('bf', 10)), updated_at = now() where id = $1", [userId, password]);
+      await client.query('delete from auth.sessions where user_id = $1', [userId]); // alle Geräte müssen sich neu anmelden
+      await client.query('commit');
+    } catch (error) { await client.query('rollback').catch(() => undefined); throw error; } finally { client.release(); }
   }
   async get(c: string, id: string) { const r = await this.pool.query('select data from docs where coll=$1 and id=$2', [c, id]); return r.rows[0]?.data ?? null; }
   async put(c: string, id: string, doc: any) { const data = JSON.stringify(doc); await this.writes.run(c === 'chars' ? c : JSON.stringify([c, id]), () => this.pool.query('insert into docs(coll,id,data,updated_at) values($1,$2,$3,now()) on conflict (coll,id) do update set data=$3, updated_at=now()', [c, id, data])); }

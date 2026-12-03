@@ -23,7 +23,7 @@ const url = (file: string) => new URL(file, document.baseURI).href;
 
 /** Kampf, Szene, Handel, Reise, Tod oder Dialog: Neuladen wird vorgemerkt. */
 export const critical = () => !['auth', 'chars'].includes(state.screen) ||
-  state.recovering || state.conn === 'connecting' || net.hasRequests;
+  state.newCodes !== null || state.conn === 'connecting' || net.hasRequests;
 
 export async function remoteBuild(): Promise<string> {
   const response = await fetch(url('version.json') + '?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(8000) });

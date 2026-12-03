@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { net } from './net';
 import { state, set, toast, saveSettings } from './store';
 import { audio } from './audio';
-import { initializeAccountClient, recoveryLink, supabase } from './account';
+import { accountRequest, initializeAccountClient, supabase, type AccountReply } from './account';
 
 export const view = { snap: null as any, prev: null as any, snapAt: 0, me: '' as string, evts: [] as any[], mobs: new Map<string, any>() };
 let session: Session | null = null;
@@ -13,7 +13,7 @@ let connectedUser = '';
 
 export function tryResume(): Promise<string | null> {
   const active = session;
-  if (!active || state.recovering) return Promise.resolve('Bitte melde dich zuerst an.');
+  if (!active) return Promise.resolve('Bitte melde dich zuerst an.');
   if (connecting?.user === active.user.id) return connecting.result;
   if (connectedUser === active.user.id && net.open) return Promise.resolve(null);
   const result = resumeGame(active).finally(() => {
@@ -27,12 +27,12 @@ async function resumeGame(active: Session): Promise<string | null> {
   set({ conn: 'connecting' });
   try {
     await net.connect();
-    if (session?.user.id !== active.user.id || state.recovering) return 'Anmeldung beendet.';
+    if (session?.user.id !== active.user.id) return 'Anmeldung beendet.';
     const result = await net.req('resume', { token: active.access_token });
-    if (session?.user.id !== active.user.id || state.recovering) return 'Anmeldung beendet.';
+    if (session?.user.id !== active.user.id) return 'Anmeldung beendet.';
     if (result.t === 'err') throw new Error(result.err);
     connectedUser = active.user.id;
-    set({ conn: 'ok', user: result.user, chars: result.chars, admin: !!result.admin });
+    set({ conn: 'ok', user: result.user, chars: result.chars, admin: !!result.admin, recoveryCodes: result.recoveryCodes ?? 0 });
     return null;
   } catch (error) {
     if (session?.user.id === active.user.id) set({ conn: 'lost' });
@@ -53,32 +53,45 @@ function resetAccount() {
     house: null, visitors: [], trade: null, profile: null, invites: [], createSlot: 0 });
 }
 
+/** Meldet über den Spielserver an/registriert/stellt wieder her und übernimmt die Sitzung (bleibt gespeichert und wird erneuert). */
+export async function accountLogin(route: 'register' | 'login' | 'recover', body: Record<string, unknown>): Promise<string | null> {
+  initializeAccountClient();
+  if (!supabase) return 'Die Kontoanmeldung ist derzeit nicht konfiguriert.';
+  const reply: AccountReply = await accountRequest(route, body);
+  if (reply.err || !reply.session) return reply.err || 'Anmeldung fehlgeschlagen.';
+  // Neue Codes müssen vor dem Wechsel zur Charakterauswahl sichtbar sein.
+  if (reply.codes) set({ newCodes: reply.codes });
+  const { error } = await supabase.auth.setSession({ access_token: reply.session.access_token, refresh_token: reply.session.refresh_token });
+  if (error) { set({ newCodes: null }); return 'Die Sitzung konnte nicht gespeichert werden.'; }
+  return null;
+}
+export async function renewRecoveryCodes(password: string): Promise<string | null> {
+  const token = session?.access_token;
+  if (!token) return 'Bitte melde dich zuerst an.';
+  const reply = await accountRequest('codes', { password }, token);
+  if (reply.err || !reply.codes) return reply.err || 'Codes konnten nicht erstellt werden.';
+  set({ newCodes: reply.codes, recoveryCodes: reply.codes.length });
+  return null;
+}
 export async function showCharacters() {
   let error = await tryResume();
   // Free hosts wake slowly and mobile networks drop: keep trying while the server itself is unreachable.
-  for (let attempt = 0; error && !net.open && session && !state.recovering && attempt < 6; attempt++) {
+  for (let attempt = 0; error && !net.open && session && attempt < 6; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 3000 + attempt * 1500));
-    if (!session || state.recovering) break;
+    if (!session) break;
     error = await tryResume();
   }
-  if (!error && session && !state.recovering) set({ screen: 'chars' });
+  if (!error && session) set({ screen: 'chars' });
   return error;
 }
 
 export function startAccount() {
   initializeAccountClient();
   supabase?.auth.onAuthStateChange((event, next) => {
-    if (recoveryLink && next) {
-      if (event === 'PASSWORD_RECOVERY') set({ recovering: true });
-      return;
-    }
     const previousUser = session?.user.id;
     session = next;
-    if (!next || event === 'PASSWORD_RECOVERY' || (previousUser && previousUser !== next.user.id)) {
-      resetAccount();
-      set({ recovering: event === 'PASSWORD_RECOVERY' });
-    }
-    if (!next || state.recovering) return;
+    if (!next || (previousUser && previousUser !== next.user.id)) resetAccount();
+    if (!next) return;
     if (connectedUser === next.user.id && net.open) {
       if (event === 'TOKEN_REFRESHED') {
         void net.req('refreshSession', { token: next.access_token }).then(result => {
@@ -102,12 +115,10 @@ export async function enterGame(id: string): Promise<string | null> {
 export async function logoutChar() { const r = await net.req('logout'); if (r.t === 'err') { toast(r.err); return false; } set({ screen: 'chars', chars: r.chars, char: null, snap: null, panel: null, dialog: null }); stopGameAudio(); return true; }
 export async function logoutAccount(scope: 'local' | 'global' = 'local') {
   if (state.screen === 'game' && net.open && !await logoutChar()) return;
-  set({ recovering: false });
   session = null;
   resetAccount();
   const result = await supabase?.auth.signOut({ scope });
   if (result?.error) toast('Die Abmeldung konnte nicht bestätigt werden. Bitte versuche es erneut.', 'moderation');
-  else if (recoveryLink) location.replace(location.pathname + location.search);
 }
 function stopGameAudio() { audio.stopMusic(); audio.setAmbient('clear'); }
 import { LOCS } from '@nam/game-data';
@@ -118,7 +129,7 @@ export function pushChat(m: any) { set({ chat: [...state.chat.slice(-199), m] })
 net.onClose = () => {
   if (state.screen !== 'game') {
     // A dropped connection on the character screens must not discard a still valid account session.
-    if (session && !state.recovering && (state.screen === 'chars' || state.screen === 'create') && !reconnecting) {
+    if (session && (state.screen === 'chars' || state.screen === 'create') && !reconnecting) {
       reconnecting = true;
       set({ conn: 'lost' });
       void recoverCharacterScreen();

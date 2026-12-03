@@ -14,6 +14,9 @@ function serverUrl(): string {
   return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
 }
 
+/** HTTP-Basis des Spielservers (Konten-API), abgeleitet vom WebSocket-Ziel. */
+export const serverHttpUrl = () => serverUrl().replace(/^ws/, 'http').replace(/\/+$/, '');
+
 class Net {
   private socket: WebSocket | null = null;
   private cancelConnect?: () => void;

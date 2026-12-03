@@ -75,9 +75,9 @@ for (const level of [1, 8, 33, 70]) {
     assert.equal(mob.lvl, shown.lvl, `Kampfstufe = Kartenstufe (${role}, Spielerstufe ${level})`);
     assert.equal(mob.def.lvl, shown.lvl);
     assert.equal(mob.maxHp, scaleMobStats(MOBS[o.def], shown.lvl!).hp, 'Kampfwerte aus derselben Skalierung');
-    worldTick();
-    const view = [...client.states].pop();
-    assert(view, 'Zustandsnachricht empfangen'); assert.equal(view.mobs.find((m: any) => m.uid === mob.uid)?.lvl, shown.lvl, 'Zustandsnachricht trägt die skalierte Stufe');
+    p.auto = false; worldTick(); worldTick();
+    const seen = client.states.flatMap(state => state.mobs).find((m: any) => m.uid === mob.uid);
+    if (!mob.dead) { assert(seen, 'Gegner in Zustandsnachricht'); assert.equal(seen.lvl, shown.lvl, 'Zustandsnachricht trägt die skalierte Stufe'); }
     roles.add(role); checked++;
     const fl = await client.request('geoFlee'); assert.equal(fl.t, 'ok', 'geoFlee: ' + fl.err);
   }

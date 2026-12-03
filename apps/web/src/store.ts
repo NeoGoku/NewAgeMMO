@@ -4,7 +4,7 @@ import { defaultPropertyFilters, type PropertyFilters } from './geo/property-fil
 export interface Toast { id: number; text: string; kind: string }
 export interface Settings { master: number; music: number; ambience: number; sfx: number; showDmg: boolean; uiScale: number; quality: 'low' | 'high'; mapQuality: 'auto' | 'low' | 'medium' | 'high'; shake: boolean }
 export interface S {
-  recovering: boolean;
+  newCodes: string[] | null; recoveryCodes: number;
   inScene: boolean; geoMode: string; geoWalking: boolean; navPanel: string; hudChat: boolean;
   propertyFilters: PropertyFilters;
   screen: 'auth' | 'chars' | 'create' | 'options' | 'game'; user: string; chars: any[]; createSlot: number; char: Character | null; loc: string; snap: StateMsg | null;
@@ -14,7 +14,7 @@ export interface S {
 const load = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } };
 const settings = load<Settings>('nam.settings', { master: .8, music: .5, ambience: .25, sfx: .8, showDmg: true, uiScale: 1, quality: 'high', mapQuality: 'auto', shake: true });
 export const state: S = {
-  recovering: false,
+  newCodes: null, recoveryCodes: 0,
   inScene: false, geoMode: 'virtual', geoWalking: false, navPanel: '', hudChat: false,
   propertyFilters: defaultPropertyFilters,
   screen: 'auth', user: '', chars: [], createSlot: 0, char: null, loc: 'aurelia_plaza', snap: null, chat: [], dialog: null, panel: null, toasts: [], invites: [], party: null, guild: null, guildList: [], friends: [], market: null, houses: null, house: null, visitors: [], trade: null, profile: null,
