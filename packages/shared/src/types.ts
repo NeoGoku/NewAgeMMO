@@ -45,6 +45,8 @@ export interface Character {
   /** Einführung (serverseitig, geräteübergreifend). Fehlt das Feld (ältere Figur), gilt sie als abgeschlossen. */
   tut?: { step: number; done?: boolean; camp?: { lat: number; lon: number } };
   geoChallengeRewards?: Record<string, number>;
+  /** Abgeholte Weltereignis-Belohnungen (Ereignisschlüssel → Ablaufzeit). */
+  weClaimed?: Record<string, number>;
   geo?: { consent: boolean; visible: boolean; qlat: number; qlon: number; gpsM: number; dayM: number; day: number; positionSet?: boolean; gpsFix?: { lat: number; lon: number; at: number }; gpsStrikes?: number[]; gpsLockUntil?: number; trip?: SavedGeoTrip };
 }
 export interface MobFamily { id: string; name: string }

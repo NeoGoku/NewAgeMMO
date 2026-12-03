@@ -11,6 +11,8 @@ import { DUNGEON_LAYOUT, dungeonRoomAt, dungeonX, RUNS, LOCS, MOBS, NODES, SKILL
 import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, type Mob, type LocState, type Fx, type NodeS, type DungeonState, type GeoChallenge } from './state';
 import { invAdd, mailOverflow, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
 import { questEvent, recordRegionalEvent, recordRegionalHunt } from './quests';
+import { recordTrace } from './traces';
+import { worldEventBossDown, worldEventContribute } from './world-events';
 const Y0 = 52, Y1 = 94;
 export function initWorld() {
   for (const def of Object.values(LOCS)) {
@@ -175,6 +177,8 @@ function killMob(l: LocState, m: Mob) {
         p.c.kills[m.def.id] = (p.c.kills[m.def.id] || 0) + 1; if (countsForQuest) questEvent(p, 'kill', m.def.id, 1, m.def.fam, m.lvl);
         if (m.def.role === 'normal' && isPrimaryEncounter(m) && m.mapEncounter && m.mapEncounter === p.mapEncounter) {
           recordRegionalHunt(p, m.mapEncounter.mobPosition);
+          recordTrace('combat', m.mapEncounter.mobPosition.lat, m.mapEncounter.mobPosition.lon, p.id);
+          if (m.we) worldEventContribute(p, m.we.key, 'kill', m.we.slot);
         }
         const gd = p.c.guildId && G.guilds.get(p.c.guildId); if (gd) { gd.exp += Math.ceil(m.def.exp * .02); const gm = gd.members[p.id]; if (gm) gm.contrib += 1; guildLevel(gd); } if (countsForQuest) { guildQuestAdd(p, 'kills'); if (m.def.role === 'boss') guildQuestAdd(p, 'boss'); }
       }, () => {
@@ -191,6 +195,7 @@ function killMob(l: LocState, m: Mob) {
       });
     }
   }
+  if (challenge?.weId) worldEventBossDown(challenge.weId, [...rewarded]);
   if (challenge) for (const p of [...l.players]) if (!rewarded.has(p)) {
     sys(p, `${challenge.title} beendet. Du hast nicht genug zum Kampf beigetragen.`, 'boss');
     leaveDungeon(p);

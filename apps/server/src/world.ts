@@ -8,6 +8,7 @@ import { questEvent, autoStartHidden } from './quests';
 import { inPvp, newDungeon } from './game';
 import { setRunDiff, allowedDiff } from './dungeon-run';
 import { H } from './handlers';
+import { scaleEventBoss } from './world-events';
 export function joinLoc(p: Player, to: string, x?: number, y?: number, from?: string) {
   leaveDungeon(p);
   const old = G.locs.get(p.loc); const l = G.locs.get(to)!; const wasPvp = inPvp(p); if (old) old.players.delete(p); leaveHouseSilent(p);
@@ -75,11 +76,12 @@ export function enterGeoChallenge(p: Player, marker: GeoObj, locId: string): str
   if ((p.c.geoChallengeRewards?.[key] ?? 0) > now()) return 'Diese Begegnung hast du bereits abgeschlossen';
   const challenge: GeoChallenge = {
     markerId: marker.id, target: marker.def, title: marker.name, kind: marker.role === 'boss' ? 'boss' : 'event', endsAt,
-    level: marker.lvl, point: { lat: marker.lat, lon: marker.lon },
+    level: marker.lvl, point: { lat: marker.lat, lon: marker.lon }, weId: typeof marker.extra?.worldEvent === 'string' ? marker.extra.worldEvent : undefined,
   };
   const dungeon = G.dungeons.get(key) ?? newDungeon(key, LOCS[locId], challenge);
   if (dungeon.challenge?.completed) return 'Diese Begegnung wurde bereits abgeschlossen';
   joinDungeon(p, dungeon);
+  scaleEventBoss(dungeon);
   const mob = dungeon.mobs.find(m => !m.add && !m.dead);
   if (mob) {
     mob.threat[p.id] = 1;

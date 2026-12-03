@@ -1,3 +1,4 @@
+import { registerWorldEvents, restoreWorldEvents, tickWorldEvents } from './world-events';
 import { registerGuildTerritories, restoreTerritories, saveTerritoryChanges, tickTerritories } from './guild-territories';
 import { pendingCharacterTransaction, pendingReward, saveCharacter } from './character-save';
 import { configureProperties } from './geo-property-data';
@@ -42,7 +43,9 @@ export async function createCore(store: Store, opts: { verifySession: (token: st
   if (legacy.length) await store.putCharacters(legacy);
   restorePropertyHouses();
   await restoreTerritories();
+  await restoreWorldEvents();
   registerGuildTerritories();
+  registerWorldEvents();
   initWorld(); log('world', { locs: G.locs.size, chars: G.chars.size, guilds: G.guilds.size, houses: G.houses.size });
   const sessions = new WriteOrder();
   const accounts = new WriteOrder();
@@ -232,7 +235,7 @@ export async function createCore(store: Store, opts: { verifySession: (token: st
   }
   const timers = [
     setInterval(() => { void checkSessions(); }, 15000),
-    setInterval(() => { try { geoTick(); tickTerritories(); } catch (e: any) { log('geo_error', { e: String(e?.stack || e).slice(0, 300) }); } }, GEO.steerTickMs),
+    setInterval(() => { try { geoTick(); tickTerritories(); tickWorldEvents(); } catch (e: any) { log('geo_error', { e: String(e?.stack || e).slice(0, 300) }); } }, GEO.steerTickMs),
     setInterval(() => { try { worldTick(); } catch (e: any) { log('tick_error', { e: String(e?.stack || e).slice(0, 400) }); } }, BAL.tickMs),
     setInterval(() => {
       for (const p of G.players.values()) {

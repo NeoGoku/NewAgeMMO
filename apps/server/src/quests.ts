@@ -49,6 +49,7 @@ function publicQuestSite(origin: GeoCoord) {
 }
 
 export function mapNodeBlocked(p: Player, node: NodeDef): string | undefined {
+  if (node.ev) return;
   if ((p.c.prof[node.prof]?.lvl ?? 1) < node.tier * 10) return `Benötigt Berufslevel ${node.tier * 10}`;
   const tool = { mining: 'pickaxe', herbalism: 'sickle', woodcutting: 'axe' }[node.prof];
   if (tool && !p.c.inventory.some(item => ITEMS[item.id]?.tool === tool && ITEMS[item.id].tier >= node.tier)) return 'Passendes Werkzeug fehlt';

@@ -253,6 +253,7 @@ net.on((m: Msg) => {
     case 'chat': pushChat(m); if (m.ch === 'whisper' || m.ch === 'boss' || m.ch === 'party') audio.sfx(m.ch === 'boss' ? 'boss' : 'chat'); if (m.ch === 'loot') toast(m.text, 'loot'); if (m.ch === 'quest') toast(m.text, 'quest'); break;
     case 'quests': if (state.char) set({ char: { ...state.char, quests: m.q, questsDone: m.done } }); break;
     case 'questDone': audio.sfx('quest'); break;
+    case 'weDone': toast(`Weltereignis abgeschlossen: ${m.title} – Belohnung im Ereignisfenster abholen!`, 'ok'); audio.sfx('quest'); break;
     case 'levelup': audio.sfx('levelup'); set({ levelUp: Date.now() }); toast(`Level ${m.level}!`, 'ok'); break;
     case 'dialog': set({ dialog: m }); audio.sfx('click'); break;
     case 'travel': set({ travel: { to: m.to, ms: m.ms, start: performance.now(), from: m.from }, dialog: null, panel: null }); audio.sfx('travel'); break;

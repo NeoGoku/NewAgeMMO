@@ -1,11 +1,11 @@
 import type { Family } from '@nam/shared';
 import { expToNext, mobHpAt, mobAtkAt } from '@nam/shared';
 export interface MobSkill { k: 'heavy'|'aoe'|'heal'|'summon'|'enrage'|'stun'|'poison'|'burn'|'chill'|'drain'|'weaken'|'bleed'; every: number; pow: number }
-export interface MobDef { id: string; name: string; fam: Family; lvl: number; role: 'normal'|'elite'|'boss'; hp: number; atk: number; def: number; exp: number; gold: [number, number]; art: { kind: string; color: string; scale: number }; skills: MobSkill[]; phases?: { hp: number; skills: MobSkill[]; text: string }[]; res: Record<string, number>; drops: { id: string; p: number; min?: number; max?: number; rar?: number }[]; respawn: number; speed: number; aggro: number; tag?: 'rare'|'legendary'|'regional'; region?: string; weak?: string }
+export interface MobDef { id: string; name: string; fam: Family; lvl: number; role: 'normal'|'elite'|'boss'; hp: number; atk: number; def: number; exp: number; gold: [number, number]; art: { kind: string; color: string; scale: number }; skills: MobSkill[]; phases?: { hp: number; skills: MobSkill[]; text: string }[]; res: Record<string, number>; drops: { id: string; p: number; min?: number; max?: number; rar?: number }[]; respawn: number; speed: number; aggro: number; tag?: 'rare'|'legendary'|'regional'|'event'; region?: string; weak?: string }
 export const MOBS: Record<string, MobDef> = Object.create(null);
 const ROLE = { normal: { hp: 1, atk: 1, exp: 1, gold: 1 }, elite: { hp: 4, atk: 1.5, exp: 4, gold: 3 }, boss: { hp: 45, atk: 2.2, exp: 60, gold: 40 } };
 const tierOf = (l: number) => Math.min(9, Math.floor(l / 10));
-function M(id: string, name: string, fam: Family, lvl: number, role: MobDef['role'], kind: string, color: string, o: { scale?: number; skills?: MobSkill[]; phases?: MobDef['phases']; res?: Record<string, number>; drop?: string[]; aggro?: number; tag?: MobDef['tag']; region?: string; hpMul?: number; weak?: string; exp?: number } = {}) {
+export function M(id: string, name: string, fam: Family, lvl: number, role: MobDef['role'], kind: string, color: string, o: { scale?: number; skills?: MobSkill[]; phases?: MobDef['phases']; res?: Record<string, number>; drop?: string[]; aggro?: number; tag?: MobDef['tag']; region?: string; hpMul?: number; weak?: string; exp?: number } = {}) {
   const r = ROLE[role], t = tierOf(lvl);
   const drops: MobDef['drops'] = [];
   const d = o.drop || [];
