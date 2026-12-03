@@ -4,6 +4,7 @@ import type { GeoTravelMode } from './balance';
 export const GEO = {
   cellDeg: 0.0025, // ≈ 280 m Rasterzelle für dynamische Spawns
   interactM: 120, // Interaktionsradius in Metern
+  encounterGraceMs: 1500, // Anlaufzeit einer Kartenbegegnung: kein Schaden, bis die Kampfansicht sichtbar ist
   maxNormalMobsVisible: 96,
   viewM: 1200, // Sichtradius für Objekte
   playerQuantDeg: 0.001, // andere Spieler nur auf ≈100 m gerundet sichtbar (Datenschutz)

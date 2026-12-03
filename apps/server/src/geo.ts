@@ -570,6 +570,8 @@ H.geoInteract = (p, m) => {
       mob.threat[p.id] = 1;
       p.target = mob.uid;
       p.auto = true;
+      // Anlaufzeit: erster Schlag erst, nachdem Kampfansicht und Zielrahmen beim Spieler angekommen sind.
+      p.atkAt = mob.atkAt = Math.max(p.atkAt, started + GEO.encounterGraceMs);
       sys(p, `Begegnung: ${mobDef.name} (Lv ${mob.lvl})`, 'warn');
       return { scene };
     }

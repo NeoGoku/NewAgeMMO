@@ -1,16 +1,16 @@
 # Roadmap (10 Phasen)
 Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVELOPMENT_QUEUE.md`, Umsetzungsstand in `docs/IMPLEMENTATION_STATUS.md`. Die ursprünglichen Phasen „Story & Dialoge“ und „Weltinhalte“ sowie „Soziales“ und „Housing/Handwerk/Begleiter“ sind zusammengelegt; alle dokumentierten Restaufgaben bleiben erhalten.
 
-1. **Technische Stabilität & Performance** `[fertig, Geräteabnahme offen]` – mobile Rendering-Leistung, GPS-Qualität, Wiederverbindung, Reisen, Routing, räumliche Abfragen, Versionssicherheit. Details unten.
-2. **Grafik & visuelle Identität** `[fertig, Geräteabnahme offen]` – lizenzierte Glyphen, Arcane-Tactical-Kartenstil, Marker im Kartenraum, UI-Schrift/HUD, CC0-Sprite-Atlas. Rest: echte Frame-Animationen, Reittier-Sprites (siehe Phase 8).
-3. **Audio & Atmosphäre** `[fertig, Geräteabnahme offen]` – CC0-Effekte/Musik/Umgebung, fünf Lautstärken + HUD-Stummschalter, dynamische Musik, Wetter-/Ortsumgebung, Mobile-Lebenszyklus. Rest: Donner bei Sturm, Pet-Laute im Kampf.
-4. **Onboarding & Early Game** `[fertig, Geräteabnahme offen]` – Starterlager mit Mentorin überall (auch ländlich), Einführungsquests, geführte Karten mit Hervorhebung, klassenspezifische Hinweise, serverseitig gespeicherter Fortschritt, überspringbar/wiederholbar, Zurück-Geste, Akkusparmodus, Vibration.
+1. **Technische Stabilität & Performance** `[fertig, Geräteabnahme in Phase 10]` – mobile Rendering-Leistung, GPS-Qualität, Wiederverbindung, Reisen, Routing, räumliche Abfragen, Versionssicherheit. Details unten.
+2. **Grafik & visuelle Identität** `[fertig, Geräteabnahme in Phase 10]` – lizenzierte Glyphen, Arcane-Tactical-Kartenstil, Marker im Kartenraum, UI-Schrift/HUD, CC0-Sprite-Atlas. Rest: echte Frame-Animationen, Reittier-Sprites (siehe Phase 8).
+3. **Audio & Atmosphäre** `[fertig, Geräteabnahme in Phase 10]` – CC0-Effekte/Musik/Umgebung, fünf Lautstärken + HUD-Stummschalter, dynamische Musik, Wetter-/Ortsumgebung, Mobile-Lebenszyklus. Rest: Donner bei Sturm, Pet-Laute im Kampf.
+4. **Onboarding & Early Game** `[fertig, Geräteabnahme in Phase 10]` – Starterlager mit Mentorin überall (auch ländlich), Einführungsquests, geführte Karten mit Hervorhebung, klassenspezifische Hinweise, serverseitig gespeicherter Fortschritt, überspringbar/wiederholbar, Zurück-Geste, Akkusparmodus, Vibration.
 5. **Kampf- & Wirtschaftsbalance** `[offen]` – Spieltests/Simulation über Stufe 1–100, Drop-/Gold-/EXP-Kurven, Elite-/Boss-Feintuning; Feinschliff der ersten 30 Minuten anhand von Spieldaten.
 6. **Weltinhalte & Story** `[offen]` – Abzweige in Dämonenkluft, Himmelsturm, Void-Herz; eigenständige Dungeon-Karten; weitere Geo-Quests; regional verankerte Handlungszweige, differenzierte Klassenaufgaben, prozedurale Szeneninszenierung, weitere Dialogketten.
 7. **Soziales, Housing & Begleiter** `[offen]` – Gildenterritorien, Gildenräume, Weltereignisse, Gruppeninhalte; geografische Wohnobjekte, Handwerkstiefe, Pets.
-8. **Asset-Endpolitur & Geräteabnahme** `[offen]` – handgemachte Hauptassets (siehe ASSET_LICENSES.md), Kartenstil-Politur, Wandtexturen für 3D-Gebäude, echte Frame-Animationen, Reittier-Sprites; Android-/iOS-Abnahme aller bisherigen Phasen (Audio-Unterbrechungen, Akku, Vibration, Zurück-Geste).
+8. **Asset-Endpolitur** `[offen]` – handgemachte Hauptassets (siehe ASSET_LICENSES.md), Kartenstil-Politur, Wandtexturen für 3D-Gebäude, echte Frame-Animationen, Reittier-Sprites.
 9. **Betrieb & Sicherheit** `[offen]` – Lasttest 50–100 Spieler, Monitoring, Backup/Restore-Automation, Admin/Moderation.
-10. **Beta & Store-Release** `[offen]` – öffentlicher Server, iOS/Android-Abnahme, Store-Vorbereitung.
+10. **Beta & Store-Release** `[offen]` – öffentlicher Server, **physische Geräteabnahme Android/iOS aller bisherigen Phasen** (Audio-Unterbrechungen, Akku/FPS, Vibration, Zurück-Geste, echtes GPS), Store-Vorbereitung.
 
 ## Phase 1 – Fortschritt
 | Bereich | Stand |
@@ -22,7 +22,7 @@ Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVEL
 | Routing | fertig: Entprellen der Vorschau, 20-s-Timeout statt 10 s, Server mit Cache/Timeout/Failover (Bestand); UI kennzeichnet „geschätzt, keine Echtzeit-Navigation“ |
 | PostGIS/Räumliche Abfragen | Bestand verifiziert (GiST-Indizes `geo_objects`, `osm_points`, Zellenraster, 96 Mob-Limit, Marker-Clustering); keine Änderung nötig |
 | Versionssicherheit | fertig: `PROTOCOL` im `resume`, veraltete Clients werden abgewiesen und lösen Update aus; Gegenrichtung ebenfalls |
-| Geräteabnahme | offen (echtes Android/iOS, Akku-/FPS-Messung auf Zielgeräten) |
+| Geräteabnahme | offen, zurückgestellt auf Phase 10 (echtes Android/iOS, Akku-/FPS-Messung) |
 
 ## Phase 2 – Fortschritt (Grafik & visuelle Identität)
 | Bereich | Stand |
@@ -35,7 +35,7 @@ Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVEL
 | Arcane-Tactical-Kartenstil | fertig: optional (7. Stil), Ley-Linien (Hauptachsen/Schienen), pulsierende Anomalien an Wahrzeichen (nur volle Stufe), 3D-Gebäude-Look, Vorschaubilder aus echter Karte; alle bisherigen Typen/Stile unverändert |
 | HUD/Typografie | fertig: UI-Schrift, Fensterköpfe, Schaltflächen, aktive Navigation; Steuerung unverändert |
 | Mobile Leistung | Phase-1-Governor gilt weiter (Effekte/Anomalien aus bei Stufe > 0); Glyph-Chunk lazy, Tiles gecacht |
-| Geräteabnahme | offen |
+| Geräteabnahme | offen, zurückgestellt auf Phase 10 |
 
 ## Phase 3 – Fortschritt (Audio & Atmosphäre)
 | Bereich | Stand |
@@ -46,7 +46,7 @@ Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVEL
 | Mix | fertig: Busse Musik/Effekte/Oberfläche/Umgebung, Limiter, max. 14 Stimmen, Mindestabstand je Effekt, Varianten ohne Wiederholung, leichte Tonhöhenvariation |
 | Bedienung | fertig: HUD-Stummschalter (Kartenleiste + Kampfansicht), 5 Regler + Stumm in den Einstellungen, alles in `nam.settings` gespeichert |
 | Mobile/Akku | fertig: Entsperren per Geste, `interrupted`-Wiederaufnahme, Suspend im Hintergrund/stumm, Lazy-Laden + Cache, Puffer-Freigabe |
-| Geräteabnahme (Android/iOS) | offen |
+| Geräteabnahme (Android/iOS) | offen, zurückgestellt auf Phase 10 |
 
 ## Phase 4 – Fortschritt (Onboarding & Early Game)
 | Bereich | Stand |
@@ -57,4 +57,8 @@ Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVEL
 | Persistenz | fertig: Schritt/Abschluss/Lager an der Figur (`tut`), geräte-, verbindungs- und neustartfest; ältere Figuren gelten als abgeschlossen |
 | Überspringen/Wiederholen | fertig: „Alles überspringen“ (Lager verschwindet, Quests bleiben bei Mentorin am Plaza), Wiederholung in den Einstellungen ohne Belohnungen |
 | Android/Akku | fertig: Zurück-Geste schließt Fenster, manueller Akkusparmodus, Vibration, Tipp-Feedback |
-| Geräteabnahme | offen (siehe Phase 8) |
+| Geräteabnahme | offen, zurückgestellt auf Phase 10 |
+
+## Phase 5 – Fortschritt
+| Bereich | Stand |
+| Zielrahmen-Fehler (PR #41) | Ursache behoben: Kartenbegegnungen schlugen im ersten Tick zu, schwache Gegner starben vor Ankunft der Kampfansicht. Jetzt Anlaufzeit `GEO.encounterGraceMs` (1,5 s) ohne Schaden; Test `mob-level-sync.ts`, `game-flow.mjs` wieder ohne Wiederholungen |

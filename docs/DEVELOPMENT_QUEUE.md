@@ -130,4 +130,5 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 
 ## Phase 4 (Roadmap) – Onboarding & Early Game
 - [fertig] Starterlager + Einführungsquests t1–t4 + geführte Karten + serverseitige Persistenz + Überspringen/Wiederholen + Zurück-Geste/Akkusparmodus/Vibration. Tests: `apps/server/tests/tutorial.ts`, `apps/web/tests/tutorial.ts`, `perf-gps.ts`, `game-flow.mjs`.
-- [offen] Geräteabnahme (Phase 8), Balance der ersten 30 Minuten anhand echter Spieldaten (Phase 5), Weiterführung nach t4 in die Hauptgeschichte außerhalb Aurelias (Phase 6).
+- [offen] Geräteabnahme (Phase 10), Balance der ersten 30 Minuten anhand echter Spieldaten (Phase 5), Weiterführung nach t4 in die Hauptgeschichte außerhalb Aurelias (Phase 6).
+- [implementiert] Phase 5: Ursache des fehlenden Zielrahmens behoben (Anlaufzeit der Kartenbegegnung, 1,5 s ohne Schaden); Wiederholungsschleife aus `game-flow.mjs` entfernt. Geräteabnahme aller Phasen auf Phase 10 verschoben.
