@@ -40,6 +40,7 @@ class Client implements SockLike {
 
 // Regression: Kartenstufe, Kampfstufe und skalierte Kampfwerte stammen aus derselben Serverquelle.
 import { pushGeo } from '../src/geo';
+import { campObjects } from '../src/tutorial-camp';
 import { MOBS } from '@nam/game-data';
 import { scaleMobStats } from '@nam/shared';
 import { haversine } from '@nam/shared';
@@ -63,12 +64,12 @@ for (const level of [1, 8, 33, 70]) {
   for (const role of ['normal', 'weak', 'elite'] as const) {
     p.c.level = level; p.c.hp = 1e6; p.c.geoMobCooldowns = {}; p.combatUntil = 0;
     await client.request('geoPos', { lat, lon, acc: 10, mode: 'gps' });
-    const objs = geoObjects(lat, lon, 400, Date.now(), level);
+    const objs = geoObjects(lat, lon, 400, Date.now(), level, p.c.geoMobCooldowns, campObjects(p, lat, lon));
     const o = objs.find(x => x.k === 'mob' && x.role === role && !x.extra?.regionalEvent);
     if (!o) continue;
     p.geo!.lat = o.lat; p.geo!.lon = o.lon; pushGeo(p);
     if (level < 70) p.c.level = level + 1; // Levelaufstieg zwischen Kartenupdate und Klick darf die Begegnung nicht verändern
-    const shown = geoObjects(o.lat, o.lon, 50, Date.now(), level).find(x => x.id === o.id)!;
+    const shown = geoObjects(o.lat, o.lon, 50, Date.now(), level, p.c.geoMobCooldowns, campObjects(p)).find(x => x.id === o.id)!;
     const r = await client.request('geoInteract', { id: o.id });
     assert.equal(r.t, 'ok', `${role} Lv${level}: ${r.err}`);
     const enc = p.mapEncounter!; const mob = locOf(p).mobs.find(m => m.uid === enc.target)!;
