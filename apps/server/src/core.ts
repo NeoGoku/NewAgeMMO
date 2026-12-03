@@ -4,7 +4,7 @@ import { configureProperties } from './geo-property-data';
 import { discardPropertyHouse, mustResolvePropertyLease, restorePropertyHouses, tickPropertyRentals } from './geo-property';
 import { createAdmin } from './admin';
 import { WriteOrder } from './write-order';
-import { NAME_RE, CLASS_IDS, BAL, GEO, derive, type Look, type ClassId } from '@nam/shared';
+import { NAME_RE, CLASS_IDS, BAL, GEO, PROTOCOL, derive, type Look, type ClassId } from '@nam/shared';
 import { validateData, LOCS, NPCS } from '@nam/game-data';
 import type { Store } from './store'; import { characterForClient, G, now, send, sys, toLoc, uid, type Player, type Account } from './state';
 import { initWorld, worldTick, worldEvent } from './game'; import { newChar, recalc, summary, dailyLogin } from './chars';
@@ -84,8 +84,11 @@ export async function createCore(store: Store, opts: { verifySession: (token: st
   const reply = (conn: Conn, m: any, r: any) => { const out = typeof r === 'string' ? { t: 'err', rid: m.rid, err: r } : { t: 'ok', rid: m.rid, ...(r && typeof r === 'object' ? r : {}) }; conn.ws.readyState === 1 && conn.ws.send(JSON.stringify(out)); };
   async function onMsg(conn: Conn, m: any, receivedAt: number) {
     const ws = conn.ws; const R = (r: any) => reply(conn, m, r);
+    // Liveness-Ping gilt für die ganze Verbindung (auch Charakterauswahl): der Client erkennt damit tote Sockets nach Hintergrund/Netzwechsel.
+    if (m.t === 'ping' && !conn.p) return R({ pong: now() });
     if (m.t === 'resume' || m.t === 'refreshSession') {
       const token = typeof m.token === 'string' ? m.token : '';
+      if (typeof m.proto === 'number' && m.proto < PROTOCOL) return R('Client veraltet – die App wird aktualisiert. Bitte gleich erneut versuchen.');
       let account: Account | undefined;
       try { account = await opts.verifySession(token); } catch { return R('Anmeldedienst vorübergehend nicht erreichbar. Bitte gleich erneut versuchen.'); }
       if (!account) return R('Sitzung ungültig. Bitte erneut anmelden.');
@@ -101,7 +104,7 @@ export async function createCore(store: Store, opts: { verifySession: (token: st
         if (ws.readyState !== 1 || stopping) return;
         conn.acc = account;
         conn.token = token;
-        R({ user: account.name, chars: charList(account), recoveryCodes: await opts.recoveryCodes?.(account.id) ?? 0, admin: admin?.allows(account) ?? false });
+        R({ proto: PROTOCOL, user: account.name, chars: charList(account), recoveryCodes: await opts.recoveryCodes?.(account.id) ?? 0, admin: admin?.allows(account) ?? false });
       });
     }
     if (!conn.acc) return R('Nicht angemeldet');

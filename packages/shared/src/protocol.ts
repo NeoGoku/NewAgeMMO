@@ -29,3 +29,6 @@ export interface EvtView { k: 'dmg'|'heal'|'crit'|'miss'|'block'|'text'|'fx'|'di
 export interface StateMsg { t: 'state'; run?: any; loc: string; tm: number; weather: string; players: any[]; mobs: any[]; nodes: any[]; evts: EvtView[]; me: any; party: any[] }
 export interface StateMsgStrict { t: 'state'; run?: any; loc: string; tm: number; weather: string; players: PlayerView[]; mobs: MobView[]; nodes: NodeView[]; evts: EvtView[]; me: { hp: number; maxHp: number; res: number; maxRes: number; target: string|null; auto: boolean; cd: Record<string, number>; fx: { k: string; left: number }[]; combat: boolean; autoFarm: boolean; shield: number }; party: { id: string; name: string; hp: number; maxHp: number; lead: boolean }[] }
 export const EMOTES = ['wave','dance','laugh','cheer','bow','sit','cry','flex'];
+
+/** Protokollversion: wird beim `resume` verglichen, damit veraltete Clients nie gegen einen neueren Server spielen (und umgekehrt). */
+export const PROTOCOL = 2;

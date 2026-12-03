@@ -1,3 +1,4 @@
+import { perf, onPerf } from '../perf';
 import { drawDungeonRoom } from './DungeonRun';
 import React, { useEffect, useRef } from 'react';
 import { dungeonCamera, LOCS, MOBS, NODES, NPCS, SPECIES, ELEMENT_COLOR } from '@nam/game-data';
@@ -12,7 +13,7 @@ export function GameCanvas() {
   const ref = useRef<HTMLCanvasElement>(null); const hits = useRef<{ k: string; id: string; x: number; y: number; w: number; h: number; r?: number; data?: any }[]>([]); const hover = useRef<string>(''); const shake = useRef(0);
   useEffect(() => {
     const cv = ref.current!; const ctx = cv.getContext('2d')!; let raf = 0; let last = performance.now(); let fpsT = 0, fpsN = 0; disp.clear(); ghosts.length = 0;
-    const resize = () => { const d = Math.min(2, window.devicePixelRatio || 1) * (state.settings.quality === 'low' ? .75 : 1); cv.width = Math.floor(cv.clientWidth * d); cv.height = Math.floor(cv.clientHeight * d); ctx.setTransform(d, 0, 0, d, 0, 0); }; resize(); const ro = new ResizeObserver(resize); ro.observe(cv);
+    const resize = () => { const d = Math.min(2, window.devicePixelRatio || 1) * (state.settings.quality === 'low' ? .75 : 1) * perf.current.dpr; cv.width = Math.floor(cv.clientWidth * d); cv.height = Math.floor(cv.clientHeight * d); ctx.setTransform(d, 0, 0, d, 0, 0); }; resize(); const ro = new ResizeObserver(resize); ro.observe(cv); const offPerf = onPerf(resize);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; fpsN++; if (now - fpsT > 1000) { state.fps = fpsN; fpsN = 0; fpsT = now; }
       const w = cv.clientWidth, h = cv.clientHeight; const snap = view.snap; const loc = LOCS[state.loc]; if (!loc) return;
@@ -59,12 +60,12 @@ export function GameCanvas() {
         else if (e.k === 'lvl') { drawFx(ctx, 'level', ex, ey, ex, ey, 'holy', a); drawFloatText(ctx, String(e.v), ex, ey - 60 * s, a, '#ffd34d', true); }
         else if (e.k === 'die') { /* Ghost übernimmt */ } }
       ctx.restore();
-      if (weather !== 'clear' && state.settings.quality === 'high') drawWeather(ctx, w, h, weather, now); else if (weather === 'fog' || weather === 'snow') drawWeather(ctx, w, h, weather, now);
+      if (weather !== 'clear' && state.settings.quality === 'high' && perf.current.effects) drawWeather(ctx, w, h, weather, now); else if (weather === 'fog' || weather === 'snow') drawWeather(ctx, w, h, weather, now);
       // Spieler-Angriffsanimation anstoßen
       for (const e of evs) if (e.k === 'proj' && e.from && !e.anim) { e.anim = 1; const d = disp.get(e.from); if (d) d.atk = 1; }
     };
     const questMark = (npc: string) => { const c = state.char; if (!c) return ''; if (Object.entries(c.quests).some(([id, q]) => q.state === 'done' && (QUESTS_[id]?.turnin === npc))) return '?'; return QUEST_GIVERS.has(npc) && availGiver(npc) ? '!' : ''; };
-    raf = requestAnimationFrame(frame); return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    raf = requestAnimationFrame(frame); return () => { cancelAnimationFrame(raf); ro.disconnect(); offPerf(); };
   }, []);
   const pick = (cx: number, cy: number) => { let best: any = null, bd = 1e9; for (const h of hits.current) { if (cx >= h.x && cx <= h.x + h.w && cy >= h.y && cy <= h.y + h.h) { const d = Math.hypot(cx - (h.x + h.w / 2), cy - (h.y + h.h / 2)) - (h.k === 'mob' || h.k === 'pl' ? 200 : 0); if (d < bd) { bd = d; best = h; } } } return best; };
   const onUp = (e: React.PointerEvent) => {

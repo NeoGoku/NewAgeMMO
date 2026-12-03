@@ -138,7 +138,8 @@ H.geoPos = (p, m, receivedAt = now()) => {
     const dt = Math.max(.5, (receivedAt - previous.at) / 1000);
     const distance = haversine(previous.lat, previous.lon, lat, lon);
     const speedCap = dt > 600 ? 250 : GEO.maxSpeed.gps;
-    const tolerance = previous.rounded ? 120 : 40;
+    // Ungenaue Fixes dürfen proportional springen (Funkloch/Indoor-Drift), ohne dass echte Teleports durchrutschen.
+    const tolerance = (previous.rounded ? 120 : 40) + Math.min(accuracy, 60) + Math.min(previous.acc ?? 0, 60);
     if (distance > speedCap * dt + tolerance) {
       recordStrike(p, g, distance > 5000 ? 'teleport' : 'speed', receivedAt);
       return 'Bewegung unplausibel (zu schnell)';
@@ -160,7 +161,7 @@ H.geoPos = (p, m, receivedAt = now()) => {
   g.lat = lat;
   g.lon = lon;
   g.has = true;
-  g.fix = { lat, lon, at: receivedAt };
+  g.fix = { lat, lon, at: receivedAt, acc: accuracy };
   g.flags = g.flags.filter(name => name !== 'accuracy');
   afterMove(p);
   saved.gpsFix = { lat: saved.qlat, lon: saved.qlon, at: receivedAt };

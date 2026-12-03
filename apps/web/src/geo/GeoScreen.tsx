@@ -3,6 +3,8 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { GEO, haversine, roamPos, type GeoObj, type GeoPlayer, type GeoTravelMode, type GeoTravelView } from '@nam/shared';
 import { set, state as gameState, useS } from '../store';
+import { perf, onPerf } from '../perf';
+import { GpsFilter } from './gps-filter';
 import { MOBS, QUESTS, DIFFS, DIFF_IDS, LOCS, requiredLevel } from '@nam/game-data';
 import { mobIconUrl, portraitUrl } from '../render';
 import { RoutePlanner, TravelStatus, type RouteLine, type RouteTarget } from './RoutePlanner';
@@ -227,6 +229,10 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
       style: mapStyle(preferencesRef.current)
     });
     mapRef.current = map;
+    // Mobil: Pixeldichte auf 2 kappen und bei Leistungseinbruch/Akkusparen stufenweise senken (spart Füllrate, Akku, Speicher).
+    const dpr0 = Math.min(2, window.devicePixelRatio || 1);
+    const applyDpr = () => { try { map.setPixelRatio(Math.max(1, dpr0 * perf.current.dpr)); } catch { /* ältere Engine */ } };
+    applyDpr(); const offPerf = onPerf(applyDpr);
     const bounds = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => map.resize());
     bounds?.observe(box.current!);
     map.on('load', () => {
@@ -283,7 +289,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
       const name = displayName(features.find(feature => feature.sourceLayer === 'poi' || feature.sourceLayer === 'place')?.properties);
       walkTo(e.lngLat.lat, e.lngLat.wrap().lng, name ?? street, street);
     });
-    return () => { bounds?.disconnect(); mkObj.current.forEach(o => o.m.remove()); mkObj.current.clear(); meMk.current?.remove(); meMk.current = null; questMarkers.current.forEach(m => m.remove()); questMarkers.current.clear(); routePin.current?.remove(); routePin.current = null; map.remove(); mapRef.current = null; };
+    return () => { offPerf(); bounds?.disconnect(); mkObj.current.forEach(o => o.m.remove()); mkObj.current.clear(); meMk.current?.remove(); meMk.current = null; questMarkers.current.forEach(m => m.remove()); questMarkers.current.clear(); routePin.current?.remove(); routePin.current = null; map.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -612,26 +618,32 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
     if (mode !== 'gps' || conn !== 'ok') return;
     if (!navigator.geolocation) { setGpsErr('Dieses Gerät unterstützt keine Standortbestimmung.'); return; }
     setGpsErr('');
-    let last = 0;
     let active = true;
-    const watch = navigator.geolocation.watchPosition(p => {
+    const filter = new GpsFilter();
+    let watch = -1;
+    const onFix = (p: GeolocationPosition) => {
       if (!active || modeRef.current !== 'gps') return;
       const { latitude: lat, longitude: lon, accuracy: acc } = p.coords;
       gpsPos.current = { lat, lon, acc };
-      if (acc > 150) { setGpsErr('GPS-Signal zu ungenau. Warte auf eine genauere Position.'); return; }
-      const now = Date.now();
-      if (now - last < 950) return;
-      last = now;
-      void net.req('geoPos', { lat, lon, acc, mode: 'gps' }).then(result => {
+      const verdict = filter.accept({ lat, lon, acc, t: Date.now() });
+      if (!verdict.send) { if (verdict.reason === 'accuracy') setGpsErr('GPS-Signal zu ungenau. Warte auf eine genauere Position.'); return; }
+      void net.req('geoPos', { lat: verdict.fix.lat, lon: verdict.fix.lon, acc: verdict.fix.acc, mode: 'gps' }).then(result => {
         if (!active || modeRef.current !== 'gps') return;
         setGpsErr(result.t === 'err' ? result.err : '');
       });
-    }, error => {
+    };
+    const onError = (error: GeolocationPositionError) => {
       if (!active) return;
       setGpsErr(error.code === 1 ? 'Standortzugriff gesperrt. Erlaube ihn in den Einstellungen.' :
         error.code === 2 ? 'Kein GPS-Signal verfügbar.' : 'GPS-Zeitüberschreitung. Versuche es im Freien erneut.');
-    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 16000 });
-    return () => { active = false; navigator.geolocation.clearWatch(watch); };
+    };
+    const start = () => { if (watch < 0) watch = navigator.geolocation.watchPosition(onFix, onError, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 }); };
+    const stop = () => { if (watch >= 0) { navigator.geolocation.clearWatch(watch); watch = -1; } };
+    // Im Hintergrund kein GPS-Dauerbetrieb (Akku); beim Zurückkehren sofort neu starten und Filter zurücksetzen (großer Zeitsprung).
+    const visibility = () => { if (document.hidden) stop(); else { filter.reset(); start(); } };
+    document.addEventListener('visibilitychange', visibility);
+    if (!document.hidden) start();
+    return () => { active = false; document.removeEventListener('visibilitychange', visibility); stop(); };
   }, [mode, conn, gpsRetry]);
 
   // 3D-Gebäude: Spieluhr (Tag-Nacht-Zyklus) und Grafikstufe aus den Einstellungen
