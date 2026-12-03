@@ -102,7 +102,11 @@ try {
   await page.evaluate(o => window.__rpc('geoPos', { lat: o.lat, lon: o.lon, acc: 10, mode: 'gps' }), target);
   const fight = await page.evaluate(async id => { const r = await window.__rpc('geoInteract', { id }); await window.__rpc('auto', { on: false }); return r; }, target.id);
   assert.equal(fight.t, 'ok', 'Begegnung: ' + fight.err);
-  await page.locator('.tgt .pill').waitFor({ timeout: 20000 });
+  await page.locator('.tgt .pill').waitFor({ timeout: 20000 }).catch(async e => {
+    // Nur Diagnose (kein erneuter Versuch): Ereignisse der Begegnung, Verbindungen und letzte Zustände ausgeben.
+    console.log('Diagnose Zielrahmen:', JSON.stringify(await page.evaluate(t => ({ target: { def: t.def, role: t.role, lvl: t.lvl, extra: t.extra }, fight: t.fight, sockets: window.__ws.length, events: window.__msgs.filter(m => !['state', 'geo'].includes(m.t)).slice(-15).map(m => ({ t: m.t, on: m.on, err: m.err, loc: m.loc, text: String(m.text ?? '').slice(0, 60) })), lastState: (({ loc, mobs, me }) => ({ loc, mobs: mobs?.length, target: me?.target, auto: me?.auto, combat: me?.combat }))(window.__msgs.filter(m => m.t === 'state').at(-1) ?? {}) }), { def: target.def, role: target.role, lvl: target.lvl, extra: target.extra, fight })));
+    throw e;
+  });
   assert.equal((await page.locator('.tgt .pill').first().textContent()).trim(), 'Lv ' + target.lvl, 'Zielrahmen zeigt Kartenstufe');
   await page.waitForFunction(() => document.querySelector('canvas[data-mob-levels]')?.dataset.mobLevels);
   assert.equal(await page.locator('canvas[data-mob-levels]').first().getAttribute('data-mob-levels'), String(target.lvl), 'Namensschild im Kampf zeigt Kartenstufe');
