@@ -6,10 +6,12 @@ import { App } from './App';
 import { startAccount } from './game';
 import { startViewportSync } from './viewport';
 import { startPerfMonitor } from './perf';
+import { loadSprites } from './render';
 import { state as gameState } from './store';
 import './styles.css';
 
 startViewportSync();
+setTimeout(loadSprites, 800); // Sprite-Atlas (≈200 KB) nach dem ersten Bild nachladen
 // Schrift für HUD/Canvas früh anfordern (font-display: swap; fehlt sie, greifen die Systemschriften).
 try { void document.fonts.load('700 14px "NAM UI"'); void document.fonts.load('600 14px "NAM UI"'); } catch { /* ältere Browser */ }
 startPerfMonitor(() => (gameState.settings.quality === 'low' ? 1 : 0));

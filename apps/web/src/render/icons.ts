@@ -4,6 +4,7 @@ import { Ctx, TAU, blob, poly, glow, shade, mix, alpha, lg, rr, star, mkCanvas, 
 import { drawFurniture } from './furniture';
 import { drawPortrait } from './character';
 import { drawPet, drawMobIconBase, MobArt } from './mobs';
+import { drawSpriteTile, loadSprites, onSpritesReady, spritesReady } from './sprites';
 
 const sin = Math.sin, cos = Math.cos;
 const MET = '#aab4c6';
@@ -126,7 +127,9 @@ export function iconUrl(shape: string, color: string, size = 64): string {
   if (tileCache.size > 600) tileCache.clear(); tileCache.set(key, url); return url;
 }
 const pCache = new Map<string, string>();
+onSpritesReady(() => { pCache.clear(); tileCache.clear(); iconGen++; iconSubs.forEach(f => f()); });
 export function portraitUrl(cls: ClassId, look: Look, eq: Record<string, string>, size = 64): string {
+  loadSprites();
   const key = `p|${cls}|${JSON.stringify(look)}|${JSON.stringify(eq || {})}|${size}`; const h = pCache.get(key); if (h) return h;
   let url = ''; try { const cv = mkCanvas(size, size); drawPortrait(ctx2(cv), size, cls, look, eq || {}); url = cv.toDataURL('image/png'); } catch { url = ''; }
   if (pCache.size > 200) pCache.clear(); pCache.set(key, url); return url;
@@ -135,12 +138,14 @@ function iconTile(size: number, col: string, f: (c: Ctx) => void): string {
   const cv = mkCanvas(size, size), c = ctx2(cv); c.scale(size / 100, size / 100); tile(c, col, 'item'); c.save(); rr(c, 2, 2, 96, 96, 18); c.clip(); f(c); c.restore(); return cv.toDataURL('image/png');
 }
 export function petIconUrl(species: string, color: string, size = 64): string {
+  loadSprites();
   const key = `pet|${species}|${color}|${size}`; const h = pCache.get(key); if (h) return h; let url = '';
-  try { const col = color || SPECIES[species]?.color || '#aaa'; url = iconTile(size, col, c => { c.translate(50, 84); drawPet(c, 0, 0, 1.55, species, col, 1, 1000); }); } catch { url = ''; }
+  try { const col = color || SPECIES[species]?.color || '#aaa'; url = iconTile(size, col, c => { if (spritesReady() && drawSpriteTile(c, SPECIES[species]?.art || species, color || '', 100)) return; c.translate(50, 84); drawPet(c, 0, 0, 1.55, species, col, 1, 1000); }); } catch { url = ''; }
   pCache.set(key, url); return url;
 }
 export function mobIconUrl(art: MobArt, size = 64): string {
+  loadSprites();
   const key = `mob|${art.kind}|${art.color}|${size}`; const h = pCache.get(key); if (h) return h; let url = '';
-  try { url = iconTile(size, art.color, c => { const big = ['dragon', 'titan', 'demon', 'mech', 'seraph', 'voidheart', 'golem', 'bear', 'drake'].includes(art.kind); drawMobIconBase(c, 50, 90, big ? .78 : 1.05, art, 1000); }); } catch { url = ''; }
+  try { url = iconTile(size, art.color, c => { if (spritesReady() && drawSpriteTile(c, art.kind, art.color, 100)) return; const big = ['dragon', 'titan', 'demon', 'mech', 'seraph', 'voidheart', 'golem', 'bear', 'drake'].includes(art.kind); drawMobIconBase(c, 50, 90, big ? .78 : 1.05, art, 1000); }); } catch { url = ''; }
   pCache.set(key, url); void hash; return url;
 }
