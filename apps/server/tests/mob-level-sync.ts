@@ -57,6 +57,7 @@ assert.equal((await client.request('resume', { token: 'Scaler' })).t, 'ok');
 const { id } = await client.request('createChar', { name: 'Scaler', cls: 'archer', look: { gender: 'm', face: 1, body: 1, hair: 2, hairColor: '#aa3311', tattoo: 0, skin: '#e0b090' } });
 assert.equal((await client.request('enter', { id })).t, 'ok');
 const p = G.players.get(id)!;
+p.c.tut = { step: 0, done: true }; // Starterlager (eigener Test) würde Füllgegner in Reichweite verdrängen
 await client.request('geoConsent', { on: true, gps: true });
 let checked = 0; const roles = new Set<string>();
 for (const level of [1, 8, 33, 70]) {
