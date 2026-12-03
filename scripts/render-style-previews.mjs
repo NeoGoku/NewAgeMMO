@@ -9,11 +9,11 @@ const out = process.argv[2] ?? 'shots';
 const mode = process.argv[3] ?? 'all';
 const base = process.env.LAB_URL ?? 'http://127.0.0.1:5199/style-lab.html';
 mkdirSync(out, { recursive: true });
-const STYLES = ['underground', 'metro-noir', 'west-coast', 'frontier', 'pixel-adventure', 'neon-district'];
+const STYLES = (process.env.ONLY ? process.env.ONLY.split(',') : ['underground', 'metro-noir', 'west-coast', 'frontier', 'pixel-adventure', 'neon-district', 'arcane-tactical']);
 // Einheitlicher Vergleichsausschnitt Braunschweig: Innenstadt, Theaterpark/Oker-Wallgraben, Wohngebiet
 const CITY = { lon: 10.5267, lat: 52.2650, zoom: 14.6 };
 const WORLD = { lon: 12, lat: 28, zoom: 1.3 };
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 async function shot(file, params, w, h, scale = 1) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale });
   const q = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));

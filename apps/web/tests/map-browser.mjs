@@ -67,7 +67,7 @@ try {
     map.once('idle', () => { window.__testedStylesSettled = true; });
     return visited.length;
   });
-  assert.equal(checked, 21);
+  assert.equal(checked, 24);
   await page.waitForFunction(() => window.__testedStylesSettled === true);
   assert.deepEqual(await page.evaluate(() => window.__errors), []);
   await page.evaluate(async () => {
@@ -81,7 +81,7 @@ try {
   assert.ok(await page.evaluate(() => window.__buildingStats().buildings > 0));
   assert.deepEqual(await page.evaluate(() => window.__errors), []);
   assert.deepEqual(errors, []);
-  console.log('✓ MapLibre WebGL, street tiles and 21 map type/theme combinations and rendered 3D geometry');
+  console.log('✓ MapLibre WebGL, street tiles and 24 map type/theme combinations and rendered 3D geometry');
 } finally {
   await browser?.close();
   await vite.close();

@@ -6,4 +6,4 @@ export { drawMob, drawPet, drawSummon } from './mobs';
 export { drawNode, drawHotspot, drawLink } from './world';
 export { drawFx, drawFloatText, drawBar, drawNameplate } from './fx';
 export { drawFurniture, drawRoom, roomGrid } from './furniture';
-export { iconUrl, portraitUrl, petIconUrl, mobIconUrl } from './icons';
+export { iconVersion, onIconsReady, iconUrl, portraitUrl, petIconUrl, mobIconUrl } from './icons';

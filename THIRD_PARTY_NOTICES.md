@@ -34,3 +34,7 @@ Alle Layer-Definitionen (`apps/web/src/geo/styles/*.ts`), Piktogramme (Linien-Gl
 - **OpenMapTiles-Style-Repositories**: nicht als Vorlage kopiert; nur das öffentlich dokumentierte Schema wurde verwendet.
 - **Snazzy Maps**: Google-Maps-Style-Format, nicht MapLibre-kompatibel und nicht pauschal frei – nur als visuelle Inspiration, nichts übernommen.
 - **Game Map IRL und Spielkarten (NFS, GTA, RDR2, Pokémon)**: keine Assets, Icons, Schriften oder Daten übernommen.
+
+## Phase 2 – Grafik
+- **game-icons.net** (CC BY 3.0, https://creativecommons.org/licenses/by/3.0/): Symbole von Lorc, Delapouite, Irongamer und Willdabeast als Pfade in `apps/web/src/render/glyphs.ts`; Änderungen: Einfärbung, Beleuchtung, Skalierung, Kontur. Quelle: https://game-icons.net und https://github.com/game-icons/icons.
+- **Rajdhani** (SIL OFL 1.1, © 2014 Indian Type Foundry): `apps/web/public/fonts/rajdhani-SemiBold.woff2`, `rajdhani-Bold.woff2` (Latin-Teilmenge, WOFF2). Lizenztext: https://github.com/google/fonts/blob/main/ofl/rajdhani/OFL.txt

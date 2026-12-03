@@ -178,3 +178,15 @@ button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
 }
 /* Fenster nie über der unteren Navigationsleiste: Bereich oberhalb der Leiste nutzen, damit Tabs jederzeit erreichbar bleiben */
 .win.c1 { max-height: calc(100% - 16px - var(--sat) - var(--navh) - var(--sab)); top: calc(50% + (var(--sat) - var(--navh) - var(--sab)) / 2); }
+
+/* ---- Phase 2: visuelle Identität (Urban Fantasy 2030) ---- */
+@font-face{font-family:"NAM UI";font-weight:600;font-style:normal;font-display:swap;src:url('/fonts/rajdhani-SemiBold.woff2') format('woff2')}
+@font-face{font-family:"NAM UI";font-weight:700;font-style:normal;font-display:swap;src:url('/fonts/rajdhani-Bold.woff2') format('woff2')}
+:root{--ui-font:"NAM UI","Trebuchet MS",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--arc:#b266ff;--arc-glow:#b266ff55}
+.win>header,.navbar button,.btn,.pill,.tgt .nm,h1,h2,h3{font-family:var(--ui-font);letter-spacing:.05em}
+.win>header{background:linear-gradient(180deg,#ffffff14,transparent),linear-gradient(90deg,var(--arc-glow),transparent 55%);border-bottom-color:#8fa4ff40;text-transform:uppercase;font-size:13px}
+.win{border-color:#8fa4ff38;box-shadow:0 10px 50px #000a,0 0 28px var(--arc-glow),inset 0 1px #ffffff14}
+.btn{border-radius:9px;background:linear-gradient(#2a3f78,#16254c);text-transform:uppercase;font-weight:700;letter-spacing:.07em}
+.btn.pri{background:linear-gradient(#3b8bd8,#1c4f94)}
+.navbar button{font-weight:700;font-size:12px;text-transform:uppercase;position:relative}
+.navbar button.on::after,.navbar button[aria-pressed=true]::after{content:'';position:absolute;top:0;left:22%;right:22%;height:2px;border-radius:0 0 3px 3px;background:var(--cy);box-shadow:0 0 10px var(--cy)}

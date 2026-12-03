@@ -10,6 +10,8 @@ import { state as gameState } from './store';
 import './styles.css';
 
 startViewportSync();
+// Schrift für HUD/Canvas früh anfordern (font-display: swap; fehlt sie, greifen die Systemschriften).
+try { void document.fonts.load('700 14px "NAM UI"'); void document.fonts.load('600 14px "NAM UI"'); } catch { /* ältere Browser */ }
 startPerfMonitor(() => (gameState.settings.quality === 'low' ? 1 : 0));
 function Client() {
   useEffect(() => { startUpdates(); }, []);

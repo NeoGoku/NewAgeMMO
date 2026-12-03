@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { ITEMS, SKILLS } from '@nam/game-data'; import { RARITY_COLORS, RARITY_MULT, enhMult, ENCHANTS, UNIQUE_FX, MOD_NAMES, fmtMod, type ItemInst, type ModKey } from '@nam/shared';
-import { iconUrl } from './../render'; import { audio } from '../audio';
-export const Icon = ({ shape, color, size = 46 }: { shape: string; color: string; size?: number }) => <img src={iconUrl(shape, color)} width={size} height={size} alt="" draggable={false} />;
+import { iconUrl, iconVersion, onIconsReady } from './../render'; import { audio } from '../audio';
+export const Icon = ({ shape, color, size = 46 }: { shape: string; color: string; size?: number }) => { useSyncExternalStore(onIconsReady, iconVersion); return <img src={iconUrl(shape, color)} width={size} height={size} alt="" draggable={false} />; };
 export function Win({ title, onClose, children, w, icon }: { title: string; onClose?: () => void; children: React.ReactNode; w?: number; icon?: string }) {
   return <div className="win c1" style={w ? { width: `min(${w}px,calc(100% - 8px))` } : undefined} onPointerDown={e => e.stopPropagation()}><header><span>{icon} {title}</span>{onClose && <button className="btn sm x" onClick={() => { audio.sfx('click'); onClose(); }}>✕</button>}</header><div className="body">{children}</div></div>;
 }

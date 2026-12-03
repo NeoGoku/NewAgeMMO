@@ -99,6 +99,11 @@ const CSS = `
 .geo .marker-list ul{display:grid;gap:5px;list-style:none;padding:0;margin:8px 0 0}
 .geo .marker-list li button{width:100%;height:auto;min-height:38px;text-align:left}
 .geo .property-status{position:absolute;right:-7px;top:-6px;min-width:14px;min-height:14px;padding:0 2px;border-radius:5px;background:#071520;border:1px solid currentColor;font-size:10px;line-height:12px;pointer-events:none}
+.geo .mk{scale:var(--mk-s,1);background:radial-gradient(circle at 34% 26%,#21415f,#0a1927 72%)}
+.geo .mk::before{content:'';position:absolute;left:50%;bottom:-6px;width:84%;height:30%;transform:translateX(-50%) scaleY(var(--mk-flat,1));border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--marker-color,#83d7ef) 55%,transparent) 0,transparent 72%);filter:blur(1.5px);pointer-events:none;z-index:-1}
+.geo .mk.near::before{background:radial-gradient(ellipse,#5ef2ffaa 0,transparent 72%);width:120%}
+.geo .mk.mob-token{background:radial-gradient(circle at 50% 85%,#ff526433,transparent 68%)}
+.geo .mk.mob-token img{filter:drop-shadow(0 3px 3px #000a)}
 .geo .mk.boss{animation:gpulse 1.6s infinite}
 @keyframes gpulse{50%{box-shadow:0 0 0 6px #c46cff55,0 0 24px #c46cff}}
 .geo .me{width:37px;height:37px;z-index:4;border-radius:50%;background:#073745 center/cover;border:2px solid #affcff;box-shadow:0 0 0 4px #06cef640,0 0 15px #16dcfa;pointer-events:none}
@@ -647,6 +652,26 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
   }, [mode, conn, gpsRetry]);
 
   // 3D-Gebäude: Spieluhr (Tag-Nacht-Zyklus) und Grafikstufe aus den Einstellungen
+  // Arcane Tactical: Anomalien pulsieren (nur volle Grafikstufe, sichtbarer Tab, ~7 FPS – kaum Last).
+  useEffect(() => {
+    const map = mapRef.current; if (!map || preferences.style !== 'arcane-tactical') return;
+    let raf = 0, last = 0;
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      if (t - last < 140 || document.hidden || perf.level > 0) return; last = t;
+      try { if (map.getLayer('theme-anomaly-halo')) map.setPaintProperty('theme-anomaly-halo', 'circle-opacity', .16 + .22 * (.5 + .5 * Math.sin(t / 900))); } catch { /* Style wechselt gerade */ }
+    };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+  }, [preferences.style, preferences.kind]);
+  // Marker stehen im Raum der Karte: Größe folgt Zoom (fern = kleiner), Bodenschatten flacht mit Neigung ab.
+  useEffect(() => {
+    const map = mapRef.current, box = map?.getContainer(); if (!map || !box) return;
+    const update = () => {
+      const k = Math.max(.62, Math.min(1.08, .62 + (map.getZoom() - 12) * .08));
+      box.style.setProperty('--mk-s', k.toFixed(3)); box.style.setProperty('--mk-flat', (1 - map.getPitch() / 100).toFixed(3));
+    };
+    update(); map.on('zoom', update); map.on('pitch', update); return () => { map.off('zoom', update); map.off('pitch', update); };
+  }, []);
   const mapQuality = useS(s => s.settings.mapQuality);
   useEffect(() => { configureBuildings3D({ quality: () => gameState.settings.mapQuality ?? 'auto', now: () => Date.now() + serverClockOffset.current }); }, []);
   useEffect(() => { if (mapRef.current) buildings3dRefresh(mapRef.current); }, [mapQuality]);
