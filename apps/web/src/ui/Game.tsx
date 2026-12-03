@@ -23,7 +23,7 @@ function Tutorial({ more }: { more: boolean }) {
   }, [i, replay, walking, inScene, panel, more, char]);
   if (i < 0 || !char || !TUTORIAL_STEPS[i]) return null;
   const st = TUTORIAL_STEPS[i]; const last = i + 1 >= TUTORIAL_STEPS.length; const auto = !!st.done && !replay;
-  return <div className="tutorial" role="dialog" aria-label="Einführung" aria-live="polite" data-step={st.id}><div className="b">{st.title}</div><div className="sm">{st.body(ctx)}</div>
+  return <div className={'tutorial' + (inScene ? ' in-scene' : '')} role="dialog" aria-label="Einführung" aria-live="polite" data-step={st.id}><div className="b">{st.title}</div><div className="sm">{st.body(ctx)}</div>
     {auto && <div className="tut-hint">{st.hint}</div>}
     <div className="tut-dots" aria-hidden="true">{TUTORIAL_STEPS.map((x, k) => <i key={x.id} className={k < i ? 'd' : k === i ? 'c' : ''} />)}</div>
     <div className="row"><span className="dim xs grow">{i + 1}/{TUTORIAL_STEPS.length}</span><button className="btn sm" onClick={() => tutorialGo(-1, true)}>{replay ? 'Beenden' : 'Alles überspringen'}</button>{(!auto || last) && <button className="btn sm pri" onClick={() => tutorialGo(last ? -1 : i + 1)}>{last ? 'Los geht’s' : 'Weiter'}</button>}{auto && !last && <button className="btn sm" onClick={() => tutorialGo(i + 1)}>Schritt überspringen</button>}</div></div>;

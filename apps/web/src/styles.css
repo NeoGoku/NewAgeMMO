@@ -113,6 +113,8 @@ button,.btn,.swatch,.card{touch-action:manipulation;-webkit-touch-callout:none}
 }
 @media (max-width:820px) and (orientation:landscape){.cc .ccprev{height:min(60vh,240px)}}
 .tutorial{position:absolute;z-index:60;left:50%;transform:translateX(-50%);top:calc(84px + var(--sat));width:min(360px,calc(100% - 16px - var(--sal) - var(--sar)));display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--panel);border:1px solid var(--cy);border-radius:14px;box-shadow:0 8px 30px #000a;pointer-events:auto}
+/* Im Kampf nie über dem Zielrahmen oder den Kämpfern: Karte kompakt unter dem Zielrahmen im Himmelsbereich */
+.tutorial.in-scene{top:calc(112px + var(--sat));max-height:26vh;overflow:auto;padding:8px 10px}
 @media (max-height:480px){.tutorial{top:calc(8px + var(--sat));left:auto;right:calc(8px + var(--sar));transform:none;width:min(320px,50%)}}
 
 .dungeon-fixture {

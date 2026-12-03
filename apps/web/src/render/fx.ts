@@ -84,9 +84,9 @@ export function drawFx(ctx: Ctx, k: string, x1: number, y1: number, x2: number, 
   }
   void shade; ctx.restore();
 }
-export function drawFloatText(ctx: Ctx, text: string, x: number, y: number, age: number, color: string, big: boolean) {
+export function drawFloatText(ctx: Ctx, text: string, x: number, y: number, age: number, color: string, big: boolean, scale = 1) {
   age = clamp(age); const rise = (1 - Math.pow(1 - age, 2)) * (big ? 56 : 42), pop = age < .12 ? .5 + age / .12 * .7 : age < .22 ? 1.2 - (age - .12) / .1 * .2 : 1, fa = age > .65 ? 1 - (age - .65) / .35 : 1;
-  ctx.save(); ctx.globalAlpha = fa; ctx.translate(x, y - rise); ctx.scale(pop, pop); ctx.font = `800 ${big ? 28 : 17}px "NAM UI", "Trebuchet MS", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.save(); ctx.globalAlpha = fa; ctx.translate(x, y - rise); ctx.scale(pop * scale, pop * scale); ctx.font = `800 ${big ? 28 : 17}px "NAM UI", "Trebuchet MS", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.lineWidth = big ? 6 : 4; ctx.strokeStyle = 'rgba(8,6,16,.9)'; ctx.strokeText(text, 0, 0);
   if (big) { ctx.shadowColor = color; ctx.shadowBlur = 14; }
   const g = ctx.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, '#fff'); g.addColorStop(.35, color); g.addColorStop(1, shade(color, -.35)); ctx.fillStyle = big ? g : color; ctx.fillText(text, 0, 0); ctx.restore();

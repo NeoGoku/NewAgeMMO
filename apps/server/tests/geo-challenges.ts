@@ -68,7 +68,7 @@ try {
   const mob = instance.mobs.find(m => m.def.id === boss.def)!;
   a.p.auto = b.p.auto = passive.p.auto = false;
   damageMob(a.p, mob, Math.round(mob.maxHp / 2), false, 'phys');
-  damageMob(b.p, mob, mob.hp, false, 'phys');
+  damageMob(b.p, mob, mob.hp + (mob.guard ?? 0), false, 'phys'); // Phasenschild muss mit durchbrochen werden
   await Promise.all(players.map(({ client }) => client.request('ping')));
   const savedA = await store.get('chars', a.p.id);
   const savedB = await store.get('chars', b.p.id);

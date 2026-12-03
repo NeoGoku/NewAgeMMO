@@ -107,6 +107,10 @@ try {
     console.log('Diagnose Zielrahmen:', JSON.stringify(await page.evaluate(t => ({ target: { def: t.def, role: t.role, lvl: t.lvl, extra: t.extra }, fight: t.fight, sockets: window.__ws.length, events: window.__msgs.filter(m => !['state', 'geo'].includes(m.t)).slice(-15).map(m => ({ t: m.t, on: m.on, err: m.err, loc: m.loc, text: String(m.text ?? '').slice(0, 60) })), lastState: (({ loc, mobs, me }) => ({ loc, mobs: mobs?.length, target: me?.target, auto: me?.auto, combat: me?.combat }))(window.__msgs.filter(m => m.t === 'state').at(-1) ?? {}) }), { def: target.def, role: target.role, lvl: target.lvl, extra: target.extra, fight })));
     throw e;
   });
+  if (await page.locator('.tutorial').count()) { // Einführungskarte darf im Kampf den Zielrahmen nicht verdecken
+    const a = await page.locator('.tgt').first().boundingBox(), b = await page.locator('.tutorial').first().boundingBox();
+    assert.ok(!(a && b && a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y), 'Einführungskarte überdeckt den Zielrahmen');
+  }
   assert.equal((await page.locator('.tgt .pill').first().textContent()).trim(), 'Lv ' + target.lvl, 'Zielrahmen zeigt Kartenstufe');
   await page.waitForFunction(() => document.querySelector('canvas[data-mob-levels]')?.dataset.mobLevels);
   assert.equal(await page.locator('canvas[data-mob-levels]').first().getAttribute('data-mob-levels'), String(target.lvl), 'Namensschild im Kampf zeigt Kartenstufe');
