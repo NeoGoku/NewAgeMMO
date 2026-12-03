@@ -109,6 +109,24 @@ try {
   await page.waitForFunction(() => document.querySelector('canvas[data-mob-levels]')?.dataset.mobLevels);
   assert.equal(await page.locator('canvas[data-mob-levels]').first().getAttribute('data-mob-levels'), String(target.lvl), 'Namensschild im Kampf zeigt Kartenstufe');
   console.log(`✓ Karte Lv ${target.lvl} (Art Lv ${MOBS[target.def].lvl}) = Zielrahmen = Namensschild im Kampf`);
+  // Viewport-Regression: Navigation klebt am sichtbaren unteren Rand, keine leere Fläche – für alle Größen, Ausrichtungen, UI-Skalierungen und Toolbar-Änderungen.
+  const fills = async label => {
+    const r = await page.evaluate(() => { const b = (q) => document.querySelector(q)?.getBoundingClientRect(); const a = b('.app'), n = b('.navbar');
+      return { w: innerWidth, h: innerHeight, app: a && [a.left, a.top, a.right, a.bottom], nav: n && [n.left, n.right, n.bottom] }; });
+    const ok = (x, y) => Math.abs(x - y) <= 1.5;
+    assert.ok(r.app && r.nav, label + ': App/Navigation fehlt');
+    assert.ok(ok(r.app[0], 0) && ok(r.app[1], 0) && ok(r.app[2], r.w) && ok(r.app[3], r.h), `${label}: App füllt Fenster nicht ${JSON.stringify(r)}`);
+    assert.ok(ok(r.nav[2], r.h) && ok(r.nav[0], 0) && ok(r.nav[1], r.w), `${label}: Navigation nicht am unteren Rand ${JSON.stringify(r)}`);
+  };
+  for (const scale of [0.8, 1, 1.4]) {
+    await page.evaluate(sc => { const o = JSON.parse(localStorage.getItem('nam.settings') || '{}'); localStorage.setItem('nam.settings', JSON.stringify({ ...o, uiScale: sc })); }, scale);
+    await page.reload(); await page.getByText('Flowheld').first().click(); await page.getByRole('button', { name: /Spielen/ }).click(); await page.locator('.navbar').waitFor({ timeout: 30000 }).catch(async e => { console.log('BODY', (await page.innerText('body')).slice(0, 300)); throw e; });
+    for (const [w, h] of [[360, 640], [412, 915], [915, 412], [412, 780], [390, 844], [844, 390], [768, 1024]]) {
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(120);
+      await fills(`Skalierung ${scale} ${w}x${h}`);
+    }
+  }
+  console.log('✓ Viewport: App und Navigation füllen alle Größen/Ausrichtungen/Skalierungen');
   console.log('✓ Keine Skriptfehler');
 } catch (e) { try { console.log('PAGE:', (await ctxPage?.innerText('body'))?.slice(0, 400), '\nERRORS:', errorsRef.join('|')); } catch { /* */ } console.log(glog.split('\n').filter(l => /error/i.test(l)).slice(-5).join('\n')); throw e; }
 finally { await browser?.close(); await vite.close(); game.kill(); }

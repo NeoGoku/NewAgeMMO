@@ -47,7 +47,7 @@ export function Game() {
   const inCombat = inScene && !!(me?.combat || tgtMob);
   const pots = char.inventory.filter(i => i.id.startsWith('pot_hp')).reduce((s, i) => s + i.qty, 0);
   const locName = geoRegion ?? (geoMode === 'gps' ? 'Standort wird ermittelt' : LOCS[state.loc]?.name || ''); const eq = Object.fromEntries(Object.entries(char.equipment).map(([k, v]) => [k, v!.id]));
-  return <div className="app" style={{ zoom: scale }} onPointerDown={() => audio.unlock()}>
+  return <div className="shell"><div className="app" style={{ zoom: scale }} onPointerDown={() => audio.unlock()}>
     {inScene ? <GameCanvas /> : null}
     <GeoScreen hidden={inScene} controlsBlocked={!!(panel || dialog || chatOpen || travel || died || more || house)} />
     {!inScene && <Tutorial />}
@@ -84,7 +84,7 @@ export function Game() {
     {dialog && <Dialog />}
     {travel && <Travel />}{died && <Died />}
     {conn !== 'ok' && <div className="connection-status" role="status">Verbindung unterbrochen · erneuter Versuch</div>}
-  </div>;
+  </div></div>;
 }
 export const goalText = (g: any) => g.k === 'kill' ? `Besiege ${g.t === '*' ? 'Gegner' : MOBS[g.t]?.name}` : g.k === 'boss' ? `Besiege ${MOBS[g.t]?.name}` : g.k === 'collect' ? `Sammle ${ITEMS[g.t]?.name}` : g.k === 'craft' ? `Stelle her: ${g.t === '*' ? 'Gegenstände' : ITEMS[g.t]?.name}` : g.k === 'gather' ? 'Sammle Ressourcen' : g.k === 'visit' ? `Besuche ${LOCS[g.t]?.name}` : g.k === 'expedition' ? `Bezwinge den Boss über den Expeditionspfad: ${LOCS[g.t]?.name}` : g.k === 'dungeon' ? `Besiege Gegner: ${LOCS[g.t]?.name}` : 'Sprich mit NPC';
 function Chat() {
