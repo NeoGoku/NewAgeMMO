@@ -185,6 +185,12 @@ net.on((m: Msg) => {
       resetAccount();
       toast('Sitzung abgelaufen. Bitte melde dich erneut an.', 'moderation');
       break;
+    case 'replaced':
+      // Derselbe Charakter wurde auf einem anderen Gerät/Tab geöffnet: Fortschritt ist gespeichert, hier nicht automatisch zurückholen.
+      set({ screen: 'chars', char: null, snap: null, panel: null, dialog: null, inScene: false, died: null });
+      stopGameAudio();
+      toast('Dieser Charakter wird jetzt auf einem anderen Gerät oder Tab gespielt.', 'moderation');
+      break;
     case 'kicked':
       resetAccount();
       toast(m.banned ? 'Dein Account wurde gesperrt.' : 'Die Moderation hat deine Verbindung getrennt.', 'moderation');

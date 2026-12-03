@@ -35,6 +35,11 @@ try {
     if (p === 'user') return route.fulfill({ json: jwtUser(String(route.request().headers().authorization).slice(7)) });
     return route.fulfill({ status: 204 });
   });
+  await ctx.addInitScript(() => {
+    const Native = window.WebSocket; window.__msgs = []; window.__ws = [];
+    window.WebSocket = class extends Native { constructor(...a) { super(...a); window.__ws.push(this); this.addEventListener('message', e => { try { window.__msgs.push(JSON.parse(e.data)); } catch { /* */ } }); } };
+    let rid = 1e6; window.__rpc = (t, f = {}) => new Promise(res => { const id = ++rid; const sock = window.__ws.at(-1); const h = e => { const m = JSON.parse(e.data); if (m.rid === id) { sock.removeEventListener('message', h); res(m); } }; sock.addEventListener('message', h); sock.send(JSON.stringify({ t, rid: id, ...f })); });
+  });
   const page = await ctx.newPage();
   const errors = errorsRef; ctxPage = page;
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
@@ -82,6 +87,25 @@ try {
   }
   console.log('✓ Alle Menüs der Ereignisleiste geöffnet (' + labels.join(', ') + ')');
   assert.deepEqual(errors, [], errors.join('\n'));
+  // Kartenstufe = Kampfstufe in echtem Spielablauf: Begegnung über die laufende Verbindung auslösen und Anzeige im Kampf lesen.
+  const { MOBS } = await vite.ssrLoadModule('@nam/game-data');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__rpc('geoConsent', { on: true, gps: true, visible: false }));
+  await page.evaluate(() => window.__rpc('geoPos', { lat: 52.2625, lon: 10.4975, acc: 10, mode: 'gps' }));
+  await page.waitForTimeout(1500);
+  const mobs = await page.evaluate(() => (window.__msgs.filter(m => m.t === 'geo' && m.objs).at(-1)?.objs ?? []).filter(o => o.k === 'mob' && o.role !== 'boss' && !o.extra?.regionalEvent));
+  assert.ok(mobs.length > 3, 'Gegner auf der Karte: ' + mobs.length);
+  const differing = mobs.filter(o => Math.abs(MOBS[o.def].lvl - o.lvl) >= 3);
+  assert.ok(differing.length > 0, 'Karte enthält Gegner, deren Artstufe von der skalierten Stufe abweicht');
+  const target = differing[0];
+  await page.evaluate(o => window.__rpc('geoPos', { lat: o.lat, lon: o.lon, acc: 10, mode: 'gps' }), target);
+  const fight = await page.evaluate(id => window.__rpc('geoInteract', { id }), target.id);
+  assert.equal(fight.t, 'ok', 'Begegnung: ' + fight.err);
+  await page.locator('.tgt .pill').waitFor({ timeout: 10000 });
+  assert.equal((await page.locator('.tgt .pill').first().textContent()).trim(), 'Lv ' + target.lvl, 'Zielrahmen zeigt Kartenstufe');
+  await page.waitForFunction(() => document.querySelector('canvas[data-mob-levels]')?.dataset.mobLevels);
+  assert.equal(await page.locator('canvas[data-mob-levels]').first().getAttribute('data-mob-levels'), String(target.lvl), 'Namensschild im Kampf zeigt Kartenstufe');
+  console.log(`✓ Karte Lv ${target.lvl} (Art Lv ${MOBS[target.def].lvl}) = Zielrahmen = Namensschild im Kampf`);
   console.log('✓ Keine Skriptfehler');
 } catch (e) { try { console.log('PAGE:', (await ctxPage?.innerText('body'))?.slice(0, 400), '\nERRORS:', errorsRef.join('|')); } catch { /* */ } console.log(glog.split('\n').filter(l => /error/i.test(l)).slice(-5).join('\n')); throw e; }
 finally { await browser?.close(); await vite.close(); game.kill(); }

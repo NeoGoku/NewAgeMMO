@@ -58,7 +58,7 @@ const progress = ({ gold, exp, level }: any) => ({ gold, exp, level });
 async function main() {
   const core = await createCore(makeStore(), { verifySession });
   const user = 'save_' + Date.now().toString(36);
-  const a = new Client();
+  let a = new Client();
   core.onConnection(a);
   const reg = await a.request('resume', { token: user });
   assert.equal(reg.t, 'ok');
@@ -99,11 +99,10 @@ async function main() {
   const b = new Client();
   core.onConnection(b);
   assert.equal((await b.request('resume', { token: user })).t, 'ok');
-  assert.equal((await b.request('enter', { id })).t, 'err', 'a second socket must not take over an active character');
-  const [logout, reconnect] = await Promise.all([a.request('logout'), b.request('enter', { id })]);
-  assert.equal(logout.t, 'ok');
-  assert.deepEqual(progress(reconnect.char), expected);
-  assert.equal((await a.request('stat', { attr: 'int', n: 1 })).t, 'err');
+  const takeover = await b.request('enter', { id });
+  assert.equal(takeover.t, 'ok', 'a second socket replaces the active session after it was saved');
+  assert.deepEqual(progress(takeover.char), expected);
+  a = new Client(); core.onConnection(a); assert.equal((await a.request('resume', { token: user })).t, 'ok'); // das ersetzte Gerät meldet sich neu an
   assert.equal((await b.request('logout')).t, 'ok');
   if (saved.kind === 'file') await saved.init();
   assert.deepEqual(progress(await saved.get('chars', id)), expected);

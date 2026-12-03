@@ -147,18 +147,33 @@ export async function createCore(store: Store, opts: { verifySession: (token: st
         discardPropertyHouse(c);
         return R({ chars: charList(conn.acc!) });
       });
-      case 'enter': return sessions.run(String(m.id), async () => {
+      case 'enter': {
+        // Wechsel des Charakters auf derselben Verbindung: den bisherigen speichern und freigeben, statt manuell abmelden zu lassen.
+        const current = conn.p;
+        if (current?.online && current.id !== String(m.id)) {
+          await sessions.run(current.id, () => logout(current));
+          if (conn.p === current) conn.p = undefined;
+        }
+        return sessions.run(String(m.id), async () => {
         if (stopping || ws.readyState !== 1) return;
-        if (conn.p?.online) return R('Zuerst Charakter abmelden');
         const c = G.chars.get(String(m.id)); if (!c || c.accountId !== conn.acc!.id) return R('Nicht gefunden'); const old = G.players.get(c.id);
-        if (old?.online && old.ws.readyState === 1) return R('Charakter ist bereits online');
-        if (old) await logout(old);
+        // Wiederholtes „enter“ (z. B. nach verlorener Antwort): dieselbe laufende Sitzung erneut übergeben.
+        if (old && old === conn.p && old.online && old.ws === ws) {
+          R({ char: characterForClient(c), loc: old.loc, away: 0, craftsDone: [] }); send(old, { t: 'enter', loc: old.loc, x: old.x, y: old.y }); send(old, { t: 'quests', q: c.quests, done: c.questsDone }); return;
+        }
+        // Dasselbe Konto auf einem anderen Gerät/Tab (oder ein Halbtotes Socket): bisherige Sitzung speichern und ersetzen.
+        if (old) {
+          if (old.online && old.ws.readyState === 1) { try { old.ws.send(JSON.stringify({ t: 'replaced' })); } catch { /* Verbindung ist schon weg */ } }
+          await logout(old);
+          if (old.ws !== ws) { try { old.ws.close(); } catch { /* bereits geschlossen */ } }
+        }
         if (stopping || ws.readyState !== 1) return;
         if (admin?.isBanned(conn.acc!)) return R('Account gesperrt');
         const p = makePlayer(c, ws, conn.acc!); conn.p = p; G.players.set(p.id, p); G.byName.set(c.name.toLowerCase(), p); const away = Math.max(0, now() - c.lastSeen); dailyReset(p); const loginMsg = dailyLogin(p); offlinePets(p, away); recalc(p);
         if (c.hp <= 1 && c.level >= 1 && c.hp < 1) c.hp = Math.ceil(p.st.maxHp * .5); if (LOCS[c.loc].kind === 'arena' || LOCS[c.loc].pvp) c.loc = c.choices.respawn || 'aurelia_plaza'; const loc = G.locs.get(c.loc) ? c.loc : 'aurelia_plaza'; p.loc = loc; G.locs.get(loc)!.players.add(p); p.x = p.dx = c.x || 50; p.y = p.dy = c.y || 78; c.hp = Math.min(Math.max(c.hp, 1), p.st.maxHp); if (!c.activePet && c.pets.length) { /* keins */ }
         const done = claimCrafts(p); R({ char: characterForClient(c), loc, away, craftsDone: done }); send(p, { t: 'enter', loc, x: p.x, y: p.y }); send(p, { t: 'quests', q: c.quests, done: c.questsDone }); sys(p, `Willkommen zurück, ${c.name}!`); if (loginMsg) sys(p, loginMsg, 'loot'); if (c.guildId) { const g = G.guilds.get(c.guildId); if (g) sys(p, `Gilde ${g.name}: ${g.motd}`, 'guild'); } if (c.mail.length) sys(p, `Du hast ${c.mail.length} Nachricht(en) im Postfach.`, 'loot'); return;
-      });
+        });
+      }
       case 'logout': {
         const p = conn.p;
         if (p) await sessions.run(p.id, () => logout(p));
