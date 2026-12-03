@@ -121,7 +121,7 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 
 ## Phase 2 (Roadmap) – Grafik & visuelle Identität
 - [fertig] Lizenzierte Glyphen (game-icons.net, CC BY 3.0) + Rajdhani (OFL) mit Lizenzdokumentation; Arcane-Tactical-Kartenstil; Marker im Kartenraum; HUD-/Typografie-Politur; Loot-Effekt. Tests: `apps/web/tests/assets.ts`, `map.ts`, `map-browser.mjs` (24 Typ/Stil-Kombinationen).
-- [fertig] Figuren, Monster, Bosse, Pets, NPCs: CC0-Sprite-Atlas (Dungeon Crawl Stone Soup Tiles), modulare Ausrüstungsebenen, prozedurale Animationen; Test in `game-flow.mjs` (27 Monsterarten, 8 Klassen, Pets, NPCs).
+- [fertig] Figuren, Monster, Bosse, Pets, NPCs: glatter prozeduraler Renderer (Pixel-Sprite-Atlas entfernt); Test in `game-flow.mjs` (27 Monsterarten, 8 Klassen, Pets, NPCs zeichnen, glatte Kanten, kein Atlas-Request). Keine Pixel-Grafik mehr in künftigen Paketen.
 - [offen] Echte Frame-Animationen (Laufzyklen) mit Zeichnerarbeit; Messung (FPS/Speicher/Akku) auf Zielgeräten; Reittier-Sprites (Reittiere nutzen noch die prozeduralen Renderer).
 
 ## Phase 3 (Roadmap) – Audio & Atmosphäre

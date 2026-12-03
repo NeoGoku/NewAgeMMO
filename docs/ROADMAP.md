@@ -2,7 +2,7 @@
 Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVELOPMENT_QUEUE.md`, Umsetzungsstand in `docs/IMPLEMENTATION_STATUS.md`. Die ursprünglichen Phasen „Story & Dialoge“ und „Weltinhalte“ sowie „Soziales“ und „Housing/Handwerk/Begleiter“ sind zusammengelegt; alle dokumentierten Restaufgaben bleiben erhalten.
 
 1. **Technische Stabilität & Performance** `[fertig, Geräteabnahme in Phase 10]` – mobile Rendering-Leistung, GPS-Qualität, Wiederverbindung, Reisen, Routing, räumliche Abfragen, Versionssicherheit. Details unten.
-2. **Grafik & visuelle Identität** `[fertig, Geräteabnahme in Phase 10]` – lizenzierte Glyphen, Arcane-Tactical-Kartenstil, Marker im Kartenraum, UI-Schrift/HUD, CC0-Sprite-Atlas. Rest: echte Frame-Animationen, Reittier-Sprites (siehe Phase 8).
+2. **Grafik & visuelle Identität** `[fertig, Geräteabnahme in Phase 10]` – lizenzierte Glyphen, Arcane-Tactical-Kartenstil, Marker im Kartenraum, UI-Schrift/HUD, glatte prozedurale Figuren/Monster (Pixel-Sprites verworfen). Rest: echte Frame-Animationen, Reittier-Sprites (siehe Phase 8).
 3. **Audio & Atmosphäre** `[fertig, Geräteabnahme in Phase 10]` – CC0-Effekte/Musik/Umgebung, fünf Lautstärken + HUD-Stummschalter, dynamische Musik, Wetter-/Ortsumgebung, Mobile-Lebenszyklus. Rest: Donner bei Sturm, Pet-Laute im Kampf.
 4. **Onboarding & Early Game** `[fertig, Geräteabnahme in Phase 10]` – Starterlager mit Mentorin überall (auch ländlich), Einführungsquests, geführte Karten mit Hervorhebung, klassenspezifische Hinweise, serverseitig gespeicherter Fortschritt, überspringbar/wiederholbar, Zurück-Geste, Akkusparmodus, Vibration.
 5. **Kampf- & Wirtschaftsbalance** `[offen]` – Spieltests/Simulation über Stufe 1–100, Drop-/Gold-/EXP-Kurven, Elite-/Boss-Feintuning; Feinschliff der ersten 30 Minuten anhand von Spieldaten.
@@ -28,8 +28,8 @@ Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVEL
 | Bereich | Stand |
 |---|---|
 | Lizenzierte Assets | fertig: 51 game-icons.net-Glyphen (CC BY 3.0) für Items/Skills, lazy als eigener Chunk, getönt/beleuchtet/mit Rarity-Glow; Rajdhani (OFL) als UI-Schrift; Lizenzen in `ASSET_LICENSES.md` + `THIRD_PARTY_NOTICES.md` |
-| Figuren/Monster/Bosse/Pets/NPCs | fertig: Atlas „Dungeon Crawl Stone Soup Tiles“ (CC0, 772 Sprites, 202 KB, lazy). Figuren modular aus Basis/Haar/Rüstung/Hose/Schuhe/Handschuhe/Helm/Waffe/Schild je Klasse, Look und Ausrüstung (gebacken + gecacht, Kontur, Treffer-Silhouette); 27 Monsterarten (je 2–6 Varianten, Tönung), 12 Begleiterarten, NPC-Dolls; Reittiere und Beschwörungen nutzen dieselben Sprites; Rückfall auf die alten prozeduralen Renderer bis der Atlas geladen ist |
-| Animationen | fertig (prozedural auf Sprites): Atmen/Idle, Laufen (Hüpfen/Neigung), Schlag (Ausholen-Schlag-Rückführung der Waffe), Zauber (Stab hebt sich, Leuchten), Treffer (Rückstoß, Quetschung, weißer Flash, Funkenstern), Tod (Kippen/Verblassen) |
+| Figuren/Monster/Bosse/Pets/NPCs | fertig: prozeduraler, glatter Renderer (Pixel-Sprite-Atlas „Dungeon Crawl“ entfernt, Rücknahme nach Spielerurteil). Verbindliche Regel: keine Pixel-/Retro-Grafik in künftigen visuellen Verbesserungen, nur glatte, detaillierte, hochauflösende Grafik. Namensschilder werden überlappungsfrei zuletzt gezeichnet, Dekor/Rohstoffe verdecken den Kampfbereich nicht |
+| Animationen | fertig (prozedural im Renderer): Atmen, Laufen, Schlag, Zauber, Treffer, Tod |
 | Effekte | Treffer-Funken und Loot-Effekt (Bodenring + Funken, nur bei voller Grafikstufe) ergänzt; Schadenszahlen/Spell-FX/Wetter bestanden bereits und bleiben |
 | Karteneinbindung der Entitäten | fertig: Marker skalieren mit Zoom, Bodenschatten flacht mit Neigung ab, Glas-/Bodenkontakt-Optik |
 | Arcane-Tactical-Kartenstil | fertig: optional (7. Stil), Ley-Linien (Hauptachsen/Schienen), pulsierende Anomalien an Wahrzeichen (nur volle Stufe), 3D-Gebäude-Look, Vorschaubilder aus echter Karte; alle bisherigen Typen/Stile unverändert |

@@ -1,5 +1,4 @@
 import { SPECIES } from '@nam/game-data';
-import { hasMobSprite, drawSpriteMob, drawSpritePet } from './sprites';
 import { Ctx, TAU, blob, poly, glow, eye, shade, mix, alpha, lg, clamp, mkCanvas, ctx2, pr, star, softShadow, litSprite, TexKind } from './util';
 
 type Shape = (c: Ctx, col: string, t: number, a: number, ph: number) => void;
@@ -267,7 +266,6 @@ export function drawMob(ctx: Ctx, x: number, y: number, scale: number, art: MobA
   if (o.target) { ctx.strokeStyle = `rgba(255,70,70,${.6 + .3 * Math.sin(o.t / 150)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 34 * sc, 9 * sc, 0, 0, TAU); ctx.stroke(); }
   softShadow(ctx, 30 * sc, 7.5 * sc, .42);
   if (boss) { const p = .7 + .3 * Math.sin(o.t / 400); ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -40 * sc, 90 * sc, col, .34 * p); ctx.restore(); ctx.save(); ctx.translate(0, 0); for (let i = 0; i < 10; i++) { const an = o.t / 900 + i * .628, r = 36 * sc; ctx.fillStyle = alpha(shade(col, .5), .6); ctx.fillRect(Math.cos(an) * r - 1, -((o.t / 20 + i * 17) % (80 * sc)) , 2, 2); } ctx.restore(); }
-  if (hasMobSprite(art.kind) && drawSpriteMob(ctx, sc, art.kind, col, { t: o.t, flash: o.flash, attack: o.attack, dead: 0, facing: o.facing, phase: ph }, boss ? .1 : 0)) { ctx.restore(); return; }
   const lunge = Math.sin(clamp(o.attack || 0) * Math.PI) * 14 * sc * o.facing;
   ctx.translate(lunge, 0);
   const big = BIGK.has(art.kind), tx = TEX[art.kind];
@@ -321,7 +319,6 @@ export function drawPet(ctx: Ctx, x: number, y: number, scale: number, species: 
   ctx.save(); ctx.translate(x, y);
   softShadow(ctx, 18 * k * 1.5, 5 * k * 1.5, .4);
   if (st === 2) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -26 * k * 1.5, 46 * k * 1.5, col, .3 + .1 * Math.sin(t / 300)); ctx.restore(); }
-  if (drawSpritePet(ctx, k * 1.5, art, color && color !== '#fff' ? col : '', t)) { ctx.restore(); return; }
   const sh = PETS[art] || generic, tx = TEX[art];
   litSprite(ctx, k * 1.5, -75, -105, 75, 20, c => sh(c, col, t, 0, 0), { tex: tx?.[0], texA: tx ? tx[1] * .7 : 0, rim: .8, ao: .28 });
   ctx.scale(k * 1.5, k * 1.5);
@@ -334,7 +331,6 @@ export function drawSummon(ctx: Ctx, x: number, y: number, scale: number, kind: 
   ctx.save(); ctx.translate(x, y); softShadow(ctx, 32 * scale, 7.5 * scale, .3);
   ctx.strokeStyle = alpha(col, .7); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 1, 34 * scale, 8 * scale, 0, 0, TAU); ctx.stroke();
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -34 * scale * k, 56 * scale * k, col, .38); ctx.restore();
-  if (hasMobSprite(sh)) { ctx.globalAlpha = .88; drawSpriteMob(ctx, scale * k * .9, sh, mix(col, '#ffffff', .15), { t, flash: 0, attack, dead: 0, facing: 1 }, .22); ctx.restore(); return; }
   ctx.translate(Math.sin(clamp(attack) * Math.PI) * 16 * scale, 0); ctx.scale(scale * k, scale * k); ctx.globalAlpha = .88;
   ctx.globalCompositeOperation = 'source-over'; const base = mix(col, '#ffffff', .15); mobShape(ctx, sh, base, t, attack, 0);
   ctx.globalAlpha = .25; ctx.globalCompositeOperation = 'lighter'; mobShape(ctx, sh, col, t + 80, attack, 0); ctx.restore();
