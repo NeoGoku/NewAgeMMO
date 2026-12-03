@@ -229,7 +229,7 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
   for (const property of properties.values()) keep(property);
   for (const poi of osmObjects(lat, lon, radius)) keep(poi);
   if (level !== undefined) {
-    const nearCount = () => normals.filter(o => o.role === 'normal' && haversine(lat, lon, o.lat, o.lon) <= NEAR_M).length;
+    const nearCount = () => normals.filter(o => o.role === 'normal' && !o.extra?.tutorial && haversine(lat, lon, o.lat, o.lon) <= NEAR_M).length;
     for (const f of fillerCandidates(lat, lon)) {
       if (nearCount() >= MIN_NEAR) break;
       if (terrainAt(f.lat, f.lon) === T.water) continue;
