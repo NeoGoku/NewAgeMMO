@@ -61,4 +61,4 @@ Status: `[fertig]`, `[laufend]`, `[offen]`. Detailaufgaben stehen in `docs/DEVEL
 
 ## Phase 5 – Fortschritt
 | Bereich | Stand |
-| Zielrahmen-Fehler (PR #41) | Ursache behoben: Kartenbegegnungen schlugen im ersten Tick zu, schwache Gegner starben vor Ankunft der Kampfansicht. Jetzt Anlaufzeit `GEO.encounterGraceMs` (1,5 s) ohne Schaden; Test `mob-level-sync.ts`, `game-flow.mjs` wieder ohne Wiederholungen |
+| Zielrahmen-Fehler (PR #41) | Teilursache behoben: Kartenbegegnungen schlugen im ersten Tick zu (stark herunterskalierte Gegner starben vor Ankunft der Kampfansicht) → Anlaufzeit `GEO.encounterGraceMs`. Auf `main` trat der Fehler danach weiter auf (PR-Läufe grün); Ursache dort noch offen. Test bleibt streng (ein Versuch), bei Fehlschlag gibt `game-flow.mjs` nur Diagnose aus (Ziel, Ereignisse, Sockets, letzter Zustand) |
