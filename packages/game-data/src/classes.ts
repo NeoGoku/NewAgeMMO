@@ -180,6 +180,18 @@ for (const cls of classes) {
       specialization: path, cost: 33, cd: path === 'assault' ? 22 : 32, el, icon: { shape: 'sk_' + skill.kind, color: ELEMENT_COLOR[el] } });
   }
 }
+/** Klassensynergien (Wirkung: `synergyBonus` in apps/server/src/game.ts). */
+export const SYNERGY_TEXT: Record<ClassId, string> = {
+  dark_mage: '+12 % Schaden gegen Ziele mit Schadenseffekt (Seelenfeuer).',
+  light_mage: '+20 % Schaden gegen betäubte/geblendete Ziele.',
+  archer: '+15 % Schaden gegen verlangsamte oder eingefrorene Ziele.',
+  shield_sword: '+15 % Schaden, solange dein Schild hält.',
+  dual_sword: '+15 % Schaden nach erfolgreichem Ausweichen.',
+  healer: '+20 % Schaden für 6 Sek. nach jeder Heilung (Heiliger Zorn).',
+  summoner: '+6 % Schaden je aktive Beschwörung (max. 3) und +5 % mit Begleiter-Pet.',
+  tank: '+15 % Schaden, solange Spott oder Bollwerk aktiv sind.',
+};
+for (const cls of classes) cls.desc += ' Synergie: ' + SYNERGY_TEXT[cls.id] + ' Zusätzlich +8 % Schaden je Schwächung auf dem Ziel (max. 3).';
 export const masteryUnlocked = (skill: SkillDef, quests: readonly string[]) =>
   !skill.mastery || quests.includes(`mastery_${skill.cls}_a`) || quests.includes(`mastery_${skill.cls}_b`);
 
