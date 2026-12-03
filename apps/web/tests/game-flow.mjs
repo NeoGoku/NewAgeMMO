@@ -98,14 +98,23 @@ try {
   assert.ok(mobs.length > 3, 'Gegner auf der Karte: ' + mobs.length);
   const differing = mobs.filter(o => Math.abs(MOBS[o.def].lvl - o.lvl) >= 3);
   assert.ok(differing.length > 0, 'Karte enthält Gegner, deren Artstufe von der skalierten Stufe abweicht');
-  const target = differing[0];
-  await page.evaluate(o => window.__rpc('geoPos', { lat: o.lat, lon: o.lon, acc: 10, mode: 'gps' }), target);
-  const fight = await page.evaluate(async id => { const r = await window.__rpc('geoInteract', { id }); await window.__rpc('auto', { on: false }); return r; }, target.id);
-  assert.equal(fight.t, 'ok', 'Begegnung: ' + fight.err);
-  await page.locator('.tgt .pill').waitFor({ timeout: 20000 }).catch(async error => {
-    console.log('Nachrichten nach Begegnung:', await page.evaluate(() => window.__msgs.slice(-40).map(m => m.t + (m.on !== undefined ? ':' + m.on : '')).join(' ')));
-    throw error;
-  });
+  // Kandidaten nacheinander versuchen: ein sehr schwacher Gegner kann schon beim ersten Tick fallen, bevor der Zielrahmen sichtbar wird.
+  let target, shown = false; const attempts = [];
+  for (const candidate of differing.slice(0, 4)) {
+    target = candidate;
+    await page.evaluate(o => window.__rpc('geoPos', { lat: o.lat, lon: o.lon, acc: 10, mode: 'gps' }), candidate);
+    const fight = await page.evaluate(async id => { const r = await window.__rpc('geoInteract', { id }); await window.__rpc('auto', { on: false }); return r; }, candidate.id);
+    attempts.push(`${candidate.def}/${candidate.role}/Lv${candidate.lvl}: ${fight.t}${fight.err ? ' ' + fight.err : ''}`);
+    if (fight.t !== 'ok') continue;
+    shown = await page.locator('.tgt .pill').waitFor({ timeout: 8000 }).then(() => true, () => false);
+    if (shown) break;
+    await page.evaluate(() => window.__rpc('geoFlee')); await page.waitForTimeout(600);
+  }
+  if (!shown) {
+    console.log('Begegnungsversuche:', attempts.join(' | '));
+    console.log('Ereignisse:', await page.evaluate(() => window.__msgs.filter(m => ['scene', 'died', 'respawn', 'enter', 'err'].includes(m.t)).slice(-12).map(m => m.t + (m.on !== undefined ? ':' + m.on : '') + (m.err ? ':' + m.err : '')).join(' ')));
+    throw new Error('Zielrahmen erscheint in keinem Begegnungsversuch');
+  }
   assert.equal((await page.locator('.tgt .pill').first().textContent()).trim(), 'Lv ' + target.lvl, 'Zielrahmen zeigt Kartenstufe');
   await page.waitForFunction(() => document.querySelector('canvas[data-mob-levels]')?.dataset.mobLevels);
   assert.equal(await page.locator('canvas[data-mob-levels]').first().getAttribute('data-mob-levels'), String(target.lvl), 'Namensschild im Kampf zeigt Kartenstufe');
