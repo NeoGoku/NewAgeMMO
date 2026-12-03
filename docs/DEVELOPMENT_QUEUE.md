@@ -118,3 +118,7 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 ## Phase 1 (Roadmap) – Technische Stabilität & Performance
 - [fertig] Adaptive Grafik (FPS/Akku), Karten-Pixeldichte ≤ 2, GPS-Filter (Drift/Ausreißer/adaptive Rate/Hintergrundpause), serverseitige genauigkeitsabhängige Toleranz, Liveness-Ping + sofortige Wiederverbindung, Protokollversion beim `resume`, Routenvorschau entprellt mit klarer „geschätzt“-Kennzeichnung. Tests: `apps/web/tests/perf-gps.ts`, `apps/server/tests/phase1-stability.ts`.
 - [offen] Messung auf Zielgeräten (FPS, Speicher, Akku pro Stunde), Android/iOS-Abnahme von Hintergrund-/Netzwechsel und GPS-Verhalten.
+
+## Phase 2 (Roadmap) – Grafik & visuelle Identität
+- [fertig] Lizenzierte Glyphen (game-icons.net, CC BY 3.0) + Rajdhani (OFL) mit Lizenzdokumentation; Arcane-Tactical-Kartenstil; Marker im Kartenraum; HUD-/Typografie-Politur; Loot-Effekt. Tests: `apps/web/tests/assets.ts`, `map.ts`, `map-browser.mjs` (24 Typ/Stil-Kombinationen).
+- [offen] Figuren, Monster, Bosse, Pets, NPCs durch lizenziertes einheitliches Spritepaket ersetzen (inkl. Ausrüstungsebenen/Animationen); Sprite-Atlas für animierte Entitäten; Messung auf Zielgeräten.

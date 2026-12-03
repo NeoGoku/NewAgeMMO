@@ -70,7 +70,7 @@ for (const [old, next] of Object.entries({ urban: 'metro-noir', vintage: 'fronti
 storage.set('nam.map.preferences', '{"kind":"standard","style":"unbekannt"}');
 assert.equal(mapPreferences().style, null);
 
-assert.equal(MAP_STYLES.length, 6);
+assert.equal(MAP_STYLES.length, 7);
 const contract = ['theme-landcover', 'theme-landuse', 'theme-water', 'theme-waterway', 'theme-boundary', 'theme-building', 'theme-rail', 'theme-path',
   'theme-road-minor', 'theme-road-secondary', 'theme-road-primary', 'theme-road-motorway', 'theme-label', 'theme-label-country', 'theme-street-label', 'theme-poi'];
 const signatures = new Set<string>();
@@ -146,11 +146,11 @@ for (const { id: kind } of MAP_TYPES) for (const { id: style } of MAP_STYLES) {
   assert.equal(layers.get('osm').layout.visibility, kind === 'satellite' ? 'none' : 'visible');
 }
 assert.equal(MAP_TYPES.length, 3);
-assert.equal(roadColors.size, 6);
-assert.equal(fonts.size, 6);
-assert.equal(signatures.size, 6);
-assert.equal(idSets.size, 6, 'jeder Style hat eigenen Layeraufbau');
-assert.equal(new Set(MAP_STYLES.map(({ id }) => mapThemePreview(id))).size, 6);
+assert.equal(roadColors.size, 7);
+assert.equal(fonts.size, 6); // Arcane Tactical nutzt bewusst den Stapel 'NAM Condensed Bold' (taktische Typografie)
+assert.equal(signatures.size, 7);
+assert.equal(idSets.size, 7, 'jeder Style hat eigenen Layeraufbau');
+assert.equal(new Set(MAP_STYLES.map(({ id }) => mapThemePreview(id))).size, 7);
 for (const { id } of MAP_STYLES) {
   for (const file of [mapThemePreview(id), mapWorldPreview(id)]) {
     const preview = readFileSync(new URL('../public' + file, import.meta.url));

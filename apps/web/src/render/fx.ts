@@ -36,6 +36,11 @@ function particle(c: Ctx, el: string, x: number, y: number, r: number, rot: numb
 export function drawFx(ctx: Ctx, k: string, x1: number, y1: number, x2: number, y2: number, el: string, age: number) {
   age = clamp(age); const [m, b, d] = EL[el] || EL.phys; ctx.save();
   if (!isFinite(x2)) x2 = x1; if (!isFinite(y2)) y2 = y1;
+  if (k === 'loot') { // Beute: goldener Bodenring mit aufsteigenden Funken (keine Partikelobjekte, nur Funktion der Zeit)
+    const r = 10 + age * 34; ctx.globalAlpha = (1 - age) * .9; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(x1, y1 + 22, r, r * .38, 0, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 8; i++) { const a = i * .785 + age * 2.4, sx = x1 + cos(a) * r * .7, sy = y1 + 18 - age * (34 + (i % 3) * 12); ctx.globalAlpha = (1 - age) * .95; gla(ctx, sx, sy, 6 * (1 - age) + 1.5, '#fff1b0', .9); }
+    ctx.restore(); return;
+  }
   if (k === 'proj') {
     const e = age, x = lerp(x1, x2, e), y = lerp(y1, y2, e) - sin(e * Math.PI) * 14, ang = Math.atan2(y2 - y1, x2 - x1);
     for (let i = 1; i <= 8; i++) { const te = Math.max(0, e - i * .025), tx = lerp(x1, x2, te), ty = lerp(y1, y2, te) - sin(te * Math.PI) * 14; ctx.globalAlpha = (1 - i / 9) * .6; gla(ctx, tx, ty, 10 - i, m, .8); if (i % 2 === 0) particle(ctx, el, tx + (pr(i) - .5) * 6, ty + (pr(i + 4) - .5) * 6, 3, i, .8); }
@@ -81,7 +86,7 @@ export function drawFx(ctx: Ctx, k: string, x1: number, y1: number, x2: number, 
 }
 export function drawFloatText(ctx: Ctx, text: string, x: number, y: number, age: number, color: string, big: boolean) {
   age = clamp(age); const rise = (1 - Math.pow(1 - age, 2)) * (big ? 56 : 42), pop = age < .12 ? .5 + age / .12 * .7 : age < .22 ? 1.2 - (age - .12) / .1 * .2 : 1, fa = age > .65 ? 1 - (age - .65) / .35 : 1;
-  ctx.save(); ctx.globalAlpha = fa; ctx.translate(x, y - rise); ctx.scale(pop, pop); ctx.font = `800 ${big ? 28 : 17}px "Trebuchet MS", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.save(); ctx.globalAlpha = fa; ctx.translate(x, y - rise); ctx.scale(pop, pop); ctx.font = `800 ${big ? 28 : 17}px "NAM UI", "Trebuchet MS", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.lineWidth = big ? 6 : 4; ctx.strokeStyle = 'rgba(8,6,16,.9)'; ctx.strokeText(text, 0, 0);
   if (big) { ctx.shadowColor = color; ctx.shadowBlur = 14; }
   const g = ctx.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, '#fff'); g.addColorStop(.35, color); g.addColorStop(1, shade(color, -.35)); ctx.fillStyle = big ? g : color; ctx.fillText(text, 0, 0); ctx.restore();
@@ -92,9 +97,9 @@ export function drawBar(ctx: Ctx, x: number, y: number, w: number, h: number, fr
   ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x + .5, y + .5, w - 1, h - 1, r); ctx.stroke(); ctx.restore();
 }
 export function drawNameplate(ctx: Ctx, text: string, x: number, y: number, color: string, sub?: string) {
-  ctx.save(); ctx.font = 'bold 13px "Trebuchet MS", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.save(); ctx.font = 'bold 13px "NAM UI", "Trebuchet MS", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   const tw = ctx.measureText(text).width; let sw = 0; if (sub) { ctx.font = '11px system-ui, sans-serif'; sw = ctx.measureText(sub).width; }
   const W = Math.max(tw, sw) + 14, Hh = sub ? 31 : 19; ctx.fillStyle = 'rgba(8,10,20,.62)'; ctx.beginPath(); ctx.roundRect(x - W / 2, y - Hh / 2, W, Hh, 7); ctx.fill(); ctx.strokeStyle = alpha(color, .45); ctx.lineWidth = 1; ctx.stroke();
-  ctx.font = 'bold 13px "Trebuchet MS", system-ui, sans-serif'; const ty = sub ? y - 6 : y + .5; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(text, x, ty); ctx.fillStyle = color; ctx.fillText(text, x, ty);
+  ctx.font = 'bold 13px "NAM UI", "Trebuchet MS", system-ui, sans-serif'; const ty = sub ? y - 6 : y + .5; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(text, x, ty); ctx.fillStyle = color; ctx.fillText(text, x, ty);
   if (sub) { ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#c4cad8'; ctx.fillText(sub, x, y + 8); } ctx.restore();
 }

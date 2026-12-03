@@ -1,6 +1,12 @@
 # Asset-Herkunft
 Szenen, Charaktere, Monster, Item-/Skillicons, Effekte, App-Icon und Töne werden **zur Laufzeit prozedural** durch eigenen Code erzeugt (Canvas2D/WebAudio). Die Oberfläche verwendet Systemschriften. Quellen für Kartenbilder und Kartenschriften stehen unten.
-**Vorläufig:** Die prozedurale Optik ist ein Platzhalter-Niveau für die Alpha. Handgezeichnete/lizenzierte Endassets können später je Ort/Charakter ergänzt werden; jedes neue Asset muss hier mit Quelle und Lizenz eingetragen werden.
+**Lizenzierte Fremdassets (Phase 2):**
+- **Item- und Skill-Glyphen:** 51 Symbole aus [game-icons.net](https://game-icons.net) unter [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Autoren: Lorc, Delapouite, Irongamer (`armored-pants`), Willdabeast (`gold-bar`). Eingebunden als Pfaddaten in `apps/web/src/render/glyphs.ts` (eigener, lazy geladener Chunk), zur Laufzeit farblich getönt, beleuchtet und mit Seltenheits-Glow versehen; Änderungen: Einfärbung, Kontur, Skalierung. Quelle: https://github.com/game-icons/icons (Ordner `lorc`, `delapouite`, `irongamer`, `willdabeast`). Die Namensnennung steht hier und in `THIRD_PARTY_NOTICES.md`.
+- **UI-Schrift Rajdhani** (Indian Type Foundry), [SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/rajdhani/OFL.txt): Schnitte SemiBold und Bold, auf Latin-Zeichen reduziert (WOFF2, `apps/web/public/fonts/rajdhani-*.woff2`) für HUD, Fenster, Schaltflächen und Canvas-Beschriftungen.
+- Der Kartenstil **Arcane Tactical** ist eigener Code auf OpenFreeMap-Vektorkacheln (OSM/ODbL); seine Vorschaubilder wurden mit `scripts/render-style-previews.mjs` gerendert.
+
+**Vorläufig:** Figuren, Monster, Bosse, Begleiter und NPCs bleiben prozedural (verbessertes Licht-/Rim-/Schatten-System). Ein geeignetes, frei nutzbares und stilistisch einheitliches Urban-Fantasy-Spritepaket mit Animationen für alle Klassen/Ausrüstungskombinationen wurde nicht gefunden bzw. nicht integriert; ein Ersatz bleibt offen (Roadmap Phase 8).
+**Vorläufig (Alpha):** Die prozedurale Optik ist ein Platzhalter-Niveau für die Alpha. Handgezeichnete/lizenzierte Endassets können später je Ort/Charakter ergänzt werden; jedes neue Asset muss hier mit Quelle und Lizenz eingetragen werden.
 Abhängigkeiten (MIT/Apache): react, react-dom, vite, vite-plugin-pwa, ws, pg, tsx, typescript, @capacitor/*.
 
 

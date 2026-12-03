@@ -8,6 +8,7 @@ import { westCoast } from './styles/west-coast';
 import { frontier } from './styles/frontier';
 import { pixelAdventure } from './styles/pixel-adventure';
 import { neonDistrict } from './styles/neon-district';
+import { arcaneTactical } from './styles/arcane-tactical';
 
 export const MAP_TYPES = [
   { id: 'standard', label: 'Standard' },
@@ -20,7 +21,8 @@ export const MAP_STYLES = [
   { id: 'west-coast', label: 'West Coast' },
   { id: 'frontier', label: 'Frontier' },
   { id: 'pixel-adventure', label: 'Pixel Adventure' },
-  { id: 'neon-district', label: 'Neon District' }
+  { id: 'neon-district', label: 'Neon District' },
+  { id: 'arcane-tactical', label: 'Arcane Tactical' }
 ] as const;
 export type MapKind = typeof MAP_TYPES[number]['id'];
 export type MapTheme = typeof MAP_STYLES[number]['id'];
@@ -30,7 +32,7 @@ export const LEGACY_STYLE_IDS: Record<string, MapTheme> = {
   urban: 'metro-noir', vintage: 'frontier', adventure: 'west-coast', cyber: 'neon-district', pixel: 'pixel-adventure', 'night-city': 'neon-district'
 };
 const DEFS: Record<MapTheme, StyleDef> = {
-  underground, 'metro-noir': metroNoir, 'west-coast': westCoast, frontier, 'pixel-adventure': pixelAdventure, 'neon-district': neonDistrict
+  underground, 'metro-noir': metroNoir, 'west-coast': westCoast, frontier, 'pixel-adventure': pixelAdventure, 'neon-district': neonDistrict, 'arcane-tactical': arcaneTactical
 };
 /** Schriftstapel (lokal erzeugte SDF-Glyphen, siehe public/fonts) */
 export const MAP_FONTS = ['Noto Sans Regular', 'Noto Sans Bold', 'NAM Condensed Bold', 'NAM Block Regular', 'NAM Chronicle Regular', 'NAM Frontier Regular', 'NAM Pixel Bold', 'NAM Neon Bold'];

@@ -81,9 +81,24 @@ function tile(c: Ctx, col: string, kind: 'item' | 'skill') {
   c.save(); rr(c, 2, 2, 96, 96, 18); c.clip(); const vg = c.createRadialGradient(50, 46, 30, 50, 50, 72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,8,.45)'); c.fillStyle = vg; c.fillRect(0, 0, 100, 100); const fl = c.createLinearGradient(0, 2, 0, 40); fl.addColorStop(0, 'rgba(255,255,255,.12)'); fl.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = fl; c.fillRect(0, 0, 100, 40); c.restore();
   c.strokeStyle = alpha(mix(col, '#ffffff', .25), .7); c.lineWidth = 2.5; rr(c, 2, 2, 96, 96, 18); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1; rr(c, 4, 4, 92, 92, 16); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; rr(c, 5.5, 5.5, 89, 89, 15); c.stroke();
 }
+/** Lizenzierte Glyphen (game-icons.net, CC BY 3.0) werden als eigener Chunk nachgeladen; bis dahin zeichnet das prozedurale Symbol. */
+let glyphs: Record<string, string> | undefined; let glyphLoad = false; let iconGen = 0; const iconSubs = new Set<() => void>(); const pathCache = new Map<string, Path2D>();
+export const iconVersion = () => iconGen;
+export const onIconsReady = (f: () => void) => { iconSubs.add(f); return () => { iconSubs.delete(f); }; };
+function loadGlyphs() {
+  if (glyphs || glyphLoad) return; glyphLoad = true;
+  import('./glyphs').then(m => { glyphs = m.GLYPHS; tileCache.clear(); iconGen++; iconSubs.forEach(f => f()); }).catch(() => { glyphLoad = false; });
+}
+function drawGlyph(c: Ctx, d: string, col: string) {
+  let path = pathCache.get(d); if (!path) { path = new Path2D(d); pathCache.set(d, path); }
+  c.save(); c.translate(50, 50); c.scale(.13, .13); c.translate(-256, -256);
+  c.lineJoin = 'round'; c.lineWidth = 26; c.strokeStyle = 'rgba(8,10,18,.9)'; c.stroke(path);
+  c.fillStyle = lg(c, 90, 60, 420, 460, 0, shade(col, .62), .45, shade(col, .12), 1, shade(col, -.38)); c.fill(path);
+  c.lineWidth = 5; c.strokeStyle = alpha(shade(col, .75), .55); c.stroke(path); c.restore();
+}
 const FURN_SHAPES = new Set(['bed', 'sofa', 'table', 'chair', 'shelf', 'lamp', 'neon', 'chest', 'safe', 'bench', 'alch', 'garden', 'petbed', 'plant', 'tree', 'rug', 'tv', 'aquarium', 'statue', 'piano', 'fire', 'desk', 'crystal']);
 export function iconUrl(shape: string, color: string, size = 64): string {
-  const key = `${shape}|${color}|${size}`; const hit = tileCache.get(key); if (hit) return hit;
+  loadGlyphs(); const key = `${shape}|${color}|${size}`; const hit = tileCache.get(key); if (hit) return hit;
   let url = '';
   try {
     const cv = mkCanvas(size, size), c = ctx2(cv); c.scale(size / 100, size / 100); const col = color || '#9aa4b8';
@@ -100,7 +115,9 @@ export function iconUrl(shape: string, color: string, size = 64): string {
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .75; c.shadowColor = alpha(col, .9); c.shadowBlur = 9 * s0; c.shadowOffsetX = OFF; c.drawImage(lay, -OFF / s0, 0, 100, 100); c.restore();
       c.save(); c.shadowColor = 'rgba(0,0,10,.5)'; c.shadowBlur = 5 * s0; c.shadowOffsetY = 2.5 * s0; c.drawImage(lay, 0, 0, 100, 100); c.restore();
     };
-    if (isSk) layered(cc => (SK[shape] || SK.sk_dmg)(cc, col));
+    const glyph = glyphs?.[shape];
+    if (glyph) layered(cc => drawGlyph(cc, glyph, col));
+    else if (isSk) layered(cc => (SK[shape] || SK.sk_dmg)(cc, col));
     else if (shape.startsWith('furn_')) { const s = shape.slice(5); c.translate(14, 14); drawFurniture(c, FURN_SHAPES.has(s) ? s : 'box', 0, 0, 72, 72, col, 0, 0); }
     else if (SH[shape]) layered(cc => SH[shape](cc, col));
     else { glow(c, 50, 50, 40, col, .5); poly(c, [50, 14, 84, 50, 50, 86, 16, 50], lg(c, 16, 14, 84, 86, 0, shade(col, .5), 1, shade(col, -.4)), 'rgba(8,10,18,.85)', 2); c.fillStyle = '#fff'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 50, 52); }

@@ -14,5 +14,6 @@ export const LOOKS: Record<string, Look> = {
   frontier: { ...DEFAULT_LOOK, tint: [1.1, 0.95, 0.78], sat: 0.55, ambient: 1.0, glass: [0.3, 0.26, 0.2], litA: [1, 0.62, 0.28], litB: [1, 0.74, 0.4], lamp: [1, 0.62, 0.3], remap: [4, 1, 1, 4, 4, 4], foliage: [1, 0.92, 0.7], shadow: 0.34 },
   'pixel-adventure': { ...DEFAULT_LOOK, tint: [1.02, 1.02, 1], sat: 1.45, poster: 6, ambient: 1.05, foliage: [1, 1.05, 0.95], shadow: 0.35 },
   'neon-district': { ...DEFAULT_LOOK, tint: [0.5, 0.56, 0.92], sat: 1.15, ambient: 0.38, forceLit: 1, glass: [0.1, 0.12, 0.22], litA: [1, 0.2, 0.85], litB: [0.1, 0.9, 1], lamp: [1, 0.35, 0.9], remap: [2, 2, 2, 3, 5, 5], foliage: [0.55, 0.7, 0.9], shadow: 0.45 },
+  'arcane-tactical': { ...DEFAULT_LOOK, tint: [0.62, 0.64, 1], sat: 1.1, ambient: 0.42, forceLit: 1, glass: [0.1, 0.12, 0.3], litA: [0.7, 0.45, 1], litB: [0.26, 0.9, 1], lamp: [0.7, 0.5, 1], remap: [2, 2, 2, 3, 5, 5], foliage: [0.5, 0.7, 0.95], shadow: 0.42 },
 };
 export const lookFor = (style: string | null | undefined): Look => (style && LOOKS[style]) || DEFAULT_LOOK;
