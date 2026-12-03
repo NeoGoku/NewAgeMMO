@@ -77,6 +77,9 @@ for (const level of [1, 8, 33, 70]) {
     assert.equal(mob.lvl, shown.lvl, `Kampfstufe = Kartenstufe (${role}, Spielerstufe ${level})`);
     assert.equal(mob.def.lvl, shown.lvl);
     assert.equal(mob.maxHp, scaleMobStats(MOBS[o.def], shown.lvl!).hp, 'Kampfwerte aus derselben Skalierung');
+    // Anlaufzeit: Auto-Kampf (auto = true) darf vor Ablauf der Gnadenfrist weder schlagen noch die Begegnung beenden.
+    worldTick();
+    assert(p.inScene && !mob.dead && mob.hp === mob.maxHp, `${role} Lv${level}: kein Schaden in der Anlaufzeit der Begegnung`);
     p.auto = false; worldTick(); worldTick();
     const seen = client.states.flatMap(state => state.mobs).find((m: any) => m.uid === mob.uid);
     if (!mob.dead) { assert(seen, 'Gegner in Zustandsnachricht'); assert.equal(seen.lvl, shown.lvl, 'Zustandsnachricht trägt die skalierte Stufe'); }
