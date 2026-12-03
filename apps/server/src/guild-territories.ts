@@ -1,8 +1,11 @@
-import { GEO_ANCHORS, GEO_TERRITORIES, validGeoTerritoryId, type GeoTerritoryId } from '@nam/game-data';
-import { GUILD_TERRITORY, haversine, type GeoObj } from '@nam/shared';
+import { CHALLENGE, FACTION_IDS, FACTION_INFLUENCE, GEO_ANCHORS, GEO_TERRITORIES, RIVAL_WINDOW_MS, validGeoTerritoryId, type FactionId, type GeoTerritoryId } from '@nam/game-data';
+import { GUILD_TERRITORY, hash32, haversine, type GeoObj } from '@nam/shared';
 import { H, NO_CHAR } from './handlers';
 import { G, now, sys, type Guild, type Player } from './state';
 import { WriteOrder } from './write-order';
+import { addInfluence } from './factions-core';
+import { beaconBonus, currentObjective, ledgerAdd, permOk } from './guild-core';
+import { guildQuestAdd } from './guild-quest';
 
 interface Claim { id: GeoTerritoryId; guildId: string; capturedAt: number }
 interface Capture { playerId: string; guildId: string; heldSince: number; contested: boolean }
@@ -25,6 +28,18 @@ export async function restoreTerritories() {
 
 export const territoriesHeldBy = (guildId: string) => [...claims.values()].filter(c => c.guildId === guildId).length;
 export const saveTerritoryChanges = () => writes.drain();
+export const heldTerritories = (guildId: string) => [...claims.values()].filter(c => c.guildId === guildId).map(c => ({ id: c.id, ...coordinates(c.id) }));
+
+/** Fraktionsfenster: wöchentliches 2-Stunden-Fenster je Gebiet. Rivalisierende Schirmherren dürfen dann ohne erklärten Krieg kämpfen. */
+export function rivalWindowOpen(id: GeoTerritoryId, t: number) {
+  const week = 7 * 864e5, offset = hash32('window:' + id) % (week - RIVAL_WINDOW_MS);
+  return (t + 3 * 864e5) % week >= offset && (t + 3 * 864e5) % week < offset + RIVAL_WINDOW_MS;
+}
+export const rivalPatrons = (a: Guild | undefined, b: Guild | undefined) => !!a?.patron && !!b?.patron && a.patron !== b.patron;
+/** Herausforderung (zielorientiert): erfüllt eine Gilde ihr Wochenziel, darf sie gegen Kasse ein 2-Stunden-Fenster gegen ein Gebiet öffnen. */
+const challengeOpen = (g: Guild | undefined, id: GeoTerritoryId, t: number) => !!g?.challenge && g.challenge.id === id && g.challenge.until > t;
+export const conflictAllowed = (g: Guild | undefined, owner: Guild | undefined, id: GeoTerritoryId, t: number) =>
+  !!owner && (challengeOpen(g, id, t) || (rivalPatrons(g, owner) && rivalWindowOpen(id, t)));
 
 function ownerAt(id: GeoTerritoryId) {
   const claim = claims.get(id);
@@ -47,7 +62,7 @@ function playerDistance(p: Player, { lat, lon }: { lat: number; lon: number }, t
 }
 
 function captureError(p: Player, id: GeoTerritoryId, g: Guild | undefined, time: number) {
-  if (!g || (g.members[p.id]?.rank ?? -1) < 2) return 'Nur Offiziere oder der Gildenanführer können ein Gebiet erobern';
+  if (!g || !permOk(g, p, 'territory')) return 'Nur Offiziere oder der Gildenanführer können ein Gebiet erobern';
   const distance = playerDistance(p, coordinates(id), time);
   if (distance === undefined || distance > GEO_TERRITORIES[id].radius) return 'Begib dich mit aktivem Standort in den markierten Gebietsradius';
   if (p.duel || p.combatUntil > time || p.geo?.steer || p.c.geo?.trip?.startedAt != null || p.geo?.routePlanning) {
@@ -55,8 +70,9 @@ function captureError(p: Player, id: GeoTerritoryId, g: Guild | undefined, time:
   }
   const owner = ownerAt(id);
   if (owner?.id === g.id) return 'Deine Gilde kontrolliert dieses Gebiet bereits';
-  if (owner && (g.war?.vs !== owner.id || g.war.until <= time || owner.war?.vs !== g.id || owner.war.until <= time)) {
-    return 'Für die Übernahme ist ein aktiver Krieg gegen die kontrollierende Gilde erforderlich';
+  const warOn = !!owner && g.war?.vs === owner.id && g.war.until > time && owner.war?.vs === g.id && owner.war.until > time;
+  if (owner && !warOn && !conflictAllowed(g, owner, id, time)) {
+    return 'Für die Übernahme ist ein aktiver Krieg, eine Herausforderung oder ein Fraktionsfenster gegen die kontrollierende Gilde erforderlich';
   }
   if (owner && claims.get(id)!.capturedAt + GUILD_TERRITORY.recaptureMs > time) return 'Das Gebiet steht noch unter Eroberungsschutz';
 }
@@ -99,6 +115,7 @@ export function registerGuildTerritories() {
       const distance = playerDistance(p, coordinates(id), time);
       return {
         id, ...GEO_TERRITORIES[id], ...coordinates(id), distanceM: distance === undefined ? undefined : Math.round(distance),
+        rivalWindow: !!owner && rivalPatrons(guild, owner) && rivalWindowOpen(id, time), challenge: !!guild?.challenge && guild.challenge.id === id && guild.challenge.until > time,
         canCapture: !active && !committing.has(id) && !captureError(p, id, guild, time),
         ownerId: owner?.id, ownerName: owner?.name, ownerTag: owner?.tag,
         protectionSeconds: owner && claim ? Math.max(0, Math.ceil((claim.capturedAt + GUILD_TERRITORY.recaptureMs - time) / 1000)) : 0,
@@ -125,13 +142,34 @@ export function registerGuildTerritories() {
     notifyGuild(ownerAt(id), `${guild.name} greift ${GEO_TERRITORIES[id].name} an.`);
   };
 
+  H.guildTerritoryChallenge = (p, message) => {
+    const id = message.id;
+    if (!validGeoTerritoryId(id)) return 'Unbekanntes Gildengebiet';
+    const guild = p.c.guildId ? G.guilds.get(p.c.guildId) : undefined, time = now();
+    if (!guild || !permOk(guild, p, 'territory')) return 'Keine Berechtigung';
+    const owner = ownerAt(id);
+    if (!owner) return 'Das Gebiet ist frei und kann direkt erobert werden';
+    if (owner.id === guild.id) return 'Deine Gilde kontrolliert dieses Gebiet bereits';
+    const objective = currentObjective(guild, time);
+    if (!objective?.done) return 'Erfülle zuerst das Wochenziel deiner Gilde';
+    if (guild.challenge && guild.challenge.until > time) return 'Es läuft bereits eine Herausforderung';
+    if (guild.challengeAt && guild.challengeAt + CHALLENGE.cooldownMs > time) return 'Herausforderungen sind nur einmal täglich möglich';
+    if (guild.gold < CHALLENGE.costGold) return `Gildenkasse braucht ${CHALLENGE.costGold} Gold`;
+    guild.gold -= CHALLENGE.costGold; ledgerAdd(guild, p.c.name, 'challenge', -CHALLENGE.costGold, GEO_TERRITORIES[id].name);
+    guild.challenge = { id, until: time + CHALLENGE.windowMs }; guild.challengeAt = time;
+    void G.store.put('guilds', guild.id, guild);
+    notifyGuild(guild, `Herausforderung gegen ${GEO_TERRITORIES[id].name}: 2 Stunden Zeit.`);
+    notifyGuild(owner, `${guild.name} fordert ${GEO_TERRITORIES[id].name} heraus.`);
+    return { until: guild.challenge.until };
+  };
+
   H.guildTerritoryCancel = (p, message) => {
     const id = message.id;
     if (!validGeoTerritoryId(id) || captures.get(id)?.playerId !== p.id) return 'Du eroberst dieses Gebiet gerade nicht';
     captures.delete(id);
   };
 
-  for (const command of ['guildTerritories', 'guildTerritoryCapture', 'guildTerritoryCancel']) NO_CHAR.add(command);
+  for (const command of ['guildTerritories', 'guildTerritoryCapture', 'guildTerritoryCancel', 'guildTerritoryChallenge']) NO_CHAR.add(command);
 }
 
 export function tickTerritories() {
@@ -160,6 +198,8 @@ export function tickTerritories() {
         await G.store.flush();
         claims.set(id, claim);
         notifyGuild(guild, `${territoryName} erobert.`);
+        guildQuestAdd(player, 'territory', 1);
+        if (guild.patron && (FACTION_IDS as string[]).includes(guild.patron)) { const at = coordinates(id); addInfluence(at.lat, at.lon, guild.patron as FactionId, FACTION_INFLUENCE.pts.territory * beaconBonus(guild)); }
         notifyGuild(previousOwner, `${territoryName} ging an ${guild.name} verloren.`);
       } catch (error) {
         console.error('guild_territory_save', error);

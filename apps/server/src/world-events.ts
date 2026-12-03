@@ -1,4 +1,4 @@
-import { EVENT_THEMES, EVENT_THEME_IDS, MOBS, NODES, ITEMS, RARE_MATS, WORLD_EVENT, eventNodeFor, eventRank, type EventTheme } from '@nam/game-data';
+import { EVENT_FACTION, FACTION_INFLUENCE, EVENT_THEMES, EVENT_THEME_IDS, MOBS, NODES, ITEMS, RARE_MATS, WORLD_EVENT, eventNodeFor, eventRank, type EventTheme } from '@nam/game-data';
 import { combatLevelFactor, expToNext, hash32, haversine, rad, rng, skyAt, type GeoObj } from '@nam/shared';
 import { gainExp, invAdd, mailOverflow, rollRarity } from './chars';
 import { publishProgress } from './character-save';
@@ -7,7 +7,9 @@ import { pickMob } from './geo-spawn';
 import { osmObjects } from './geo-osm';
 import { T, terrainAt } from './geo-terrain';
 import { recordTrace } from './traces';
+import { factionContribute } from './factions-core';
 import { partyProgress } from './party-play';
+import { guildObjectiveAdd } from './guild-ops';
 import { G, now, sys, send, type DungeonState, type Player } from './state';
 
 /**
@@ -165,7 +167,7 @@ export function worldEventContribute(p: Player, key: string, kind: 'kill' | 'har
   st.prog++;
   bump(st, p, kind === 'kill' ? WORLD_EVENT.pts.kill : WORLD_EVENT.pts.harvest);
   if (p.geo?.has) recordTrace('event', st.lat, st.lon, p.id, 2, t);
-  partyProgress(p, 'events');
+  partyProgress(p, 'events'); guildObjectiveAdd(p, 'events', 1);
   const goal = WORLD_EVENT.goals[st.stage - 1];
   if (st.prog >= goal) {
     st.stage = (st.stage + 1) as 2 | 3;
@@ -239,6 +241,7 @@ function claim(p: Player, key: string) {
   publishProgress(p, () => {
     p.c.weClaimed = Object.fromEntries(Object.entries(p.c.weClaimed ?? {}).filter(([, until]) => until > t));
     p.c.weClaimed[key] = st.claimUntil;
+    factionContribute(p, EVENT_FACTION[st.theme], FACTION_INFLUENCE.pts.event * reward.rank.mult, { rep: 2, at: [st.lat, st.lon] });
     p.c.gold += reward.gold;
     gainExp(p, reward.exp);
     for (const item of reward.items) {

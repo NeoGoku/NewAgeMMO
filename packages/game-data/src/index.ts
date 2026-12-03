@@ -38,5 +38,8 @@ export * from './geo';
 export * from './progression';
 export * from './world-events';
 export * from './crafting-chains';
+export * from './factions';
+export * from './guild-ops';
+export * from './housing';
 
 export * from './tutorial';

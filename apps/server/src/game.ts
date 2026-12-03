@@ -1,4 +1,4 @@
-import { masteryUnlocked } from '@nam/game-data';
+import { masteryUnlocked, FACTION_COSMETICS } from '@nam/game-data';
 import { combatGoldFactor, combatLevelFactor, companionCombatXP } from '@nam/shared';
 import { pathTalent } from '@nam/game-data';
 import { guildQuestAdd } from './guild-quest';
@@ -12,6 +12,7 @@ import { G, now, rnd, rint, clamp, dist, uid, send, sys, toLoc, type Player, typ
 import { invAdd, mailOverflow, recalc, curSt, gainExp, mkItem, rollRarity, isEquip, addTrainExp } from './chars';
 import { questEvent, recordRegionalEvent, recordRegionalHunt } from './quests';
 import { recordTrace } from './traces';
+import { regionPerk } from './factions-core';
 import { worldEventBossDown, worldEventContribute } from './world-events';
 import { consolation, lootMode, partyProgress, rollWinner, shareKillCredit } from './party-play';
 const Y0 = 52, Y1 = 94;
@@ -190,7 +191,7 @@ function killMob(l: LocState, m: Mob) {
         }
         if (isPrimaryEncounter(m) && m.mapEncounter) p.c.loc = m.mapEncounter.origin;
         gainExp(p, m.def.exp * share * bonus * lf * (n > 1 ? n : 1) / (n > 1 ? 1 : 1)); lootFor(p, m, m.add ? .1 : 1, g); petExpGain(p, companionCombatXP(m.def.exp, lf));
-        gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * combatGoldFactor(lf) * (m.add ? .1 : 1) * (1 + petLoot(p) + guildSk(p, 'gold') * .02)); p.c.gold += gold;
+        gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * combatGoldFactor(lf) * (m.add ? .1 : 1) * (1 + petLoot(p) + guildSk(p, 'gold') * .02 + (regionPerk(p)?.gold ?? 0))); p.c.gold += gold;
         p.c.kills[m.def.id] = (p.c.kills[m.def.id] || 0) + 1; if (countsForQuest) questEvent(p, 'kill', m.def.id, 1, m.def.fam, m.lvl);
         if (m.def.role === 'normal' && isPrimaryEncounter(m) && m.mapEncounter && m.mapEncounter === p.mapEncounter) {
           recordRegionalHunt(p, m.mapEncounter.mobPosition);
@@ -450,7 +451,7 @@ function petTick(p: Player, l: LocState, t: number, tg: Mob | null | undefined) 
 }
 function broadcast(l: LocState, t: number) {
   const evts = l.evts; l.evts = []; const ph = dayPhase();
-  const pv = [...l.players].filter(p => p.online || true).map(p => ({ id: p.id, name: p.c.name, cls: p.c.cls, look: p.c.look, lvl: p.c.level, hp: Math.round(p.c.hp), maxHp: p.st.maxHp, x: +p.x.toFixed(1), y: +p.y.toFixed(1), dx: +p.dx.toFixed(1), dy: +p.dy.toFixed(1), guild: p.c.guildId ? G.guilds.get(p.c.guildId)?.tag : undefined, eq: eqv(p), pet: p.c.pets.find(x => x.uid === p.c.activePet && !x.hatchAt) ? SPECIES[p.c.pets.find(x => x.uid === p.c.activePet)!.species].art : undefined, petCol: p.c.pets.find(x => x.uid === p.c.activePet)?.species, emote: p.emote && p.emote.until > t ? p.emote.k : undefined, pvp: !!p.duel, fx: p.fx.filter(f => f.until > t).map(f => f.k), sum: p.summons.map(s => s.kind).join(','), dead: p.dead, party: !!p.partyId }));
+  const pv = [...l.players].filter(p => p.online || true).map(p => ({ id: p.id, name: p.c.name, nc: p.c.cosmetic ? FACTION_COSMETICS.find(x => x.id === p.c.cosmetic)?.color : undefined, cls: p.c.cls, look: p.c.look, lvl: p.c.level, hp: Math.round(p.c.hp), maxHp: p.st.maxHp, x: +p.x.toFixed(1), y: +p.y.toFixed(1), dx: +p.dx.toFixed(1), dy: +p.dy.toFixed(1), guild: p.c.guildId ? G.guilds.get(p.c.guildId)?.tag : undefined, eq: eqv(p), pet: p.c.pets.find(x => x.uid === p.c.activePet && !x.hatchAt) ? SPECIES[p.c.pets.find(x => x.uid === p.c.activePet)!.species].art : undefined, petCol: p.c.pets.find(x => x.uid === p.c.activePet)?.species, emote: p.emote && p.emote.until > t ? p.emote.k : undefined, pvp: !!p.duel, fx: p.fx.filter(f => f.until > t).map(f => f.k), sum: p.summons.map(s => s.kind).join(','), dead: p.dead, party: !!p.partyId }));
   const mobsByScene = new Map<Player['mapEncounter'], { uid: string; def: string; lvl: number; hp: number; maxHp: number; x: number; y: number; ph: number; fx: string[]; tgt?: string; flash: boolean; add: boolean }[]>();
   for (const m of l.mobs) if (!m.dead) {
     const mobs = mobsByScene.get(m.mapEncounter) ?? [];

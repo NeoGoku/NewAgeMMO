@@ -1,4 +1,6 @@
 import { tutorialQuestDone } from './tutorial-camp';
+import { FACTION_IDS, FACTION_INFLUENCE, type FactionId } from '@nam/game-data';
+import { factionContribute } from './factions-core';
 import { QUESTS, ITEMS, MOBS, LOCS, NPCS, NODES, REGIONAL_QUEST_ID, type Goal, type NodeDef, type QuestDef } from '@nam/game-data';
 import { expToNext, haversine, hash32, rad, wrapLon, type GeoCoord, type QuestRegion, type Rarity } from '@nam/shared';
 import { send, sys, now, uid, type Player } from './state';
@@ -194,7 +196,7 @@ export function turnIn(p: Player, id: string, choice?: string): string | null {
     for (const it of r.items || []) { const left = invAdd(p.c, it.id, it.qty, (it.rar || 0) as Rarity); if (left) p.c.mail.push({ id: uid('ml'), from: 'Quest', subject: q.name, gold: 0, items: [{ uid: uid('q'), id: it.id, rar: (it.rar || 0) as Rarity, qty: left }], t: now() }); }
     p.c.gold += gold; gainExp(p, exp); if (r.train) addTrainExp(p, r.train); if (r.stat) p.c.statPoints += r.stat;
     const rep = { ...(r.rep || {}) }; if (q.choice && choice) { const o = q.choice.options.find(x => x.id === choice)!; for (const k in o.rep) rep[k] = (rep[k] || 0) + o.rep[k]; p.c.choices[q.id] = choice; }
-    for (const k in rep) p.c.rep[k] = (p.c.rep[k] || 0) + rep[k];
+    for (const k in rep) { p.c.rep[k] = (p.c.rep[k] || 0) + rep[k]; if (rep[k] > 0 && FACTION_IDS.includes(k as FactionId)) factionContribute(p, k as FactionId, rep[k] * FACTION_INFLUENCE.pts.quest, { marks: Math.max(1, Math.round(rep[k] / 4)) }); }
     qs.state = 'turned'; delete p.c.quests[id]; if (q.repeat !== 'repeat') p.c.questsDone.push(id); recalc(p);
     sys(p, `Quest abgegeben: ${q.name} (+${exp} EXP, +${gold} Gold)`, 'quest');
     tutorialQuestDone(p, q.id);
