@@ -54,7 +54,13 @@ function resetAccount() {
 }
 
 export async function showCharacters() {
-  const error = await tryResume();
+  let error = await tryResume();
+  // Free hosts wake slowly and mobile networks drop: keep trying while the server itself is unreachable.
+  for (let attempt = 0; error && !net.open && session && !state.recovering && attempt < 6; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 3000 + attempt * 1500));
+    if (!session || state.recovering) break;
+    error = await tryResume();
+  }
   if (!error && session && !state.recovering) set({ screen: 'chars' });
   return error;
 }
@@ -111,6 +117,13 @@ export async function call(t: string, o: Record<string, any> = {}, quiet = false
 export function pushChat(m: any) { set({ chat: [...state.chat.slice(-199), m] }); }
 net.onClose = () => {
   if (state.screen !== 'game') {
+    // A dropped connection on the character screens must not discard a still valid account session.
+    if (session && !state.recovering && (state.screen === 'chars' || state.screen === 'create') && !reconnecting) {
+      reconnecting = true;
+      set({ conn: 'lost' });
+      void recoverCharacterScreen();
+      return;
+    }
     resetAccount();
     return;
   }
@@ -120,11 +133,25 @@ net.onClose = () => {
     void reconnectLoop();
   }
 };
+async function recoverCharacterScreen() {
+  const user = session?.user.id;
+  try {
+    for (let attempt = 0; attempt < 12 && session?.user.id === user && (state.screen === 'chars' || state.screen === 'create'); attempt++) {
+      await new Promise(resolve => setTimeout(resolve, Math.min(5000, 800 + attempt * 600)));
+      if (session?.user.id !== user || (state.screen !== 'chars' && state.screen !== 'create')) return;
+      if (!await tryResume()) return;
+    }
+    if (state.screen === 'chars' || state.screen === 'create') {
+      resetAccount();
+      toast('Verbindung verloren', 'err');
+    }
+  } finally { reconnecting = false; }
+}
 async function reconnectLoop() {
   const id = state.char?.id;
   const user = session?.user.id;
   try {
-    for (let attempt = 0; attempt < 8 && session?.user.id === user && state.screen === 'game'; attempt++) {
+    for (let attempt = 0; attempt < 20 && session?.user.id === user && state.screen === 'game'; attempt++) {
       await new Promise(resolve => setTimeout(resolve, Math.min(5000, 800 + attempt * 400)));
       if (session?.user.id !== user || state.screen !== 'game') return;
       if (await tryResume() || !id) continue;

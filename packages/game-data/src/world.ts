@@ -3,7 +3,7 @@ export interface NpcDef { id: string; name: string; title: string; loc: string; 
 export interface Hotspot { id: string; kind: 'npc'|'station'|'houses'|'stalls'|'decor'; x: number; y: number; label: string; npc?: string; prof?: string; art: string; w?: number }
 export interface Link { to: string; x: number; y: number; sec: number; label: string }
 export interface LocDef { id: string; name: string; kind: 'city'|'district'|'wild'|'dungeon'|'arena'|'boss'; theme: string; lvl: [number, number]; safe: boolean; pvp: boolean; desc: string; links: Link[]; hotspots: Hotspot[]; spawns: { mob: string; n: number }[]; nodes: { def: string; n: number }[]; weather: string[]; map: [number, number]; tele?: number }
-export const LOCS: Record<string, LocDef> = {}; export const NPCS: Record<string, NpcDef> = {};
+export const LOCS: Record<string, LocDef> = Object.create(null); export const NPCS: Record<string, NpcDef> = Object.create(null);
 const L = (d: Omit<LocDef, 'hotspots'|'spawns'|'nodes'|'weather'> & Partial<Pick<LocDef, 'hotspots'|'spawns'|'nodes'|'weather'>>) => { LOCS[d.id] = { hotspots: [], spawns: [], nodes: [], weather: ['clear','clear','rain'], ...d }; };
 const N = (id: string, name: string, title: string, loc: string, kind: string, color: string, greeting: string, services: Svc[], extra: Partial<NpcDef> = {}) => { NPCS[id] = { id, name, title, loc, kind, color, greeting, services, ...extra }; };
 const npcHs = (id: string, x: number, y: number, art = 'person'): Hotspot => ({ id: 'hs_' + id, kind: 'npc', x, y, label: NPCS[id]?.name || id, npc: id, art });

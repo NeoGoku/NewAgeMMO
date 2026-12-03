@@ -169,3 +169,6 @@ Legende: ✔ implementiert/geprüft · ◐ implementiert/ungeprüft · ◔ teilw
 - Der Online-Kontoschnitt in `ca88c8b` entfernte die frühere Solo-Implementierung einschließlich lokaler Worker-Spielstände und Export. Alte Solo-Funktionalität und der Bezug zum GDD bleiben offen. Bestehende Produktionsdaten wurden für die Kartenkorrektur nicht migriert.
 
 - MapLibre GL JS 5.24.1 schließt GHSA-jrc7-96c5-q579. Die Three.js-Gebäudeschicht verwendet die Projektionsmatrix der aktualisierten Custom-Layer-Schnittstelle. CI blockiert kritische Advisories in Produktionsabhängigkeiten.
+
+## Regressionsprüfung nach Kontomigration
+Sitzungsprüfung ausfalltolerant, prototypsichere Datentabellen, Wiederverbindung auf allen Bildschirmen, Handler-Fuzz- und Browser-Ablauftest. Details: DEVELOPMENT_QUEUE.md.

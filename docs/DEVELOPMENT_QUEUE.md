@@ -98,3 +98,10 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 - [implementiert] Drei zusätzliche Expeditionsabzweige und sechs Aufstieg-Bossvarianten mit einer Schlussphase. Tägliche Siegel, neue Expeditionsteile und drei herstellbare Ausrüstungssets richten sich an Stufe 40, 70 und 90.
 - [implementiert] Hauptquartier bis Stufe 8, zwei zusätzliche Werkstatt-Etagen, drei PvP-Gebiete, Expeditions-Gildenauftrag und private vierte Etage ab Stufe 60. Neue herstellbare Möbel nutzen das vorhandene Platzierungssystem.
 - [implementiert] Abgestufte Feldbelohnungen, weniger Gold und Begleiter-EXP aus stark unterstufigen Kämpfen, Aufstiegsobergrenzen, Gesellenbonus ab Berufsstufe 25 und zusätzliche PvE-Setboni. Langzeitbalance bleibt im laufenden Spiel zu beobachten.
+
+## Regressionsprüfung nach Kontomigration
+
+- [behoben] Ein kurzer Ausfall von Supabase Auth/Sitzungsdatenbank (5xx, 429, Netzwerk) trennte alle Spieler im 15-s-Sitzungscheck. `createSessionVerifier` unterscheidet jetzt „unbekannt“ (`AuthUnavailableError`) von „widerrufen“; ein abgelaufenes Token erhält 5 Minuten Gnadenfrist bis zur Client-Erneuerung (Hintergrund-Tabs). Test: `tests/accounts.ts`.
+- [behoben] `__proto__` als ID ließ `craft` und `geoQuestSurvey` abstürzen (Prototyp-Treffer in `RECIPES`/`QUESTS`). Alle Datentabellen in `game-data` sind prototypfrei. Test: `tests/handler-fuzz.ts` (alle Handler, fehlerhafte Eingaben).
+- [behoben] Verbindungsabbruch in Charakterauswahl/-erstellung warf auf den Anmeldebildschirm; Kaltstart des Spielservers beendete den Start sofort. Jetzt Wiederverbindung mit Wiederholungen; Reconnect im Spiel wartet bis ~70 s (halboffene Sockets am Server werden erst nach ≤40 s verworfen).
+- [implementiert] Browser-Ablauftest `apps/web/tests/game-flow.mjs` (Anmeldung per Supabase-Stub, Charakter, Karte, alle Menüs, Skriptfehler) in `npm run test:browser`.

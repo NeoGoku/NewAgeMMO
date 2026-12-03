@@ -1,5 +1,8 @@
 import type { Account } from './state';
 
+/** Auth service or session lookup unavailable: the token could not be judged, so it must not be treated as revoked. */
+export class AuthUnavailableError extends Error {}
+
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 export function createSessionVerifier(
@@ -19,14 +22,21 @@ export function createSessionVerifier(
     catch { return; }
     if (!claims || !UUID.test(claims.session_id ?? '') || !claims.exp || claims.exp <= Date.now() / 1000) return;
     // The claims become usable only after GoTrue validates the exact bearer token.
-    const response = await request(endpoint, {
-      headers: { apikey: publicKey, authorization: 'Bearer ' + token },
-      signal: AbortSignal.timeout(6000),
-    });
+    let response: Response;
+    try {
+      response = await request(endpoint, {
+        headers: { apikey: publicKey, authorization: 'Bearer ' + token },
+        signal: AbortSignal.timeout(6000),
+      });
+    } catch { throw new AuthUnavailableError('Anmeldedienst nicht erreichbar'); }
+    if (response.status >= 500 || response.status === 429 || response.status === 408) throw new AuthUnavailableError('Anmeldedienst überlastet');
     if (!response.ok) return;
     const user = await response.json();
     if (user.id !== claims.sub || !UUID.test(user.id) || !user.email_confirmed_at || !user.email || user.is_anonymous) return;
-    if (!await sessionExists(user.id, claims.session_id!)) return;
+    let exists: boolean;
+    try { exists = await sessionExists(user.id, claims.session_id!); }
+    catch { throw new AuthUnavailableError('Sitzungsdatenbank nicht erreichbar'); }
+    if (!exists) return;
     return { id: user.id, name: user.email, created: Date.parse(user.created_at) };
   };
 }

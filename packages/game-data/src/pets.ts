@@ -1,5 +1,5 @@
 export interface SpeciesDef { id: string; name: string; role: 'attack'|'heal'|'tank'|'buff'|'loot'|'finder'; atk: number; hp: number; spd: number; color: string; art: string; evo: [string, string, string] }
-export const SPECIES: Record<string, SpeciesDef> = {};
+export const SPECIES: Record<string, SpeciesDef> = Object.create(null);
 const S = (id: string, name: string, role: SpeciesDef['role'], atk: number, hp: number, spd: number, color: string, art: string, evo: [string, string, string]) => { SPECIES[id] = { id, name, role, atk, hp, spd, color, art, evo }; };
 S('rat','Ratte','finder',4,20,1.2,'#8a7a6a','rat',['Ratte','Riesenratte','Rattenkönig']); S('fox','Fuchs','loot',6,24,1.3,'#ff9a4a','fox',['Fuchs','Silberfuchs','Neunschwanz']);
 S('owl','Eule','buff',5,18,1,'#c0a070','owl',['Eule','Weiseneule','Mondeule']); S('cat','Katze','attack',8,22,1.4,'#c0c0d0','cat',['Katze','Schattenkatze','Sphinx']);

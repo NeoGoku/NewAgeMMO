@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createSessionVerifier } from '../src/supabase-auth';
+import { AuthUnavailableError, createSessionVerifier } from '../src/supabase-auth';
 import { createCore, type SockLike } from '../src/core';
 import { MemoryStore } from '../src/store';
 import { G, type Account } from '../src/state';
@@ -29,6 +29,9 @@ assert.equal(await verifier(token(claims)), undefined);
 active = true;
 status = 401;
 assert.equal(await verifier(token(claims)), undefined);
+// Regression: a Supabase outage must read as 'unknown', never as 'revoked' (it used to disconnect every player).
+for (const outage of [503, 429]) { status = outage; await assert.rejects(verifier(token(claims)), AuthUnavailableError); }
+status = 200;
 console.log('✓ Supabase-Sitzungsprüfung: gültig, abgelaufen, widerrufen und abgelehnt');
 
 const accounts = new Map<string, Account>();
