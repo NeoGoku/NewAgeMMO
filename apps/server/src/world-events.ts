@@ -10,6 +10,7 @@ import { recordTrace } from './traces';
 import { factionContribute } from './factions-core';
 import { partyProgress } from './party-play';
 import { guildObjectiveAdd } from './guild-ops';
+import { progress } from './progress-hooks';
 import { G, now, sys, send, type DungeonState, type Player } from './state';
 
 /**
@@ -167,7 +168,7 @@ export function worldEventContribute(p: Player, key: string, kind: 'kill' | 'har
   st.prog++;
   bump(st, p, kind === 'kill' ? WORLD_EVENT.pts.kill : WORLD_EVENT.pts.harvest);
   if (p.geo?.has) recordTrace('event', st.lat, st.lon, p.id, 2, t);
-  partyProgress(p, 'events'); guildObjectiveAdd(p, 'events', 1);
+  partyProgress(p, 'events'); guildObjectiveAdd(p, 'events', 1); progress(p, 'event', st.theme);
   const goal = WORLD_EVENT.goals[st.stage - 1];
   if (st.prog >= goal) {
     st.stage = (st.stage + 1) as 2 | 3;

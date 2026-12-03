@@ -159,3 +159,14 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 - [fertig] Wohnen (`packages/game-data/src/housing.ts`): Wohnklassen Wohnung/Haus/Grundstück/Gildenhaus mit Möbel-, Werkbank-, Garten-, Lager-, Etagen- und Pet-Platz-Grenzen; Pet-Einrichtungen erholen Pets (houseRest, offline schneller). Miete/Kauf/Schnellreise nur zu eigenen/gemieteten Immobilien (`geo-property.ts`, unverändert, Tests in `geo-property.ts`); virtuelle Grundstücke, kein realer Zugang nötig.
 - [fertig] Client: Fraktionsfenster (`ui/Factions.tsx`), Gildenverwaltung (`ui/GuildOps.tsx`), Gebiets-Herausforderung, Wohnklassen-Anzeige im Haus.
 - Tests: `apps/server/tests/phase8.ts`.
+
+## Phase 9 (Masterprompt) – Story, Progression & Endgame `[fertig]`
+- [fertig] Kampagne „Zwielichtjahre 2030“ (`packages/game-data/src/campaign.ts`): 10 Kapitel × 4 Aufträge, Stufen 1–100, Urban-Fantasy-Handlung um Risse, Funknetz, Fraktionen und das Void-Herz. Alle Aufträge über Mira (Feldfunk, `miraRadio`), also weltweit ohne Ortsbindung; Ziele sind Gegner, Rohstoffe, Handwerk, Weltereignisse (`event`), Handel (`trade`) und Kapitelfinale mit Boss bzw. Dungeon. Klassentexte (`classText`, 8 Klassen × 4 Rollen) im Dialog (`Dialog.tsx`).
+- [fertig] Klassenmeisterschaft (`mastery.ts`, `progress9.ts`): 10 Ränge je Klasse (Titel „Adept der Schatten“ …), Punkte aus Kämpfen, Bossen, Dungeons, Kapiteln, Verträgen; Belohnungen sind Titel, Gold, Trainings-EXP, Attributpunkte – keine zusätzlichen Kampfwerte.
+- [fertig] 15 Sammlungen (Bestiarium je Stufenzehner, Bossjäger, Menagerie, Dungeons normal/Aufstieg, Kampagnenchronik) mit einmaliger Belohnung.
+- [fertig] Dungeons: Tiefenstufen 1–20 auf „Aufstieg“ (Stufe 100): +10 % Leben/+4,5 % Angriff je Stufe, wöchentlich zwei von sechs Affixen (Glutboden, Eisatem als Umweltgefahr; Sturmgeladen, Splitterbrut, Eisenwille, Druckwelle als Bossfähigkeiten, schwere/Flächenschläge sind telegrafiert und unterbrechbar). Die bestehenden Expeditionspfade bleiben die Dungeon-Abzweige.
+- [fertig] Gefährten: Haltungen (ausgewogen/kühn/Wächter/sparsam), Bindung (Kampf und Hausrast, +0,2 % Stärke je Punkt, an Nachwuchs vererbt zu 1/4); Rollen und Zucht aus Phase 5/7 unverändert.
+- [fertig] Endgame Stufe 100: Weltenverträge (täglich 5 von 8: Handwerk, Hauswerkstatt, Gilde, Weltereignis, Handel, Dungeon, Jagd, Gefährtenpflege), Zwielichtmarken (nicht handelbar) und Marken-Ladentisch (Wissen, Prisma, Edelstein, Siegel, drei Titel). Keine Premiumwährung, kein Battle Pass, keine Saison, kein Zurücksetzen.
+- [fertig] Technik: `progress-hooks.ts` verteilt Ereignisse (Weltereignis, Handel, Handwerk, Gilde, Haus, Dungeon, Kampf, Kapitel) an Kampagne, Meisterschaft und Verträge, ohne Modulzyklen.
+- [fertig] Client: `ui/Progress.tsx` („Mehr › Fortschritt“: Kampagne, Meisterschaft, Sammlungen, Verträge/Tiefenstufe/Ladentisch), Pet-Haltung im Pet-Fenster.
+- Tests: `apps/server/tests/phase9.ts`.

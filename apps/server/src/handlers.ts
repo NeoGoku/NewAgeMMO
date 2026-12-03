@@ -10,6 +10,7 @@ import { G, now, uid, send, sys, dist, clamp, type Player } from './state';
 import { invAdd, invRemove, invCount, takeUid, giveInst, recalc, isEquip, mkItem, repairCost, repairAll, rollRarity, gainExp, trainCost, addTrainExp, summary, eqView } from './chars';
 import { useSkill, usePotion, profGain, startGather, heal, locOf, addFx, ev, canEngageMob } from './game';
 import { startTravel, teleportTo, joinLoc } from './world';
+import { progress } from './progress-hooks';
 import { acceptQuest, turnIn, availableAt, readyAt, questEvent, dailyReset } from './quests';
 import { guildQuestAdd } from './guild-quest';
 import { regionalNpcNearby } from './geo-world';
@@ -190,7 +191,7 @@ export function claimCrafts(p: Player) {
     if (spec?.save) { let back = 0; for (let k = 0; k < j.qty; k++) if (Math.random() < spec.save) back++; if (back) for (const i of r.in) { const left = invAdd(p.c, i.id, i.n * back); if (left) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: 'Eingespartes Material', gold: 0, items: [mkItem(i.id, left)], t }); } }
     if (isEquip(r.out.id)) { for (let i = 0; i < j.qty; i++) { const it = mkItem(r.out.id, 1, (j.master ? Math.max(3, rollRarity(pr.lvl / 25 + 1)) : rollRarity(pr.lvl / 25 + (pr.lvl >= 50 ? .5 : 0) + (pr.lvl >= 100 ? 1 : 0) + (spec?.rar ?? 0))) as Rarity); if (!giveInst(p.c, it)) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: ITEMS[r.out.id].name, gold: 0, items: [it], t }); } }
     else { if (pr.lvl >= 50 && Math.random() < .2) outs += r.out.n; if (spec?.dbl && Math.random() < spec.dbl) outs += r.out.n; if (j.master) outs *= 2; const left = invAdd(p.c, r.out.id, outs); if (left) p.c.mail.push({ id: uid('ml'), from: 'Werkstatt', subject: ITEMS[r.out.id].name, gold: 0, items: [mkItem(r.out.id, left)], t }); }
-    profGain(p, r.prof, r.exp * j.qty); questEvent(p, 'craft', r.out.id, outs); questEvent(p, 'item', r.out.id, outs); }
+    profGain(p, r.prof, r.exp * j.qty); questEvent(p, 'craft', r.out.id, outs); questEvent(p, 'item', r.out.id, outs); progress(p, p.houseId ? 'house' : 'craft', r.prof, outs); }
   p.c.craftJobs = p.c.craftJobs.filter(j => j.end > t); p.dirty = true; sys(p, `${done.length} Herstellung(en) abgeschlossen.`, 'loot'); return done.length;
 }
 H.craftClaim = (p) => { if (!claimCrafts(p)) return 'Noch nichts fertig'; };

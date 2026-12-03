@@ -4,6 +4,7 @@ import { ITEMS, RECIPES, PROFS } from '@nam/game-data';
 import { G, now, uid, send, sys, type Player, type Listing } from './state';
 import { H } from './handlers';
 import { guildObjectiveAdd } from './guild-ops';
+import { progress } from './progress-hooks';
 import { takeUid, giveInst, invCount, invRemove, mkItem, isEquip } from './chars';
 const S = (v: any, n = 64) => (typeof v === 'string' ? v.slice(0, n) : '');
 const save = (l: Listing) => G.store.put('market', l.id, l); const drop = (l: Listing) => { G.market.delete(l.id); G.store.del('market', l.id); };
@@ -138,7 +139,7 @@ H.marketBuy = (p, m) => {
   else { l.item = { ...l.item, qty: stack - qty }; l.price -= pay; if (l.deposit) l.deposit -= refund; save(l); }
   recordSale(id, Math.max(1, Math.round(pay / qty)), qty);
   payMail(l.seller, `Verkauft: ${ITEMS[id].name}${qty > 1 ? ' ×' + qty : ''}`, pay - fee + refund);
-  guildObjectiveAdd(p, 'trade', 1); const sellerP = G.players.get(l.seller); if (sellerP) guildObjectiveAdd(sellerP, 'trade', 1);
+  guildObjectiveAdd(p, 'trade', 1); progress(p, 'trade', id); const sellerP = G.players.get(l.seller); if (sellerP) { guildObjectiveAdd(sellerP, 'trade', 1); progress(sellerP, 'trade', id); }
   p.dirty = true; saveCharacterDocument(p.c);
   return { bought: id, qty, paid: pay };
 };
@@ -170,7 +171,7 @@ H.orderFill = (p, m) => {
   if (want.qty <= 0) drop(l); else save(l);
   recordSale(want.id, l.price, n);
   payMail(l.seller, `Auftrag erfüllt: ${d.name}${n > 1 ? ' ×' + n : ''}`, 0, delivered);
-  guildObjectiveAdd(p, 'trade', 1); const buyerP = G.players.get(l.seller); if (buyerP) guildObjectiveAdd(buyerP, 'trade', 1);
+  guildObjectiveAdd(p, 'trade', 1); progress(p, 'trade', want.id); const buyerP = G.players.get(l.seller); if (buyerP) { guildObjectiveAdd(buyerP, 'trade', 1); progress(buyerP, 'trade', want.id); }
   p.dirty = true; saveCharacterDocument(p.c);
   return { filled: n, paid: pay };
 };

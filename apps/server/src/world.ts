@@ -6,7 +6,7 @@ import { GEO_ANCHORS } from '@nam/game-data';
 import { recalc } from './chars';
 import { questEvent, autoStartHidden } from './quests';
 import { inPvp, newDungeon, rescaleGroup } from './game';
-import { setRunDiff, allowedDiff } from './dungeon-run';
+import { setRunDiff, allowedDiff, allowedDepth } from './dungeon-run';
 import { H } from './handlers';
 import { scaleEventBoss } from './world-events';
 export function joinLoc(p: Player, to: string, x?: number, y?: number, from?: string) {
@@ -54,7 +54,7 @@ export function enterPartyDungeon(p: Player, locId: string, entranceId?: string)
 
   const key = party.id + ':' + locId + (entranceId ? ':' + entranceId : '');
   let dungeon = G.dungeons.get(key);
-  if (!dungeon) { dungeon = newDungeon(key, def); if (dungeon.run) setRunDiff(dungeon, allowedDiff(p, locId)); }
+  if (!dungeon) { dungeon = newDungeon(key, def); if (dungeon.run) { const diff = allowedDiff(p, locId); setRunDiff(dungeon, diff, allowedDepth(p, diff)); } }
   if (dungeon.run?.diff === 'apex' && p.c.level < requiredLevel(locId, 'apex', def.lvl[0], def.lvl[1])) {
     return `Aufstieg benötigt Stufe ${requiredLevel(locId, 'apex', def.lvl[0], def.lvl[1])}`;
   }
@@ -64,7 +64,7 @@ export function enterPartyDungeon(p: Player, locId: string, entranceId?: string)
 export function enterRegionalDungeon(p: Player, locId: string, entranceId: string): string | undefined {
   if (instanceBlocked(p)) return 'Dungeon gerade nicht möglich';
   const solo = newDungeon('solo:' + p.id + ':' + entranceId, LOCS[locId]);
-  if (solo.run) setRunDiff(solo, allowedDiff(p, locId));
+  if (solo.run) { const diff = allowedDiff(p, locId); setRunDiff(solo, diff, allowedDepth(p, diff)); }
   joinDungeon(p, solo);
 }
 

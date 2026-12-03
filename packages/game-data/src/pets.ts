@@ -33,3 +33,13 @@ export const PET_ABILITY: Record<string, { name: string; desc: string }> = {
   tank: { name: 'Schutzwall', desc: 'Zieht Gegner auf sich und reduziert Schaden um 25 % für 5 Sek.' }, buff: { name: 'Kraftgesang', desc: '+12 % Angriff für 12 Sek.' },
   loot: { name: 'Beutenase', desc: 'Findet zusätzlich Gold nach Kämpfen (passiv)' }, finder: { name: 'Spürsinn', desc: 'Mehr Ertrag beim Sammeln (passiv)' },
 };
+
+/** Gefährtenhaltung im Kampf: Stärke, Energieverbrauch je Aktion und Wächterheilung (Anteil der max. LP bei unter 50 % LP). Bindung gibt zusätzlich +0,2 % Stärke je Punkt (max. 100). */
+export const PET_STANCES = {
+  balanced: { name: 'ausgewogen', pow: 1, drain: .5, guard: 0, desc: 'Standardverhalten.' },
+  bold: { name: 'kühn', pow: 1.15, drain: .75, guard: 0, desc: '+15 % Stärke, mehr Energieverbrauch.' },
+  guard: { name: 'Wächter', pow: 1, drain: .5, guard: .02, desc: 'Heilt dich bei unter 50 % LP.' },
+  thrifty: { name: 'sparsam', pow: .9, drain: .25, guard: 0, desc: 'Halber Energieverbrauch, −10 % Stärke.' },
+} as const;
+export type PetStance = keyof typeof PET_STANCES;
+export const petBondMult = (bond = 0) => 1 + Math.min(100, Math.max(0, bond)) * .002;

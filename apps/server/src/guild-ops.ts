@@ -4,6 +4,7 @@ import { addInfluence } from './factions-core';
 import { beaconBonus, currentObjective, ledgerAdd, permOk, rankIn, upgradeLevel } from './guild-core';
 export { permOk, ledgerAdd, beaconBonus, bankBonus, currentObjective, upgradeLevel, rankIn } from './guild-core';
 import { H } from './handlers';
+import { progress } from './progress-hooks';
 import { G, now, sys, type Guild, type Player } from './state';
 
 const S = (v: any, n = 64) => (typeof v === 'string' ? v.slice(0, n) : '');
@@ -13,7 +14,7 @@ export function guildObjectiveAdd(p: Player, kind: string, n = 1) {
   const g = p.c.guildId ? G.guilds.get(p.c.guildId) : undefined; if (!g) return;
   const o = currentObjective(g); if (!o || o.done) return;
   const def = GUILD_OBJECTIVES.find(x => x.id === o.id); if (!def || def.kind !== kind) return;
-  o.prog = Math.min(o.target, o.prog + Math.max(1, n));
+  o.prog = Math.min(o.target, o.prog + Math.max(1, n)); progress(p, 'guild', kind, n);
   const m = g.members[p.id]; if (m) m.contrib += Math.max(1, n);
   if (o.prog >= o.target) {
     o.done = true;

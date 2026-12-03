@@ -29,7 +29,7 @@ export interface LocState { id: string; def: LocDef; players: Set<Player>; mobs:
 export interface GeoChallenge {
   markerId: string; level?: number; weId?: string; target: string; title: string; kind: 'event' | 'boss'; endsAt: number; point: GeoCoord; completed?: true;
 }
-export interface DungeonRun { route?: 'expedition'; puzzle?: { code: number[]; hist: { g: number[]; exact: number; near: number }[] }; secret?: 'fighting' | 'done'; checkpoint: number; diff: string; room: number; cleared: boolean; trapDone: boolean; trapText?: string; looted: string[]; rested: boolean; done: boolean; startedAt: number }
+export interface DungeonRun { route?: 'expedition'; depth?: number; affixes?: string[]; puzzle?: { code: number[]; hist: { g: number[]; exact: number; near: number }[] }; secret?: 'fighting' | 'done'; checkpoint: number; diff: string; room: number; cleared: boolean; trapDone: boolean; trapText?: string; looted: string[]; rested: boolean; done: boolean; startedAt: number }
 export interface DungeonState extends LocState { groupN?: number; key: string; challenge?: GeoChallenge; run?: DungeonRun }
 export interface DungeonVisit { explored?: Set<number>; dungeon: DungeonState; origin: string; x: number; y: number }
 export interface PartyGoal { kind: 'kills' | 'gather' | 'events'; target: number; prog: number; endsAt: number; gold: number; exp: number; dust: number }

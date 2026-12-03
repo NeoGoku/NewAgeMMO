@@ -1,8 +1,9 @@
-import { masteryUnlocked, FACTION_COSMETICS } from '@nam/game-data';
+import { masteryUnlocked, FACTION_COSMETICS, PET_STANCES, petBondMult } from '@nam/game-data';
 import { combatGoldFactor, combatLevelFactor, companionCombatXP } from '@nam/shared';
 import { pathTalent } from '@nam/game-data';
 import { guildQuestAdd } from './guild-quest';
-import { activeRoom, initRun, recordExpeditionClear, runMobDead, runBossLoot, runView } from './dungeon-run';
+import { activeRoom, hazardOf, initRun, recordExpeditionClear, runMobDead, runBossLoot, runView } from './dungeon-run';
+import { progress } from './progress-hooks';
 import { finishTravel, leaveDungeon } from './world';
 import { pendingCharacterTransaction, publishProgress } from './character-save';
 import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT, RARITY_NAMES } from '@nam/shared';
@@ -192,7 +193,7 @@ function killMob(l: LocState, m: Mob) {
         if (isPrimaryEncounter(m) && m.mapEncounter) p.c.loc = m.mapEncounter.origin;
         gainExp(p, m.def.exp * share * bonus * lf * (n > 1 ? n : 1) / (n > 1 ? 1 : 1)); lootFor(p, m, m.add ? .1 : 1, g); petExpGain(p, companionCombatXP(m.def.exp, lf));
         gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * combatGoldFactor(lf) * (m.add ? .1 : 1) * (1 + petLoot(p) + guildSk(p, 'gold') * .02 + (regionPerk(p)?.gold ?? 0))); p.c.gold += gold;
-        p.c.kills[m.def.id] = (p.c.kills[m.def.id] || 0) + 1; if (countsForQuest) questEvent(p, 'kill', m.def.id, 1, m.def.fam, m.lvl);
+        p.c.kills[m.def.id] = (p.c.kills[m.def.id] || 0) + 1; if (countsForQuest) { questEvent(p, 'kill', m.def.id, 1, m.def.fam, m.lvl); progress(p, 'kill', `${m.def.role}:${m.lvl}`); }
         if (m.def.role === 'normal' && isPrimaryEncounter(m) && m.mapEncounter && m.mapEncounter === p.mapEncounter) {
           recordRegionalHunt(p, m.mapEncounter.mobPosition);
           recordTrace('combat', m.mapEncounter.mobPosition.lat, m.mapEncounter.mobPosition.lon, p.id);
@@ -375,7 +376,7 @@ function playerTick(p: Player, l: LocState, t: number, dt: number) {
   if (p.dead) { if (t >= p.deadUntil) respawn(p); return; }
   const stun = p.stunnedUntil > t;
   // Umweltgefahr der Dungeonkammer (Frost, Gluthitze, Giftsporen, Entladungen); Elementarresistenz mindert den Schaden
-  const hz = p.dungeon?.dungeon.run ? activeRoom(p.dungeon.dungeon, dungeonRoomAt(p.x))?.hazard : undefined;
+  const hz = p.dungeon?.dungeon.run ? hazardOf(p.dungeon.dungeon, dungeonRoomAt(p.x)) : undefined;
   if (hz && (p.hazardAt || 0) <= t) { p.hazardAt = t + 2000; damagePlayer(p, Math.max(1, Math.round(st.maxHp * hz.pct)), false, null, hz.el); if (hz.slow) addFx(p.fx, 'slow', 3, hz.slow, 'hazard'); }
   // Regeneration
   const combat = p.combatUntil > t; const hr = (combat ? .004 : BAL.regenOutOfCombat) * st.maxHp * dt; c.hp = Math.min(st.maxHp, c.hp + hr + fxSum(p.fx, 'regen') * dt);
@@ -442,7 +443,8 @@ function respawn(p: Player) {
 function petTick(p: Player, l: LocState, t: number, tg: Mob | null | undefined) {
   const pet = p.c.pets.find(x => x.uid === p.c.activePet); if (!pet || pet.hatchAt) return; const sp = SPECIES[pet.species];
   if (t < p.petAt) return; p.petAt = t + 2400 / sp.spd; if (pet.energy < 100 && t % 3 < 1) pet.energy = Math.min(100, pet.energy + (p.combatUntil > t ? 0 : 1)); if (pet.energy <= 0 || p.combatUntil < t) return;
-  const tr = pet.trait ? PET_TRAITS[pet.trait] : undefined; const pw = (1 + pet.level * .12) * (1 + RARITY_MULT[pet.rar] * .1) * (1 + pet.stage * .35) * (1 + (tr?.atk ?? 0)); pet.energy -= .5;
+  const tr = pet.trait ? PET_TRAITS[pet.trait] : undefined; const stance = PET_STANCES[pet.stance ?? 'balanced'] ?? PET_STANCES.balanced; const pw = (1 + pet.level * .12) * (1 + RARITY_MULT[pet.rar] * .1) * (1 + pet.stage * .35) * (1 + (tr?.atk ?? 0)) * petBondMult(pet.bond) * stance.pow; pet.energy -= stance.drain; pet.bond = Math.min(100, (pet.bond ?? 0) + .02);
+  if (stance.guard && p.c.hp < p.st.maxHp * .5) heal(p, Math.round(p.st.maxHp * stance.guard * pw));
   const act = (pet.uid ? ((p as any).petActs = ((p as any).petActs ?? 0) + 1) : 0); const special = pet.stage >= 1 && act % 4 === 0;
   if (sp.role === 'attack' && tg && !tg.dead) { damageMob(p, tg, Math.round(pet.stats.atk * pw * 1.2 * (special ? 3 : 1)), special, 'phys'); if (special) addFx(tg.fx, 'vuln', 4, .1, 'pet'); }
   else if (sp.role === 'heal') { heal(p, Math.round(p.st.maxHp * (special ? .12 : .03) * pw + pet.stats.atk)); if (special) p.fx = p.fx.filter(f => !['dot', 'weak', 'vuln', 'slow'].includes(f.k)); }

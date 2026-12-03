@@ -1,4 +1,5 @@
 import { tutorialQuestDone } from './tutorial-camp';
+import { progress } from './progress-hooks';
 import { FACTION_IDS, FACTION_INFLUENCE, type FactionId } from '@nam/game-data';
 import { factionContribute } from './factions-core';
 import { QUESTS, ITEMS, MOBS, LOCS, NPCS, NODES, REGIONAL_QUEST_ID, type Goal, type NodeDef, type QuestDef } from '@nam/game-data';
@@ -25,7 +26,7 @@ export function dailyReset(p: Player) {
 }
 /** Regionale Quests zählen nur, solange ihr Zeitraum (Tag/Woche) aktuell ist. */
 const regionalFresh = (p: Player, id: string) => { dailyReset(p); return !!p.c.quests[id]; };
-export function questEvent(p: Player, kind: 'kill' | 'item' | 'craft' | 'gather' | 'visit' | 'talk' | 'expedition' | RegionalGoal, target: string, n = 1, fam?: string, enemyLevel?: number) {
+export function questEvent(p: Player, kind: 'kill' | 'item' | 'craft' | 'gather' | 'visit' | 'talk' | 'expedition' | 'event' | 'trade' | RegionalGoal, target: string, n = 1, fam?: string, enemyLevel?: number) {
   let changed = false;
   for (const [id, qs] of Object.entries(p.c.quests)) {
     if (qs.state !== 'active') continue; const q = QUESTS[id]; if (!q) continue;
@@ -34,6 +35,7 @@ export function questEvent(p: Player, kind: 'kill' | 'item' | 'craft' | 'gather'
       if (kind === 'kill') { if (g.k === 'kill' && (g.minLevel === undefined || (enemyLevel ?? 0) >= g.minLevel) && (g.t === '*' || g.t === target)) inc = n; else if (g.k === 'boss' && g.t === target) inc = n; else if (g.k === 'dungeon' && g.t === p.loc) inc = n; }
       else if (kind === 'craft' && g.k === 'craft' && (g.t === '*' || g.t === target)) inc = n; else if (kind === 'gather' && g.k === 'gather' && (g.t === '*' || g.t === target)) inc = n;
       else if (kind === 'expedition' && g.k === kind && g.t === target) inc = n;
+      else if ((kind === 'event' || kind === 'trade') && g.k === kind && (g.t === '*' || g.t === target)) inc = n;
       else if (isRegional(kind) && g.k === kind && target === id) inc = 1;
       else if (kind === 'visit' && g.k === 'visit' && g.t === target) inc = 1; else if (kind === 'talk' && g.k === 'talk' && g.t === target) inc = 1;
       if (g.k === 'collect' && (kind === 'item' || kind === 'gather') ) { const c = Math.min(g.n, invCount(p.c, g.t)); if (c !== qs.prog[i]) { qs.prog[i] = c; changed = true; } }
@@ -197,6 +199,7 @@ export function turnIn(p: Player, id: string, choice?: string): string | null {
     p.c.gold += gold; gainExp(p, exp); if (r.train) addTrainExp(p, r.train); if (r.stat) p.c.statPoints += r.stat;
     const rep = { ...(r.rep || {}) }; if (q.choice && choice) { const o = q.choice.options.find(x => x.id === choice)!; for (const k in o.rep) rep[k] = (rep[k] || 0) + o.rep[k]; p.c.choices[q.id] = choice; }
     for (const k in rep) { p.c.rep[k] = (p.c.rep[k] || 0) + rep[k]; if (rep[k] > 0 && FACTION_IDS.includes(k as FactionId)) factionContribute(p, k as FactionId, rep[k] * FACTION_INFLUENCE.pts.quest, { marks: Math.max(1, Math.round(rep[k] / 4)) }); }
+    if (q.chain === 'zwielicht' && id.endsWith('_4')) progress(p, 'chapter', id);
     qs.state = 'turned'; delete p.c.quests[id]; if (q.repeat !== 'repeat') p.c.questsDone.push(id); recalc(p);
     sys(p, `Quest abgegeben: ${q.name} (+${exp} EXP, +${gold} Gold)`, 'quest');
     tutorialQuestDone(p, q.id);

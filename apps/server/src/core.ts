@@ -1,6 +1,6 @@
 import { restoreMarketStats } from './market';
 import { registerPartyPlay, bindPartySend } from './party-play'; import { partySend } from './social';
-import { registerWorldEvents, restoreWorldEvents, tickWorldEvents } from './world-events'; import { registerFactions } from './factions'; import { restoreInfluence, saveInfluence } from './factions-core'; import { registerGuildOps } from './guild-ops';
+import { registerWorldEvents, restoreWorldEvents, tickWorldEvents } from './world-events'; import { registerFactions } from './factions'; import { registerProgress9 } from './progress9'; import { restoreInfluence, saveInfluence } from './factions-core'; import { registerGuildOps } from './guild-ops';
 import { registerGuildTerritories, restoreTerritories, saveTerritoryChanges, tickTerritories } from './guild-territories';
 import { pendingCharacterTransaction, pendingReward, saveCharacter } from './character-save';
 import { configureProperties } from './geo-property-data';
@@ -48,7 +48,7 @@ export async function createCore(store: Store, opts: { verifySession: (token: st
   await restoreWorldEvents(); await restoreInfluence();
   await restoreMarketStats();
   registerGuildTerritories();
-  registerWorldEvents(); registerFactions(); registerGuildOps();
+  registerWorldEvents(); registerFactions(); registerGuildOps(); registerProgress9();
   bindPartySend(partySend); registerPartyPlay();
   initWorld(); log('world', { locs: G.locs.size, chars: G.chars.size, guilds: G.guilds.size, houses: G.houses.size });
   const sessions = new WriteOrder();

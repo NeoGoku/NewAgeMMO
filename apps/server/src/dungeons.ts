@@ -1,6 +1,6 @@
-import { DUNGEON_LAYOUT, dungeonX, dungeonRoomAt, DIFFS, RUNS, ITEMS, EXPEDITION_ROOM, expeditionAt } from '@nam/game-data';
+import { DEPTH, affixesFor, weekIndex, DUNGEON_LAYOUT, dungeonX, dungeonRoomAt, DIFFS, RUNS, ITEMS, EXPEDITION_ROOM, expeditionAt } from '@nam/game-data';
 import { H } from './handlers';
-import { sys, rnd, clamp, dist, type Player, type DungeonState } from './state';
+import { sys, now, rnd, clamp, dist, type Player, type DungeonState } from './state';
 import { publishProgress } from './character-save';
 import { invAdd, recalc } from './chars';
 import { heal, damagePlayer } from './game';
@@ -12,6 +12,12 @@ const guard = (p: Player) => { const d = run(p); return !d ? 'Du bist in keinem 
 H.dungeonDiff = (p, m) => {
   const diff = S(m.diff, 12); if (!Object.hasOwn(DIFFS, diff)) return 'Unbekannte Schwierigkeit'; if (p.dungeon) return 'Nur vor dem Betreten wählbar';
   p.c.choices.dungDiff = diff; p.dirty = true; sys(p, `Dungeon-Schwierigkeit: ${DIFFS[diff].name}`); return { diff };
+};
+/** Tiefenstufe (1–20) für den nächsten Betritt; wirkt nur auf Aufstieg, Stufe 100 und außerhalb des Dungeons. */
+H.dungeonDepth = (p, m) => {
+  if (p.dungeon) return 'Nur vor dem Betreten wählbar'; if (p.c.level < DEPTH.minLevel) return `Tiefenstufen gibt es ab Stufe ${DEPTH.minLevel}`;
+  const depth = Math.floor(Number(m.depth)); if (!Number.isFinite(depth) || depth < 0 || depth > DEPTH.max) return 'Unbekannte Tiefenstufe';
+  p.c.choices.dungDepth = String(depth); p.dirty = true; return { depth, affixes: affixesFor(weekIndex(now())) };
 };
 H.dungeonNext = (p, m) => {
   const d = guard(p); if (typeof d === 'string') return d; const r = d.run!, def = RUNS[d.id], room = activeRoom(d)!;
