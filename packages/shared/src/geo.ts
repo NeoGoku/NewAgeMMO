@@ -16,7 +16,7 @@ export const GEO = {
   steerTimeoutMs: 500,
   roamMinM: 30, roamMaxM: 80, // Laufradius normaler Monster um ihren Heimatpunkt
 };
-export type GeoKind = 'mob' | 'node' | 'dungeon' | 'city' | 'house' | 'npc' | 'station' | 'poi' | 'teleporter' | 'territory' | 'event' | 'trace';
+export type GeoKind = 'mob' | 'node' | 'dungeon' | 'city' | 'house' | 'npc' | 'station' | 'poi' | 'teleporter' | 'territory' | 'event' | 'trace' | 'wanderer';
 export interface GeoObj { id: string; k: GeoKind; def: string; lat: number; lon: number; name: string; lvl?: number; fam?: string; role?: string; r?: number; extra?: any }
 export interface GeoPlayer { id: string; name: string; cls: string; lvl: number; lat: number; lon: number }
 export interface GeoCoord { lat: number; lon: number }

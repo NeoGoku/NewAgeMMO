@@ -1,7 +1,7 @@
 import { PROTOCOL, type Msg, type StateMsgStrict } from '@nam/shared';
 import type { Session } from '@supabase/supabase-js';
 import { net } from './net';
-import { state, set, toast, saveSettings } from './store';
+import { state, set, toast, saveSettings, pushReward, loadRewards } from './store';
 import { audio } from './audio';
 import { perf, notifyPerf } from './perf';
 import { buzz } from './haptic';
@@ -247,7 +247,7 @@ net.on((m: Msg) => {
       break;
     }
     case 'geo': if (state.screen === 'game' && !state.inScene && m.me?.mode === 'virtual' && m.me?.dest) audio.sfx('step'); break;
-    case 'char': set({ char: m.c, ...(state.tutorialReplay ? {} : { tutorial: stepOf(m.c) }) }); break;
+    case 'char': if (state.char?.id !== m.c.id) set({ rewards: loadRewards(m.c.id), rewardPop: null }); set({ char: m.c, ...(state.tutorialReplay ? {} : { tutorial: stepOf(m.c) }) }); break;
     case 'enter': { view.snap = null; view.evts = []; set({ loc: m.loc, travel: null, dialog: null, died: null, house: null, inScene: false }); audio.startMusic(themeOf(m.loc)); break; }
     case 'scene': { if (m.on) { view.snap = null; view.evts = []; audio.sfx('travel'); } else audio.setCombat(false); set({ inScene: !!m.on, dialog: m.on ? null : state.dialog, panel: null }); break; }
     case 'chat': pushChat(m); if (m.ch === 'whisper' || m.ch === 'boss' || m.ch === 'party') audio.sfx(m.ch === 'boss' ? 'boss' : 'chat'); if (m.ch === 'loot') toast(m.text, 'loot'); if (m.ch === 'quest') toast(m.text, 'quest'); break;
@@ -271,6 +271,7 @@ net.on((m: Msg) => {
     case 'trade': if (m.done) set({ trade: null, panel: state.panel === 'trade' ? null : state.panel }); else set({ trade: m, panel: 'trade' }); break;
     case 'profile': set({ profile: m.p, panel: 'profile' }); break;
     case 'loot': audio.sfx('loot'); break;
+    case 'reward': pushReward(m as any); break;
     case 'profUp': audio.sfx('levelup'); break;
     case 'duelEnd': toast(m.won ? 'Duell gewonnen!' : 'Duell verloren.', m.won ? 'ok' : 'err'); break;
     case 'petHatched': audio.sfx('pet'); audio.sfx('levelup'); break;

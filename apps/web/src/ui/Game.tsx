@@ -8,7 +8,7 @@ import { Inventory, Character, MapPanel, QuestPanel } from './Panels1'; import {
 import { GeoScreen } from '../geo'; import { geoDo, geoBus } from '../geo/bus'; import { OptionsBody } from './Screens';
 import { net } from '../net'; import { DungeonRunBar } from './DungeonRun';
 import { GeoPropertyPanel } from './GeoPropertyPanel';
-import { WorldEventsPanel } from './WorldEvents'; import { FactionsPanel } from './Factions'; import { ProgressPanel } from './Progress'; import { AdminPanel } from './AdminPanel'; import { AchievementPanel } from './Achievements'; import { BestiaryPanel } from './Bestiary'; import { EndgamePanel } from './Endgame';
+import { WorldEventsPanel } from './WorldEvents'; import { FactionsPanel } from './Factions'; import { ProgressPanel } from './Progress'; import { PlayerBars, RewardPop, RewardHistory } from './CombatUi'; import { AdminPanel } from './AdminPanel'; import { AchievementPanel } from './Achievements'; import { BestiaryPanel } from './Bestiary'; import { EndgamePanel } from './Endgame';
 
 function Tutorial({ more }: { more: boolean }) {
   const i = useS(x => x.tutorial); const replay = useS(x => x.tutorialReplay); const walking = useS(x => x.geoWalking); const inScene = useS(x => x.inScene); const panel = useS(x => x.panel);
@@ -41,7 +41,7 @@ function useBackClose(open: boolean, close: () => void) {
 }
 /** Ereignisleiste: fünf Hauptbereiche. */
 const NAV: [string, string][] = [['map', 'Karte'], ['char', 'Helden'], ['inv', 'Inventar'], ['quest', 'Quests'], ['more', 'Mehr']];
-const MORE: [string, string][] = [['craft', 'Berufe'], ['pets', 'Pets'], ['geoProperty', 'Immobilien'], ['guild', 'Gilde'], ['social', 'Soziales'], ['market', 'Markt'], ['events', 'Ereignisse'], ['factions', 'Fraktionen'], ['progress', 'Fortschritt'], ['ach', 'Erfolge'], ['bestiary', 'Bestiarium'], ['endgame', 'Endgame'], ['map2', 'Ortsliste'], ['opt', 'Einstellungen']];
+const MORE: [string, string][] = [['craft', 'Berufe'], ['pets', 'Pets'], ['geoProperty', 'Immobilien'], ['guild', 'Gilde'], ['social', 'Soziales'], ['market', 'Markt'], ['events', 'Ereignisse'], ['factions', 'Fraktionen'], ['progress', 'Fortschritt'], ['rewards', 'Beuteverlauf'], ['ach', 'Erfolge'], ['bestiary', 'Bestiarium'], ['endgame', 'Endgame'], ['map2', 'Ortsliste'], ['opt', 'Einstellungen']];
 const ICON: Record<string, React.ReactNode> = {
   map: <svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></svg>,
   char: <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg>,
@@ -89,6 +89,8 @@ export function Game() {
       {char.hotbar.map((id, i) => { const s = id ? SKILLS[id] : null; const cd = id && me ? me.cd[id] : 0; const noRes = s && (me?.res ?? 0) < s.cost; return <div key={i} className={`slot skill${s && !cd && !noRes ? ' ready' : ''}${noRes ? ' nores' : ''}`} onClick={() => s && cast(id!)}>{s ? skillIcon(id!) : <span className="dim">+</span>}<span className="key">{i + 1}</span>{cd ? <div className="cd">{(cd / 1000).toFixed(cd < 10000 ? 1 : 0)}</div> : null}</div>; })}
       <button className="slot" style={{ width: 46, height: 46 }} onClick={() => { const p = char.inventory.find(i => i.id.startsWith('pot_hp')); if (p) act('useItem', { uid: p.uid }); else toast('Kein Heiltrank', 'err'); }}><Icon shape="potion" color="#ff4d6d" size={30} /><span className="q">{pots}</span></button>
     </div>}
+    {inScene && <PlayerBars me={me} hasRes={(me?.maxRes ?? 0) > 0} />}
+    <RewardPop inScene={inScene} />
     {tgtMob && inScene && <div className="tgt" style={{ top: 'calc(56px + var(--sat))', left: '50%', transform: 'translateX(-50%)', width: 'min(320px,80vw)', position: 'absolute', zIndex: 8 }}><div className="row"><b className="grow sm">{MOBS[tgtMob.def].name}</b><span className="pill">Lv {tgtMob.lvl ?? MOBS[tgtMob.def].lvl}</span></div><Bar v={tgtMob.hp} max={tgtMob.maxHp} color="linear-gradient(#e8505f,#a02030)" h={12} /></div>}
     {/* Ereignisleiste */}
     <nav className="navbar">{NAV.map(([k, l]) => <button key={k} className={`${tutSpot === k ? 'tut-hl ' : ''}${(k === 'more' ? more : navPanel === k || (k === 'map' && !navPanel && !more)) ? 'on' : ''}`} onClick={() => nav(k)}>{ICON[k]}<span>{l}</span></button>)}</nav>
@@ -99,7 +101,7 @@ export function Game() {
     {panel === 'inv' && <Inventory />}{panel === 'char' && <Character />}{panel === 'map' && <MapPanel />}{panel === 'quest' && <QuestPanel />}{panel === 'craft' && <CraftPanel />}{panel === 'pets' && <PetsPanel />}{panel === 'houses' && <HousesList />}
     {panel === 'geoProperty' && !house && <GeoPropertyPanel id={selectedProperty} />}{(panel === 'house' || panel === 'houses') && !house && <HousesList />}
     {panel === 'guild' && <GuildPanel />}{panel === 'social' && <SocialPanel />}{panel === 'market' && <MarketPanel />}{panel === 'trade' && <TradePanel />}{panel === 'profile' && <ProfilePanel />}{panel === 'arena' && <ArenaPanel />}
-    {panel === 'events' && <WorldEventsPanel />}{panel === 'factions' && <FactionsPanel />}{panel === 'progress' && <ProgressPanel />}{panel === 'ach' && <AchievementPanel />}{panel === 'bestiary' && <BestiaryPanel />}{panel === 'endgame' && <EndgamePanel />}
+    {panel === 'events' && <WorldEventsPanel />}{panel === 'factions' && <FactionsPanel />}{panel === 'progress' && <ProgressPanel />}{panel === 'rewards' && <RewardHistory />}{panel === 'ach' && <AchievementPanel />}{panel === 'bestiary' && <BestiaryPanel />}{panel === 'endgame' && <EndgamePanel />}
     {panel === 'admin' && canAdmin && <AdminPanel />}
     {panel === 'opt' && <div className="win c1" style={{ maxHeight: '86vh' }}><header><span>⚙ Menü</span><button className="btn sm x" onClick={() => set({ panel: null })}>✕</button></header><div className="body"><button className="btn" disabled={inScene} onClick={() => { set({ panel: null }); geoDo('mapSettings'); }}>Kartenansicht</button><div className="hr" /><OptionsBody /><div className="hr" /><div className="row wrap"><button className="btn" onClick={() => { geoDo('wipe'); }}>Meine Standortdaten löschen</button><button className="btn" onClick={async () => { set({ panel: null }); await logoutChar(); }}>Charakter wechseln</button><button className="btn" onClick={() => void logoutAccount()}>Konto abmelden</button></div></div></div>}
     {dialog && <Dialog />}
