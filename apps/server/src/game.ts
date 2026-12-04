@@ -4,6 +4,7 @@ import { pathTalent } from '@nam/game-data';
 import { guildQuestAdd } from './guild-quest';
 import { activeRoom, hazardOf, initRun, recordExpeditionClear, runMobDead, runBossLoot, runView } from './dungeon-run';
 import { progress } from './progress-hooks';
+import { rewardNote } from './rewards';
 import { finishTravel, leaveDungeon } from './world';
 import { pendingCharacterTransaction, publishProgress } from './character-save';
 import { BAL, skillRankMods, mitig, scaleMobStats, type EvtView, type Rarity, type ItemInst, CLASS_BASE, RARITY_MULT, RARITY_NAMES } from '@nam/shared';
@@ -191,8 +192,8 @@ function killMob(l: LocState, m: Mob) {
           if (m.dungeon?.run) runBossLoot(m.dungeon, p, !!m.chamberGuard);
         }
         if (isPrimaryEncounter(m) && m.mapEncounter) p.c.loc = m.mapEncounter.origin;
-        gainExp(p, m.def.exp * share * bonus * lf * (n > 1 ? n : 1) / (n > 1 ? 1 : 1)); lootFor(p, m, m.add ? .1 : 1, g); petExpGain(p, companionCombatXP(m.def.exp, lf));
-        gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * combatGoldFactor(lf) * (m.add ? .1 : 1) * (1 + petLoot(p) + guildSk(p, 'gold') * .02 + (regionPerk(p)?.gold ?? 0))); p.c.gold += gold;
+        rewardNote(p, { src: m.def.name }); gainExp(p, m.def.exp * share * bonus * lf * (n > 1 ? n : 1) / (n > 1 ? 1 : 1)); lootFor(p, m, m.add ? .1 : 1, g); petExpGain(p, companionCombatXP(m.def.exp, lf));
+        gold = Math.round(rnd(m.def.gold[0], m.def.gold[1]) * combatGoldFactor(lf) * (m.add ? .1 : 1) * (1 + petLoot(p) + guildSk(p, 'gold') * .02 + (regionPerk(p)?.gold ?? 0))); p.c.gold += gold; rewardNote(p, { gold });
         p.c.kills[m.def.id] = (p.c.kills[m.def.id] || 0) + 1; if (countsForQuest) { questEvent(p, 'kill', m.def.id, 1, m.def.fam, m.lvl); progress(p, 'kill', `${m.def.role}:${m.lvl}`); }
         if (m.def.role === 'normal' && isPrimaryEncounter(m) && m.mapEncounter && m.mapEncounter === p.mapEncounter) {
           recordRegionalHunt(p, m.mapEncounter.mobPosition);
@@ -253,7 +254,7 @@ function lootFor(p: Player, m: Mob, mult: number, group: Player[] = []) {
     else if (id === '@legw') id = 'lw_' + c.cls;
     else if (id === '@gem') { const kinds = ['ruby', 'sapphire', 'topaz', 'emerald', 'amethyst', 'diamond']; const gr = Math.max(1, Math.min(5, 1 + Math.floor(m.lvl / 22) - (Math.random() < .5 ? 1 : 0) + (m.def.role === 'boss' ? 1 : 0))); id = `gem_${kinds[rint(0, 5)]}_${gr}`; }
     else if (id === '@egg') { const sp = (EGG_SPECIES_BY_FAMILY[m.def.role === 'normal' ? m.def.fam : m.def.role] || ['rat']); id = 'egg_' + sp[rint(0, sp.length - 1)]; }
-    const qty = d.min ? rint(d.min, d.max || d.min) : 1; const left = invAdd(c, id, qty, ITEMS[id] && isEquip(id) ? rar : 0); if (left > 0 && ITEMS[id] && (isEquip(id) || ITEMS[id].price >= 40 || id.startsWith('gem_'))) { mailOverflow(c, id, left, ITEMS[id] && isEquip(id) ? rar : 0); sys(p, `Inventar voll – ${ITEMS[id].name} wurde per Post zugestellt.`, 'loot'); gotIt.push(ITEMS[id].name + ' (Post)'); questEvent(p, 'item', id, qty - left); } else if (left < qty) { gotIt.push(ITEMS[id].name + (qty > 1 ? ` x${qty - left}` : '')); questEvent(p, 'item', id, qty - left); }
+    const qty = d.min ? rint(d.min, d.max || d.min) : 1; const left = invAdd(c, id, qty, ITEMS[id] && isEquip(id) ? rar : 0); if (left > 0 && ITEMS[id] && (isEquip(id) || ITEMS[id].price >= 40 || id.startsWith('gem_'))) { mailOverflow(c, id, left, ITEMS[id] && isEquip(id) ? rar : 0); sys(p, `Inventar voll – ${ITEMS[id].name} wurde per Post zugestellt.`, 'loot'); gotIt.push(ITEMS[id].name + ' (Post)'); rewardNote(p, { item: { id, name: ITEMS[id].name + ' (Post)', rar: ITEMS[id] && isEquip(id) ? rar : 0, qty } }); questEvent(p, 'item', id, qty - left); } else if (left < qty) { gotIt.push(ITEMS[id].name + (qty > 1 ? ` x${qty - left}` : '')); rewardNote(p, { item: { id, name: ITEMS[id].name, rar: ITEMS[id] && isEquip(id) ? rar : 0, qty: qty - left } }); questEvent(p, 'item', id, qty - left); }
   }
   if (gotIt.length) { sys(p, `Beute: ${gotIt.join(', ')}`, 'loot'); send(p, { t: 'loot', items: gotIt }); }
 }
@@ -535,9 +536,9 @@ export function startGather(p: Player, n: NodeS, l: LocState): string | null {
 }
 const PROF_NAME: Record<string, string> = { mining: 'Bergbau', herbalism: 'Kräuterkunde', woodcutting: 'Holzfällen' };
 export function profGain(p: Player, prof: string, exp: number) {
-  const pr = (p.c.prof[prof] ||= { lvl: 1, exp: 0 }); pr.exp += exp; addTrainExp(p, exp * .5);
+  const pr = (p.c.prof[prof] ||= { lvl: 1, exp: 0 }); pr.exp += exp; addTrainExp(p, exp * .5); rewardNote(p, { prof: [PROF_LABEL[prof] || prof, exp] });
   const previous = pr.lvl;
-  while (pr.lvl < 100 && pr.exp >= profExpFn(pr.lvl)) { pr.exp -= profExpFn(pr.lvl); pr.lvl++; addTrainExp(p, pr.lvl * 20); sys(p, `${PROF_LABEL[prof] || prof} Level ${pr.lvl}!`, 'sys'); send(p, { t: 'profUp', prof, lvl: pr.lvl }); }
+  while (pr.lvl < 100 && pr.exp >= profExpFn(pr.lvl)) { pr.exp -= profExpFn(pr.lvl); pr.lvl++; addTrainExp(p, pr.lvl * 20); sys(p, `${PROF_LABEL[prof] || prof} Level ${pr.lvl}!`, 'sys'); rewardNote(p, { plv: [PROF_LABEL[prof] || prof, pr.lvl] }); send(p, { t: 'profUp', prof, lvl: pr.lvl }); }
   if (pr.lvl > previous) {
     const learned = Object.values(RECIPES).filter(recipe => recipe.prof === prof && recipe.lvl > previous && recipe.lvl <= pr.lvl);
     if (learned.length) sys(p, learned.length === 1 ? `Neues Rezept: ${learned[0].name}` : `${learned.length} neue Rezepte im Handwerksbuch verfügbar.`, 'loot');

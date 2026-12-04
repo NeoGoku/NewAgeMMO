@@ -9,6 +9,8 @@ import { propertyMarker, propertyObjects } from './geo-property-regions';
 import { npcsNear, pickMob, populateCell, tileFeaturesNear } from './geo-spawn';
 import { regionAt, T, terrainAt } from './geo-terrain';
 import { worldEventObjects } from './world-events';
+import { wanderers } from './geo-wanderers';
+const WANDERER_VIEW_M = 700;
 
 export const anchorList = Object.entries(GEO_ANCHORS);
 const nearestAnchor = (lat: number, lon: number) => {
@@ -263,5 +265,6 @@ export function geoObjects(lat: number, lon: number, radius = GEO.viewM, t = now
     }
   }
   out.push(...normals.sort(byDistance).slice(0, GEO.maxNormalMobsVisible));
+  out.push(...wanderers(lat, lon, Math.min(radius, WANDERER_VIEW_M), t, out.concat(normals)));
   return out.sort(byDistance);
 }

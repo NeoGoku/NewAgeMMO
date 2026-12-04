@@ -20,7 +20,7 @@ import { buildings3dRefresh, configureBuildings3D } from './buildings3d';
 import { net } from '../net';
 import { toast } from '../store';
 import { audio } from '../audio';
-import { toggleMute } from '../game';
+import { toggleMute, pushChat } from '../game';
 
 const KEY = 'nam.geo.consent';
 const GAMEPLAY_ZOOM = 17.5;
@@ -143,6 +143,15 @@ const CSS = `
 }
 `
 
+/** Gelegentlicher Hinweis auf Weltgeschehen in der Nähe (höchstens alle 90 s, nie dieselbe Figur/Tätigkeit doppelt, nur im Systemchat). */
+let lastNotice = 0; const noticed = new Set<string>();
+function worldNotice(objs: GeoObj[]) {
+  const t = Date.now(); if (t - lastNotice < 90_000) return;
+  const pick = objs.find(o => o.k === 'wanderer' && o.def !== 'citizen' && o.extra?.act && !noticed.has(o.id + ':' + o.extra.act)) ?? objs.find(o => o.k === 'event' && !o.extra?.done && !noticed.has(o.id));
+  if (!pick) return;
+  lastNotice = t; noticed.add(pick.k === 'event' ? pick.id : pick.id + ':' + pick.extra.act); if (noticed.size > 200) noticed.clear();
+  pushChat({ ch: 'sys', from: '', text: pick.k === 'event' ? `In der Nähe geschieht etwas: ${pick.name}.` : `${pick.name}: ${pick.extra.act}.`, at: t });
+}
 export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; controlsBlocked?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -450,13 +459,14 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
       const level = object?.lvl ?? first.player?.lvl;
       const mob = object?.k === 'mob' ? MOBS[object.def] : undefined;
       const status = category === 'property' ? propertyMarkerStatus(object?.extra?.marketStatus, object?.extra?.rentGold) : undefined;
-      const sig = `${title}|${level}|${near}|${category}|${mob?.art}|${status?.label}|${object?.extra?.tutorial ? 1 : 0}`;
+      const sig = `${title}|${level}|${near}|${category}|${object?.extra?.act ?? ''}|${object?.extra?.moving ? 1 : 0}|${mob?.art}|${status?.label}|${object?.extra?.tutorial ? 1 : 0}`;
       if (rec.sig === sig) continue;
       rec.sig = sig;
       const accessibleName = [title, level && `Lv ${level}`, status?.label].filter(Boolean).join(' · ');
       const color = status?.color ?? MARKER_CATEGORIES[category].color;
       rec.el.setAttribute('aria-label', accessibleName);
       rec.el.classList.toggle('near', near);
+      rec.el.classList.toggle('wanderer', object?.k === 'wanderer' && object.extra?.moving === true);
       rec.el.classList.toggle('boss', category === 'boss');
       rec.el.classList.toggle('tut-glow', !!object?.extra?.tutorial);
       rec.el.classList.toggle('mob-token', !!mob);
@@ -602,6 +612,7 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
         centered.current = false;
       } else if (me && typeof me.lat === 'number') meRef.current = me;
       objsRef.current = (m.objs as GeoObj[]) || [];
+      worldNotice(objsRef.current);
       skyRef.current = m.sky ?? skyRef.current;
       if (typeof m.rev === 'number') serverClockOffset.current = m.rev - Date.now();
       playersRef.current = (m.players as GeoPlayer[]) || [];
@@ -902,7 +913,8 @@ export function GeoScreen({ hidden, controlsBlocked }: { hidden?: boolean; contr
             {worldEvent && <button className="on" onClick={() => { set({ panel: 'events', navPanel: 'more' }); setSel(null); }}>Ereignis ansehen</button>}
             {o.k === 'dungeon' && inRange && gameState.char && <div className="row" style={{ width: '100%', flexWrap: 'wrap' }}>{DIFF_IDS.map(df => { const lo = LOCS[o.def]?.lvl ?? [1, 100]; const req = requiredLevel(o.def, df, lo[0], lo[1]); const cur = gameState.char!.choices?.dungDiff ?? 'normal'; const lock = gameState.char!.level < req;
               return <button key={df} className={cur === df && !lock ? 'on' : ''} disabled={lock} title={lock ? `Benötigt Level ${req}` : `Leben ×${DIFFS[df].hp}, Schaden ×${DIFFS[df].atk}, Belohnung ×${DIFFS[df].rew}`} onClick={async () => { const r = await net.req('dungeonDiff', { diff: df }); if (r.t !== 'err' && gameState.char) set({ char: { ...gameState.char, choices: { ...gameState.char.choices, dungDiff: df } } }); }}>{DIFFS[df].name}{lock ? ` (Lv ${req})` : ''}</button>; })}</div>}
-            {!property && !territory && !worldEvent && inRange && !portal && <button className="on" disabled={busy} onClick={() => interact(o.id)}>{o.k === 'trace' ? 'Spur lesen' : o.k === 'teleporter' ? 'Ziele anzeigen' : o.k === 'mob' ? 'Angreifen' : o.k === 'dungeon' ? 'Dungeon betreten' : 'Interagieren'}</button>}
+            {o.k === 'wanderer' && <div>{o.extra?.act} <span className="dim">· Computergesteuerte Figur, kein Spieler</span></div>}
+            {!property && !territory && !worldEvent && o.k !== 'wanderer' && inRange && !portal && <button className="on" disabled={busy} onClick={() => interact(o.id)}>{o.k === 'trace' ? 'Spur lesen' : o.k === 'teleporter' ? 'Ziele anzeigen' : o.k === 'mob' ? 'Angreifen' : o.k === 'dungeon' ? 'Dungeon betreten' : 'Interagieren'}</button>}
             {o.k === 'dungeon' && inRange && party && <button disabled={busy} onClick={() => interact(o.id, undefined, true)}>Gruppeninstanz betreten</button>}
             {mode === 'virtual' && (!inRange || property || territory) && <button onClick={() => walkTo(o.lat, o.lon, o.name, o.extra?.address)}>Route planen</button>}
             <button onClick={() => { setSel(null); setDestinations(null); }}>Schließen</button>

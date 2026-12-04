@@ -170,3 +170,9 @@ Phase 4+5 erledigt (Sitzung 7–9): inkl. Cloud-Konten (Supabase), Solo-Immobili
 - [fertig] Technik: `progress-hooks.ts` verteilt Ereignisse (Weltereignis, Handel, Handwerk, Gilde, Haus, Dungeon, Kampf, Kapitel) an Kampagne, Meisterschaft und Verträge, ohne Modulzyklen.
 - [fertig] Client: `ui/Progress.tsx` („Mehr › Fortschritt“: Kampagne, Meisterschaft, Sammlungen, Verträge/Tiefenstufe/Ladentisch), Pet-Haltung im Pet-Fenster.
 - Tests: `apps/server/tests/phase9.ts`.
+
+## Kampflesbarkeit, Belohnungen, lebendige Welt `[fertig]`
+- [fertig] Kampf-HUD (`ui/CombatUi.tsx`): dauerhaft sichtbare LP-/Mana-Leiste mit Werten und Prozent, nachlaufender Schaden, Heil-/Treffer-Blitz, Warnung unter 30 % LP (Rand, Text, Puls; `prefers-reduced-motion` beachtet); Spielerleisten grün/blau, Gegnerleiste rot. Layout über `--navh`/Safe-Areas.
+- [fertig] Belohnungen (`rewards.ts`): Server bündelt EP (nach Boni), Gold, Beute mit Seltenheit, Berufsfortschritt/-stufen und Stufenaufstiege je Ablauf in einer `reward`-Nachricht; Client zeigt eine selbst ausblendende Übersicht ohne Bestätigung und führt einen scrollbaren Verlauf je Charakter („Mehr › Beuteverlauf“, 150 Einträge, lokal gespeichert).
+- [fertig] Ambiente NPCs (`geo-wanderers.ts`, Kartenobjekt `wanderer`): Abenteurer (Siedlung → Jagdgrund → Fundort), fahrende Händler, Stadtwachen, Bürger; zustandslos als Funktion von Zelle und Zeit, nur im Sichtradius, höchstens 14 je Ansicht, Ziele aus echten Karten-Objekten. Gekennzeichnet „NPC · …“, gestrichelter Marker, eigener Filter; keine Spielerwerte, keine Beute/Quest-Auswirkung, nicht interagierbar. Gelegentliche Weltaktivitäts-Hinweise im Systemchat (höchstens alle 90 s). Bestehende Weltereignisse, Spuren, Himmel und streifende Monster bleiben die Anomalien/Begegnungen.
+- Tests: `apps/server/tests/living-world.ts`.
